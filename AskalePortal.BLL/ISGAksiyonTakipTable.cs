@@ -1,4 +1,5 @@
-﻿using AskalePortal.Data.Models;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using AskalePortal.Data.Models;
 using AskalePortal.Data.ResponseModels;
 using AskalePortal.Data.SAP.InputParams;
 using AskalePortal.Data.SAP.OutputParams;

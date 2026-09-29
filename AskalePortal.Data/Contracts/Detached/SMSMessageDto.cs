@@ -8,9 +8,9 @@ public sealed class SMSMessageDto
 
     public int? meetingDetailId { get; set; }
 
-    public string toNumbers { get; set; }
+    public string toNumbers { get; set; } = null!;
 
-    public string smsText { get; set; }
+    public string smsText { get; set; } = null!;
 
     public DateTime plannedDate { get; set; }
 

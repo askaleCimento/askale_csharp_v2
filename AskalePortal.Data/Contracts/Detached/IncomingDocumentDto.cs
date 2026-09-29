@@ -6,7 +6,7 @@ public sealed class IncomingDocumentDto
 {
     public int Id { get; set; }
 
-    public string documentNumber { get; set; }
+    public string documentNumber { get; set; } = null!;
 
     public bool isOutgoing { get; set; }
 
@@ -16,7 +16,7 @@ public sealed class IncomingDocumentDto
 
     public int? userId { get; set; }
 
-    public string userIds { get; set; }
+    public string userIds { get; set; } = null!;
 
     public DateTime incomingDate { get; set; }
 
@@ -26,15 +26,15 @@ public sealed class IncomingDocumentDto
 
     public int? sourceId { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string notes { get; set; }
+    public string notes { get; set; } = null!;
 
     public DateTime? documentDate { get; set; }
 
-    public string documentSpecialNumber { get; set; }
+    public string documentSpecialNumber { get; set; } = null!;
 
-    public string due { get; set; }
+    public string due { get; set; } = null!;
 
     public DateTime? dueDate { get; set; }
 

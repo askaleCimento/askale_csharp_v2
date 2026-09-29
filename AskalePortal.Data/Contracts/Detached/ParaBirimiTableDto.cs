@@ -6,9 +6,9 @@ public sealed class ParaBirimiTableDto
 {
     public int Id { get; set; }
 
-    public string paraBirimi { get; set; }
+    public string paraBirimi { get; set; } = null!;
 
-    public string paraDuzeni { get; set; }
+    public string paraDuzeni { get; set; } = null!;
 
     public bool enabled { get; set; }
 

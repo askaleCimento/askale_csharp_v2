@@ -22,7 +22,7 @@ public sealed class ActiveProcessDetailDto
 
     public string? replyDate { get; set; }
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
     public bool enabled { get; set; }
 

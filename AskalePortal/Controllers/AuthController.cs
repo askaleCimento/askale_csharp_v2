@@ -1,6 +1,7 @@
 using AskalePortal.API.Security.Auth;
 using AskalePortal.API.Infrastructure.Errors;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Options;
@@ -19,11 +20,12 @@ public sealed class AuthController(
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting("auth-login")]
     public async Task<IActionResult> Login([FromForm] LoginRequest request, CancellationToken cancellationToken)
     {
         var result = await authService.LoginAsync(
             request,
-            ResolveClientIp(request.Ip),
+            ResolveClientIp(),
             Request.Headers.UserAgent.ToString(),
             cancellationToken);
 
@@ -70,7 +72,7 @@ public sealed class AuthController(
 
         var result = await authService.RefreshAsync(
             effectiveRequest,
-            ResolveClientIp(request?.Ip),
+            ResolveClientIp(),
             Request.Headers.UserAgent.ToString(),
             cancellationToken);
 
@@ -179,12 +181,7 @@ public sealed class AuthController(
         Response.Headers.Pragma = "no-cache";
     }
 
-    private string? ResolveClientIp(string? reportedIp)
-    {
-        var normalized = reportedIp?.Trim();
-        if (!string.IsNullOrWhiteSpace(normalized) && normalized.Length <= 64) return normalized;
-        return HttpContext.Connection.RemoteIpAddress?.ToString();
-    }
+    private string? ResolveClientIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
     private bool TryGetIdentity(out int userId, out string sessionId)
     {

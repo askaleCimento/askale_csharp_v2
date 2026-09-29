@@ -12,11 +12,11 @@ public sealed class MenuDto
 
     public int dataOrder { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string link { get; set; }
+    public string link { get; set; } = null!;
 
-    public string imageUrl { get; set; }
+    public string imageUrl { get; set; } = null!;
 
     public bool enabled { get; set; }
 

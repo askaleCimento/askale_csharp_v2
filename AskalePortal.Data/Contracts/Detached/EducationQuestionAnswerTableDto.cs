@@ -16,7 +16,7 @@ public sealed class EducationQuestionAnswerTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string cevap { get; set; }
+    public string cevap { get; set; } = null!;
 
     public int? soruId { get; set; }
 

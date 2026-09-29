@@ -14,7 +14,7 @@ public sealed class HelpDeskDemandHistoryDto
 
     public int createdUserId { get; set; }
 
-    public string createdByUserName { get; set; }
+    public string createdByUserName { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

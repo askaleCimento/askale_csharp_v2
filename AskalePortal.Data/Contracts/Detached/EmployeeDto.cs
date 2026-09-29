@@ -6,61 +6,61 @@ public sealed class EmployeeDto
 {
     public int Id { get; set; }
 
-    public string merni { get; set; }
+    public string merni { get; set; } = null!;
 
-    public string mandt { get; set; }
+    public string mandt { get; set; } = null!;
 
-    public string pernr { get; set; }
+    public string pernr { get; set; } = null!;
 
-    public string ename { get; set; }
+    public string ename { get; set; } = null!;
 
-    public string werks { get; set; }
+    public string werks { get; set; } = null!;
 
-    public string name1 { get; set; }
+    public string name1 { get; set; } = null!;
 
-    public string btrtl { get; set; }
+    public string btrtl { get; set; } = null!;
 
-    public string btext { get; set; }
+    public string btext { get; set; } = null!;
 
-    public string persg { get; set; }
+    public string persg { get; set; } = null!;
 
-    public string pgtxt { get; set; }
+    public string pgtxt { get; set; } = null!;
 
-    public string persk { get; set; }
+    public string persk { get; set; } = null!;
 
-    public string pktxt { get; set; }
+    public string pktxt { get; set; } = null!;
 
-    public string orgeh { get; set; }
+    public string orgeh { get; set; } = null!;
 
-    public string orgtx { get; set; }
+    public string orgtx { get; set; } = null!;
 
-    public string plans { get; set; }
+    public string plans { get; set; } = null!;
 
-    public string plstx { get; set; }
+    public string plstx { get; set; } = null!;
 
-    public string stell { get; set; }
+    public string stell { get; set; } = null!;
 
-    public string stltx { get; set; }
+    public string stltx { get; set; } = null!;
 
-    public string kostl { get; set; }
+    public string kostl { get; set; } = null!;
 
-    public string cinsy { get; set; }
+    public string cinsy { get; set; } = null!;
 
-    public string sstxt { get; set; }
+    public string sstxt { get; set; } = null!;
 
-    public string waers { get; set; }
+    public string waers { get; set; } = null!;
 
-    public string schem { get; set; }
+    public string schem { get; set; } = null!;
 
-    public string bankl { get; set; }
+    public string bankl { get; set; } = null!;
 
-    public string bankn { get; set; }
+    public string bankn { get; set; } = null!;
 
-    public string iban { get; set; }
+    public string iban { get; set; } = null!;
 
-    public string slstext { get; set; }
+    public string slstext { get; set; } = null!;
 
-    public string kidem { get; set; }
+    public string kidem { get; set; } = null!;
 
     public DateTime? eindt { get; set; }
 
@@ -68,21 +68,21 @@ public sealed class EmployeeDto
 
     public DateTime? fredt { get; set; }
 
-    public string bldgr { get; set; }
+    public string bldgr { get; set; } = null!;
 
-    public string mrsta { get; set; }
+    public string mrsta { get; set; } = null!;
 
-    public string numch { get; set; }
+    public string numch { get; set; } = null!;
 
-    public string brplc { get; set; }
+    public string brplc { get; set; } = null!;
 
-    public string adrfr { get; set; }
+    public string adrfr { get; set; } = null!;
 
-    public string stat2 { get; set; }
+    public string stat2 { get; set; } = null!;
 
-    public string statx { get; set; }
+    public string statx { get; set; } = null!;
 
-    public string sysuname { get; set; }
+    public string sysuname { get; set; } = null!;
 
     public bool enabled { get; set; }
 

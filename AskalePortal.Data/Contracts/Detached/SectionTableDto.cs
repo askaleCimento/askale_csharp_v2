@@ -8,7 +8,7 @@ public sealed class SectionTableDto
 
     public int companyId { get; set; }
 
-    public string section { get; set; }
+    public string section { get; set; } = null!;
 
     public bool enabled { get; set; }
 

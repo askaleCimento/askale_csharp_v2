@@ -8,7 +8,7 @@ public sealed class RatingQuestionDto
 
     public int ratingId { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
     public int puanGorusGosterimi { get; set; }
 

@@ -10,17 +10,17 @@ public sealed class SozlesmeTableDto
 
     public int sozlesmeTuruId { get; set; }
 
-    public string satinAlmaGrubu { get; set; }
+    public string satinAlmaGrubu { get; set; } = null!;
 
-    public string firmaKodu { get; set; }
+    public string firmaKodu { get; set; } = null!;
 
-    public string iletisim { get; set; }
+    public string iletisim { get; set; } = null!;
 
-    public string firmaYetkilisi { get; set; }
+    public string firmaYetkilisi { get; set; } = null!;
 
-    public string sozlesmeKonusu { get; set; }
+    public string sozlesmeKonusu { get; set; } = null!;
 
-    public string aciklama { get; set; }
+    public string aciklama { get; set; } = null!;
 
     public decimal sozlesmeTutari { get; set; }
 
@@ -34,7 +34,7 @@ public sealed class SozlesmeTableDto
 
     public int odemeAvansBirimiId { get; set; }
 
-    public string damgaVergisiOdemesi { get; set; }
+    public string damgaVergisiOdemesi { get; set; } = null!;
 
     public DateTime imzalananTarih { get; set; }
 
@@ -44,7 +44,7 @@ public sealed class SozlesmeTableDto
 
     public DateTime uyariTarihi { get; set; }
 
-    public string bildirimYapilacakKisiler { get; set; }
+    public string bildirimYapilacakKisiler { get; set; } = null!;
 
     public bool teminatVarmi { get; set; }
 

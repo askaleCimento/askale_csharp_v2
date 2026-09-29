@@ -16,7 +16,7 @@ public sealed class FazlaMesaiTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
     public double gunlukSaat { get; set; }
 

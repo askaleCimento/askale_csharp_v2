@@ -6,7 +6,7 @@ public sealed class HelpDeskDemandDto
 {
     public int Id { get; set; }
 
-    public string ticketNumber { get; set; }
+    public string ticketNumber { get; set; } = null!;
 
     public int helpDeskTypeId { get; set; }
 
@@ -18,23 +18,23 @@ public sealed class HelpDeskDemandDto
 
     public int createdByCompanyId { get; set; }
 
-    public string createdByUserName { get; set; }
+    public string createdByUserName { get; set; } = null!;
 
-    public string notificationMails { get; set; }
+    public string notificationMails { get; set; } = null!;
 
     public int? assignedToHelpDeskRoleId { get; set; }
 
-    public string internalNumber { get; set; }
+    public string internalNumber { get; set; } = null!;
 
-    public string teamviewerId { get; set; }
+    public string teamviewerId { get; set; } = null!;
 
-    public string teamviewerPassword { get; set; }
+    public string teamviewerPassword { get; set; } = null!;
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
-    public string timeSpent { get; set; }
+    public string timeSpent { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

@@ -1,4 +1,5 @@
-﻿using AskalePortal.Constants;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using AskalePortal.Constants;
 using AskalePortal.Data.Models;
 using AskalePortal.Data.RequestModel;
 using AskalePortal.Data.RequestParams;
@@ -788,8 +789,15 @@ namespace AskalePortal.BLL
                                 {
                                     fark = 0;
                                 }
+                                if (activeProcess.relatedDataId.Contains("Çek ile Vade"))
+                                {
+                                    activeProcess.oncekiArtirim = 0;
+                                }
+                                else
+                                {
+                                    activeProcess.oncekiArtirim = fark;
+                                }
 
-                                activeProcess.oncekiArtirim = fark;
                                 double newValue = fark + int.Parse(activeProcess.newValue);
                                 if (newValue <= 10)
                                 {
@@ -1193,13 +1201,6 @@ namespace AskalePortal.BLL
             }
 
 
-
-
-
-
-
-
-
             private async Task sendErrorEmail(ActiveProcess lst, AdminUser? user, int? userId)
             {
                 EmailMessage email = new EmailMessage();
@@ -1243,7 +1244,6 @@ namespace AskalePortal.BLL
                 await bllEmailMessages.Add(email);
             }
 
-
             private async Task sendFinishedEmail(ActiveProcess lst, AdminUser? user, int userId)
             {
                 EmailMessage email = new EmailMessage();
@@ -1264,7 +1264,6 @@ namespace AskalePortal.BLL
                 BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env); ;
                 await bllEmailMessages.Add(email);
             }
-
 
             private async Task sendEmail(ActiveProcess lst, AdminUser? user, int userId)
             {
@@ -1346,7 +1345,18 @@ namespace AskalePortal.BLL
                     activeProcess.createdDate = DateTime.Now;
                     activeProcess.dagitimKanali = dagitimKanali;
                     activeProcess.newValue = newValue.ToString();
-                    activeProcess.oldValue = belnr == "Çek ile Vade" ? "0" : faedt;
+                    //activeProcess.oldValue = belnr == "Çek ile Vade" ? "0" : faedt;
+                    if ("Çek ile Vade".Equals(belnr))
+                    {
+                        activeProcess.oldValue = "0";
+                        activeProcess.oncekiArtirim = 0;
+
+                    }
+                    else
+                    {
+                        activeProcess.oldValue = faedt;
+
+                    }
                     activeProcess.currentStateId = (int)CommonConstants.PROCESS_STATES.ACTIVE;
                     activeProcess.relatedData = "BELNR";
                     activeProcess.relatedDataId = belnr;
@@ -1434,8 +1444,6 @@ namespace AskalePortal.BLL
                         disaprovecondition = activeProcessSave.disaprovecondition,
                         oncekiArtirim = activeProcessSave.oncekiArtirim,
                         belgeTutari = activeProcessSave.belgeTutari,
-                        avgDays = activeProcessSave.avg_days,
-                        avgVade = activeProcessSave.avg_vade
                     };
                 }
                 catch
@@ -1512,7 +1520,7 @@ namespace AskalePortal.BLL
                     query = query
                         .Where(u =>
                             u.relatedDataId != null &&
-                            u.relatedDataId.Contains(relatedDataId))  ;
+                            u.relatedDataId.Contains(relatedDataId));
                 }
 
                 if (!string.IsNullOrEmpty(relatedDataDesc))
@@ -1589,8 +1597,6 @@ namespace AskalePortal.BLL
                         relatedDataPrimary = u.relatedDataPrimary,
                         relatedDataPrimaryId = u.relatedDataPrimaryId,
                         relatedDataPrimaryDesc = u.relatedDataPrimaryDesc,
-                        avgDays = u.avg_days,
-                        avgVade = u.avg_vade
                     })
                     .ToList();
 
@@ -1719,7 +1725,6 @@ namespace AskalePortal.BLL
                         relatedDataPrimary = u.relatedDataPrimary,
                         relatedDataPrimaryId = u.relatedDataPrimaryId,
                         relatedDataPrimaryDesc = u.relatedDataPrimaryDesc,
-
                         relatedColumn = u.relatedColumn,
                         dataType = u.dataType,
                         oldValue = u.oldValue,
@@ -1728,14 +1733,9 @@ namespace AskalePortal.BLL
                         customFields = u.customFields,
                         disaprovecondition = u.disaprovecondition,
                         oncekiArtirim = u.oncekiArtirim,
-
                         createdDate = u.createdDate.ToString("dd.MM.yyyy"),
                         createdUserId = u.createdUserId,
-
                         belgeTutari = u.belgeTutari,
-
-                        avgDays = u.avg_days,
-                        avgVade = u.avg_vade
                     })
                     .ToList();
 

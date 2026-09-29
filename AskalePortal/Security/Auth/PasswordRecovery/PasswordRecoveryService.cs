@@ -42,7 +42,7 @@ public sealed class PasswordRecoveryService(DBDataContext db, PasswordRecoveryEm
         }
         else
         {
-            row = new AuthPasswordReset { UserId = user.Id };
+            row = new AuthPasswordResets { UserId = user.Id };
             db.AuthPasswordResets.Add(row);
         }
         if (row.WindowStartedAtUtc <= now.AddHours(-1))
@@ -94,7 +94,7 @@ public sealed class PasswordRecoveryService(DBDataContext db, PasswordRecoveryEm
             await tx.CommitAsync(ct);
             return false;
         }
-        // Always generate a fresh BCrypt salt, which also changes the credential version.
+        // Always generate a fresh BCrypt salt.
         user.password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword, workFactor: 12);
         row.UsedAtUtc = now;
         row.ProtectedSecret = null;

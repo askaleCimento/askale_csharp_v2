@@ -8,11 +8,11 @@ public sealed class UserGridSettingDto
 
     public int userId { get; set; }
 
-    public string pageName { get; set; }
+    public string pageName { get; set; } = null!;
 
     public bool isMobile { get; set; }
 
-    public string gridSettings { get; set; }
+    public string gridSettings { get; set; } = null!;
 
     public bool enabled { get; set; }
 

@@ -16,10 +16,10 @@ public sealed class LoginLogsDto
 
     public int? updatedUserId { get; set; }
 
-    public string iP { get; set; }
+    public string iP { get; set; } = null!;
 
     public bool isSuccess { get; set; }
 
-    public string username { get; set; }
+    public string username { get; set; } = null!;
 
 }

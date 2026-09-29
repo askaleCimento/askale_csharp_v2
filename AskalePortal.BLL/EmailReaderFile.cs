@@ -22,19 +22,25 @@ namespace AskalePortal.BLL
     {
         public class EmailReaderFile
         {
+            private static string ReadTemplate(
+                IConfiguration configuration,
+                IWebHostEnvironment env,
+                string templateName)
+            {
+                string? configuredBasePath = configuration["EmailTemplates:BasePath"];
+                string basePath = string.IsNullOrWhiteSpace(configuredBasePath)
+                    ? Path.Combine(AppContext.BaseDirectory, "templates", "Email")
+                    : Path.IsPathRooted(configuredBasePath)
+                        ? Path.GetFullPath(configuredBasePath)
+                        : Path.GetFullPath(Path.Combine(env.ContentRootPath, configuredBasePath));
+
+                string safeTemplateName = Path.GetFileName(templateName);
+                return File.ReadAllText(Path.Combine(basePath, safeTemplateName), Encoding.UTF8);
+            }
 
             public string BuildEmailTemplate(IConfiguration _configuration, IWebHostEnvironment env, string title, string description)
             {
-                //var configuredPath = _configuration["EmailTemplates:BasePath"];
-                //var basePath = string.IsNullOrWhiteSpace(configuredPath)
-                //    ? Path.Combine(AppContext.BaseDirectory, "templates", "Email")
-                //    : Path.GetFullPath(configuredPath, env.ContentRootPath);
-                //string content = File.ReadAllText(Path.Combine(basePath, "email.html"), Encoding.UTF8);
-                string? filePath = "C:\\Users\\dilek.sariyerlioglu\\source\\repos\\askale_csharp_v2\\AskalePortal.BLL\\templates\\Email\\email.html";
-                //string? filePath = Path.Combine(env.IsDevelopment() ? _configuration["FilePath:local"]! : env.IsProduction() ? _configuration["FilePath:server"]! :
-                //    _configuration["FilePath:test"]!, "templates\\Email\\email.html");
-                StreamReader reader = new StreamReader(filePath);
-                string content = reader.ReadToEnd();
+                string content = ReadTemplate(_configuration, env, "email.html");
                 content = content.Replace("{footer}", "Copyright &copy; 2016 Aşkale Çimento");
                 content = content.Replace("{description}", description);
                 content = content.Replace("{title}", title);
@@ -47,20 +53,17 @@ namespace AskalePortal.BLL
                 string klimk, string amount, string description, string ok_link, string no_link)
             {
 
-                string? filePath = Path.Combine(env.IsDevelopment() ? _configuration["FilePath:local"]! : env.IsProduction() ? _configuration["FilePath:server"]! :
-                    _configuration["FilePath:test"]!, "templates\\Email\\emailCredit.html");
-                StreamReader reader = new StreamReader(filePath);
-                string content = reader.ReadToEnd();
+                string content = ReadTemplate(_configuration, env, "emailCredit.html");
 
-                content.Replace("title", title);
-                content.Replace("firstUser", firstUser);
-                content.Replace("kunnr", kunnr);
-                content.Replace("name1", name1);
-                content.Replace("klimk", klimk);
-                content.Replace("amount", amount);
-                content.Replace("description", description);
-                content.Replace("ok_link", ok_link);
-                content.Replace("no_link", no_link);
+                content = ReplaceThymeleafText(content, "title", title);
+                content = ReplaceThymeleafText(content, "firstUser", firstUser);
+                content = ReplaceThymeleafText(content, "kunnr", kunnr);
+                content = ReplaceThymeleafText(content, "name1", name1);
+                content = ReplaceThymeleafText(content, "klimk", klimk);
+                content = ReplaceThymeleafText(content, "amount", amount);
+                content = ReplaceThymeleafText(content, "description", description);
+                content = ReplaceThymeleafLink(content, "okLink", ok_link);
+                content = ReplaceThymeleafLink(content, "noLink", no_link);
 
 
                 content = content.Replace("{footer}", "Copyright &copy; 2016 Aşkale Çimento");
@@ -75,22 +78,18 @@ namespace AskalePortal.BLL
             string newValue, string description, string ok_link, string no_link)
             {
 
-                string? filePath = Path.Combine(env.IsDevelopment() ? _configuration["FilePath:local"]! : env.IsProduction() ? _configuration["FilePath:server"]! :
-                    _configuration["FilePath:test"]!, "templates\\Email\\emailVade.html");
-                StreamReader reader = new StreamReader(filePath);
-                string content = reader.ReadToEnd();
+                string content = ReadTemplate(_configuration, env, "emailVade.html");
 
-
-                content.Replace("title", title);
-                content.Replace("firstUser", firstUser);
-                content.Replace("kunnr", kunnr);
-                content.Replace("name1", name1);
-                content.Replace("belnr", belnr);
-                content.Replace("zfbdt", zfbdt);
-                content.Replace("newValue", newValue);
-                content.Replace("description", description);
-                content.Replace("ok_link", ok_link);
-                content.Replace("no_link", no_link);
+                content = ReplaceThymeleafText(content, "title", title);
+                content = ReplaceThymeleafText(content, "firstUser", firstUser);
+                content = ReplaceThymeleafText(content, "kunnr", kunnr);
+                content = ReplaceThymeleafText(content, "name1", name1);
+                content = ReplaceThymeleafText(content, "belnr", belnr);
+                content = ReplaceThymeleafText(content, "zfbdt", zfbdt);
+                content = ReplaceThymeleafText(content, "newValue", newValue);
+                content = ReplaceThymeleafText(content, "description", description);
+                content = ReplaceThymeleafLink(content, "okLink", ok_link);
+                content = ReplaceThymeleafLink(content, "noLink", no_link);
 
 
                 content = content.Replace("{footer}", "Copyright &copy; 2016 Aşkale Çimento");
@@ -101,12 +100,7 @@ namespace AskalePortal.BLL
 
             public string CreateSozlesmeMailString(IConfiguration _configuration, IWebHostEnvironment env, string title, int Id, string VTEXT, string SozlesmeCinsi, string FirmaAdi, string SozlesmeKonusu, string Aciklama, string SozlesmeTutari, string BitisTarihi)
             {
-                //string? filePath = Path.Combine(env.IsDevelopment() ? _configuration["FilePath:local"]! : env.IsProduction() ? _configuration["FilePath:server"]! :
-                //_configuration["FilePath:test"]!, "templates\\Email\\emailSozlesme.html");
-                string filePath = "C:\\Users\\dilek.sariyerlioglu\\Source\\Repos\\askaleportalccore\\AskalePortal.BLL\\templates\\Email\\emailSozlesme.html";
-
-                 StreamReader reader = new StreamReader(filePath);
-                string content = reader.ReadToEnd();
+                string content = ReadTemplate(_configuration, env, "emailSozlesme.html");
                 content = content.Replace("{title}", title);
                 content = content.Replace("{Id}", Id.ToString());
                 content = content.Replace("{VTEXT}", VTEXT);
@@ -123,14 +117,9 @@ namespace AskalePortal.BLL
 
             public string CreateIsTakipMailString(IConfiguration _configuration, IWebHostEnvironment env, IMapper mapper, string title, Data.Models.SureliIsTakipTable entity)
             {
-                string? filePath = Path.Combine(env.IsDevelopment() ? _configuration["FilePath:local"]! : env.IsProduction() ? _configuration["FilePath:server"]! :
-                _configuration["FilePath:test"]!, "templetes\\Email\\emailIsTakip.html");
-                filePath = "C:\\Users\\dilek.sariyerlioglu\\Source\\Repos\\askaleportalccore\\AskalePortal.BLL\\templates\\Email\\emailIsTakip.html";
-
-                StreamReader reader = new StreamReader(filePath);
-                string content = reader.ReadToEnd();
+                string content = ReadTemplate(_configuration, env, "emailIsTakip.html");
                 content = content.Replace("{title}", title);
-                content = content.Replace("{Id}", entity.ToString());
+                content = content.Replace("{Id}", entity.Id.ToString());
                 content = content.Replace("{IsinTanimi}", entity.isinTanimi.ToString());
                 content = content.Replace("{BaslamaTarihi}", entity.baslamaTarihi.ToShortDateString());
                 string[] idlers = entity.takipSorumlusu.Split(',');
@@ -166,12 +155,7 @@ namespace AskalePortal.BLL
             public string getMusteriEmailText(IConfiguration _configuration, IWebHostEnvironment env, Data.Models.MusteriSikayetForm entity, string companyName, string sikayetTipi,
         string categoryName, string createdUserName, List<AttachedFile> attachedFiles)
             {
-                //string? filePath = Path.Combine(env.IsDevelopment() ? _configuration["FilePath:local"]! : env.IsProduction() ? _configuration["FilePath:server"]! :
-                //_configuration["FilePath:test"]!, "templates\\Email\\emailMusteriSikayet.html");
-                string? filePath = "C:\\Users\\dilek.sariyerlioglu\\Source\\Repos\\askaleportalccore\\AskalePortal.BLL\\templates\\Email\\emailSozlesme.html";
-
-                StreamReader reader = new StreamReader(filePath);
-                string content = reader.ReadToEnd();
+                string content = ReadTemplate(_configuration, env, "emailMusteriSikayet.html");
                 content = content.Replace("{Id}", entity.Id.ToString());
                 content = content.Replace("{FabrikaAdi}", companyName.ToString());
                 content = content.Replace("{CategoryName}", categoryName);
@@ -195,27 +179,18 @@ namespace AskalePortal.BLL
             }
             public string IsgAksiyonEmailTemplate(IConfiguration _configuration, IWebHostEnvironment env, string title, string description)
             {
-                //string? filePath = Path.Combine(env.IsDevelopment() ? _configuration["FilePath:local"]! : env.IsProduction() ? _configuration["FilePath:server"]! :
-                //_configuration["FilePath:test"]!, "templates\\Email\\emailIsg.html");
-                string? filePath = "C:\\Users\\dilek.sariyerlioglu\\source\\repos\\askale_csharp_v2\\AskalePortal.BLL\\templates\\Email\\emailIsg.html";
-                StreamReader reader = new StreamReader(filePath);
-                string content = reader.ReadToEnd();
+                string content = ReadTemplate(_configuration, env, "emailIsg.html");
 
-                content.Replace("{title}", title);
-                content.Replace("{description}", description);
-                content.Replace("{footer}", "Copyright &copy; 2016 Aşkale Çimento");
+                content = ReplaceThymeleafText(content, "title", title);
+                content = ReplaceThymeleafText(content, "description", description);
+                content = ReplaceThymeleafText(content, "footer", "Copyright © 2016 Aşkale Çimento");
                 return content;
             }
 
             public string buildVade(IConfiguration configuration, IWebHostEnvironment env, string title, string firstUser, string kunnr, string name1, string belnr, string zfbdt,
                    string newValue, string description, string ok_link, string no_link)
             {
-                string? filePath = "C:\\Users\\dilek.sariyerlioglu\\Source\\Repos\\askaleportalccore\\AskalePortal.BLL\\templates\\Email\\emailVade.html";
-
-                //string? filePath = Path.Combine(env.IsDevelopment() ? configuration["FilePath:local"]! : env.IsProduction() ? configuration["FilePath:server"]! :
-                //  configuration["FilePath:test"]!, "templates\\Email\\emailVade.html");
-
-                string content = File.ReadAllText(filePath);
+                string content = ReadTemplate(configuration, env, "emailVade.html");
 
                 content = ReplaceThymeleafText(content, "title", title);
                 content = ReplaceThymeleafText(content, "firstUser", firstUser);
@@ -237,11 +212,7 @@ namespace AskalePortal.BLL
                  string description, string ok_link, string no_link)
             {
 
-                string? filePath = "C:\\Users\\dilek.sariyerlioglu\\Source\\Repos\\askaleportalccore\\AskalePortal.BLL\\templates\\Email\\emailCredit.html";
-
-                //string? filePath = Path.Combine(_env.IsDevelopment() ? _configuration["FilePath:local"]! : _env.IsProduction() ? _configuration["FilePath:server"]! :
-                //    _configuration["FilePath:test"]!, "templates\\Email\\emailCredit.html");
-                string content = File.ReadAllText(filePath);
+                string content = ReadTemplate(_configuration, _env, "emailCredit.html");
 
                 content = ReplaceThymeleafText(content, "title", title);
                 content = ReplaceThymeleafText(content, "firstUser", firstUser);
@@ -263,7 +234,7 @@ namespace AskalePortal.BLL
 
             public static string ReplaceThymeleafText(string content, string key, string value)
             {
-                string pattern = $@"(?<open><(?<tag>[A-Za-z0-9]+)\b[^>]*?)\s+th:text=""\$\{{{Regex.Escape(key)}\}}""(?<openEnd>[^>]*>).*?(?<close></\k<tag>>)";
+                string pattern = $@"(?<open><(?<tag>[A-Za-z0-9]+)\b[^>]*?)\s+th:(?:u)?text=""\$\{{{Regex.Escape(key)}\}}""(?<openEnd>[^>]*>).*?(?<close></\k<tag>>)";
                 string encodedValue = WebUtility.HtmlEncode(value ?? string.Empty);
                 return Regex.Replace(content, pattern, match =>
                     match.Groups["open"].Value
@@ -281,14 +252,7 @@ namespace AskalePortal.BLL
 
             public string CreateMailString(IConfiguration configuration, IWebHostEnvironment env, string title, string description)
             {
-                //string filePath = Path.Combine(
-                //    env.IsDevelopment() ? configuration["FilePath:local"]!
-                //        : env.IsProduction() ? configuration["FilePath:server"]!
-                //        : configuration["FilePath:test"]!,
-                //    "templates\\Email\\email.html");
-                string? filePath = "C:\\Users\\dilek.sariyerlioglu\\Source\\Repos\\askaleportalccore\\AskalePortal.BLL\\templates\\Email\\email.html";
-
-                string content = File.ReadAllText(filePath);
+                string content = ReadTemplate(configuration, env, "email.html");
                 content = content.Replace("{title}", title);
                 content = content.Replace("{description}", description);
                 content = content.Replace("{footer}", "Copyright &copy; 2016 Aşkale Çimento");

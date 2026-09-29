@@ -6,9 +6,9 @@ public sealed class HRIslemTuruTableDto
 {
     public int Id { get; set; }
 
-    public string islemTuruShort { get; set; }
+    public string islemTuruShort { get; set; } = null!;
 
-    public string islemTuruLong { get; set; }
+    public string islemTuruLong { get; set; } = null!;
 
     public bool enabled { get; set; }
 

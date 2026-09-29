@@ -20,9 +20,9 @@ public sealed class HRExpenseTripTableDto
 
     public int destinationLocationId { get; set; }
 
-    public string tripDescription { get; set; }
+    public string tripDescription { get; set; } = null!;
 
-    public string digerDestination { get; set; }
+    public string digerDestination { get; set; } = null!;
 
     public int hereLocationId { get; set; }
 
@@ -42,7 +42,7 @@ public sealed class HRExpenseTripTableDto
 
     public bool? lastApproved { get; set; }
 
-    public string disaprovecondition { get; set; }
+    public string disaprovecondition { get; set; } = null!;
 
     public bool? approval { get; set; }
 

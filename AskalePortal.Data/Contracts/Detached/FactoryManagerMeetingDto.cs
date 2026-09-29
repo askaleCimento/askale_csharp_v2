@@ -6,11 +6,11 @@ public sealed class FactoryManagerMeetingDto
 {
     public int Id { get; set; }
 
-    public string users { get; set; }
+    public string users { get; set; } = null!;
 
     public DateTime? meetingDate { get; set; }
 
-    public string meetingPlace { get; set; }
+    public string meetingPlace { get; set; } = null!;
 
     public bool enabled { get; set; }
 

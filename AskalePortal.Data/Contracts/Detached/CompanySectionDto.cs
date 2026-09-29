@@ -16,7 +16,7 @@ public sealed class CompanySectionDto
 
     public int? updatedUserId { get; set; }
 
-    public string section { get; set; }
+    public string section { get; set; } = null!;
 
     public bool? isgGraphShow { get; set; }
 

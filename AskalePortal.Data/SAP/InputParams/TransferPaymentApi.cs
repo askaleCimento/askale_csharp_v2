@@ -1,4 +1,4 @@
-﻿using SapNwRfc;
+using SapNwRfc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,7 +14,7 @@ namespace AskalePortal.Data.SAP.InputParams
         public string? apiKey { get; set; }
         [SapName("havaleEmri")]
 
-        public Data.Models.TransferPaymentSAPTable havaleEmri { get; set; }
+        public Data.Models.TransferPaymentSAPTable havaleEmri { get; set; } = null!;
     }
 
     //public class TransferPaymentSapDto

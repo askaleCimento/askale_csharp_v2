@@ -10,7 +10,7 @@ public sealed class EgitimSoruCevap_2022Dto
 
     public int soruId { get; set; }
 
-    public string cevap { get; set; }
+    public string cevap { get; set; } = null!;
 
     public DateTime? createdDate { get; set; }
 

@@ -6,11 +6,11 @@ public sealed class EgitimVideoTableDto
 {
     public int Id { get; set; }
 
-    public string videoName { get; set; }
+    public string videoName { get; set; } = null!;
 
     public int courseId { get; set; }
 
-    public string videoPath { get; set; }
+    public string videoPath { get; set; } = null!;
 
     public int videoOrder { get; set; }
 
@@ -24,6 +24,6 @@ public sealed class EgitimVideoTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string imagePath { get; set; }
+    public string imagePath { get; set; } = null!;
 
 }

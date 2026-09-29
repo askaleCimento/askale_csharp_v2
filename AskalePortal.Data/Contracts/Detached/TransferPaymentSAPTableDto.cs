@@ -4,47 +4,47 @@ namespace AskalePortal.Data.Contracts.Detached;
 
 public sealed class TransferPaymentSAPTableDto
 {
-    public string henum { get; set; }
+    public string henum { get; set; } = null!;
 
-    public string cpudt { get; set; }
+    public string cpudt { get; set; } = null!;
 
-    public string cputm { get; set; }
+    public string cputm { get; set; } = null!;
 
-    public string usnam { get; set; }
+    public string usnam { get; set; } = null!;
 
-    public string aedat { get; set; }
+    public string aedat { get; set; } = null!;
 
-    public string aeuhr { get; set; }
+    public string aeuhr { get; set; } = null!;
 
-    public string aenam { get; set; }
+    public string aenam { get; set; } = null!;
 
-    public string bukrs { get; set; }
+    public string bukrs { get; set; } = null!;
 
-    public string hkont { get; set; }
+    public string hkont { get; set; } = null!;
 
-    public string kurumKodu { get; set; }
+    public string kurumKodu { get; set; } = null!;
 
-    public string SubeKodu { get; set; }
+    public string SubeKodu { get; set; } = null!;
 
-    public string iban { get; set; }
+    public string iban { get; set; } = null!;
 
-    public string hetar { get; set; }
+    public string hetar { get; set; } = null!;
 
-    public string name1 { get; set; }
+    public string name1 { get; set; } = null!;
 
-    public string unva1 { get; set; }
+    public string unva1 { get; set; } = null!;
 
-    public string name2 { get; set; }
+    public string name2 { get; set; } = null!;
 
-    public string unva2 { get; set; }
+    public string unva2 { get; set; } = null!;
 
-    public string zsayino { get; set; }
+    public string zsayino { get; set; } = null!;
 
-    public string znot { get; set; }
+    public string znot { get; set; } = null!;
 
-    public string bankl { get; set; }
+    public string bankl { get; set; } = null!;
 
-    public string bankn { get; set; }
+    public string bankn { get; set; } = null!;
 
     public bool enabled { get; set; }
 

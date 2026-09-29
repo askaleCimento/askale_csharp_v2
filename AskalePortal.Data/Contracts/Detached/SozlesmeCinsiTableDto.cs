@@ -6,7 +6,7 @@ public sealed class SozlesmeCinsiTableDto
 {
     public int Id { get; set; }
 
-    public string sozlesmeCinsi { get; set; }
+    public string sozlesmeCinsi { get; set; } = null!;
 
     public bool enabled { get; set; }
 

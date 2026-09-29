@@ -20,7 +20,7 @@ public sealed class FazlaMesaiUnitelerDto
 
     public int siraId { get; set; }
 
-    public string uniteAdi { get; set; }
+    public string uniteAdi { get; set; } = null!;
 
     public int? uniteTuruId { get; set; }
 

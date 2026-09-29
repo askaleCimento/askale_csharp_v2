@@ -10,19 +10,19 @@ public sealed class EgitimSorulariTableDto
 
     public TimeSpan showVideoTime { get; set; }
 
-    public string soru { get; set; }
+    public string soru { get; set; } = null!;
 
-    public string sikA { get; set; }
+    public string sikA { get; set; } = null!;
 
-    public string sikB { get; set; }
+    public string sikB { get; set; } = null!;
 
-    public string sikC { get; set; }
+    public string sikC { get; set; } = null!;
 
-    public string sikD { get; set; }
+    public string sikD { get; set; } = null!;
 
-    public string sikE { get; set; }
+    public string sikE { get; set; } = null!;
 
-    public string dogruCevap { get; set; }
+    public string dogruCevap { get; set; } = null!;
 
     public bool sonSoruMu { get; set; }
 

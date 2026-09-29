@@ -6,21 +6,21 @@ public sealed class CompanyDto
 {
     public int Id { get; set; }
 
-    public string mandt { get; set; }
+    public string mandt { get; set; } = null!;
 
-    public string spras { get; set; }
+    public string spras { get; set; } = null!;
 
-    public string vkorg { get; set; }
+    public string vkorg { get; set; } = null!;
 
-    public string vtext { get; set; }
+    public string vtext { get; set; } = null!;
 
-    public string companySection { get; set; }
+    public string companySection { get; set; } = null!;
 
-    public string imgUrl { get; set; }
+    public string imgUrl { get; set; } = null!;
 
-    public string companyTitle { get; set; }
+    public string companyTitle { get; set; } = null!;
 
-    public string companyLongName { get; set; }
+    public string companyLongName { get; set; } = null!;
 
     public bool enabled { get; set; }
 
@@ -32,7 +32,7 @@ public sealed class CompanyDto
 
     public int? updatedUserId { get; set; }
 
-    public string companyShortName { get; set; }
+    public string companyShortName { get; set; } = null!;
 
     public int? companySectionId { get; set; }
 

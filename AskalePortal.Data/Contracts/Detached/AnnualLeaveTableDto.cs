@@ -14,9 +14,9 @@ public sealed class AnnualLeaveTableDto
 
     public DateTime enteredDate { get; set; }
 
-    public string departmanName { get; set; }
+    public string departmanName { get; set; } = null!;
 
-    public string job { get; set; }
+    public string job { get; set; } = null!;
 
     public int typeId { get; set; }
 
@@ -28,15 +28,15 @@ public sealed class AnnualLeaveTableDto
 
     public DateTime endDate { get; set; }
 
-    public string adress { get; set; }
+    public string adress { get; set; } = null!;
 
     public int? vekaletId { get; set; }
 
     public int siraNo { get; set; }
 
-    public string disaprovecondition { get; set; }
+    public string disaprovecondition { get; set; } = null!;
 
-    public string digerAciklama { get; set; }
+    public string digerAciklama { get; set; } = null!;
 
     public bool enabled { get; set; }
 

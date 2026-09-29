@@ -8,7 +8,7 @@ public sealed class EgitimBolumTableDto
 
     public int fabrikaId { get; set; }
 
-    public string egitimBolumu { get; set; }
+    public string egitimBolumu { get; set; } = null!;
 
     public int sira { get; set; }
 

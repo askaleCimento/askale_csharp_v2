@@ -6,11 +6,11 @@ public sealed class SevkiyatPlakaDto
 {
     public int Id { get; set; }
 
-    public string plakaNo { get; set; }
+    public string plakaNo { get; set; } = null!;
 
-    public string urunTipi { get; set; }
+    public string urunTipi { get; set; } = null!;
 
-    public string urunCinsi { get; set; }
+    public string urunCinsi { get; set; } = null!;
 
     public DateTime? aracCikis { get; set; }
 

@@ -10,13 +10,13 @@ public sealed class UserFormDto
 
     public int userId { get; set; }
 
-    public string formDataTemplate { get; set; }
+    public string formDataTemplate { get; set; } = null!;
 
-    public string formDataForReport { get; set; }
+    public string formDataForReport { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 
-    public string term { get; set; }
+    public string term { get; set; } = null!;
 
     public bool isOK { get; set; }
 

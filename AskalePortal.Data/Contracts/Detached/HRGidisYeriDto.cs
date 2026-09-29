@@ -6,7 +6,7 @@ public sealed class HRGidisYeriDto
 {
     public int Id { get; set; }
 
-    public string gidisYeri { get; set; }
+    public string gidisYeri { get; set; } = null!;
 
     public bool enabled { get; set; }
 

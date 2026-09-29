@@ -10,13 +10,13 @@ public sealed class ActionLogDto
 
     public int dataId { get; set; }
 
-    public string actionType { get; set; }
+    public string actionType { get; set; } = null!;
 
     public int userId { get; set; }
 
-    public string userName { get; set; }
+    public string userName { get; set; } = null!;
 
-    public string ip { get; set; }
+    public string ip { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

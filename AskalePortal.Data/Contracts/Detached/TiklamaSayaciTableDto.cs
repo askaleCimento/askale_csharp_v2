@@ -10,7 +10,7 @@ public sealed class TiklamaSayaciTableDto
 
     public DateTime createdDate { get; set; }
 
-    public string neresi { get; set; }
+    public string neresi { get; set; } = null!;
 
     public int sayac { get; set; }
 

@@ -1,4 +1,5 @@
-﻿using AskalePortal.Data.SAP.InputParams;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using AskalePortal.Data.SAP.InputParams;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using SapNwRfc;

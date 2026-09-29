@@ -16,6 +16,6 @@ public sealed class FuelPriceDifferenceMailDto
 
     public int? updatedUserId { get; set; }
 
-    public string mailAdress { get; set; }
+    public string mailAdress { get; set; } = null!;
 
 }

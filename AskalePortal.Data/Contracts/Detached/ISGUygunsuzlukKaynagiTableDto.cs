@@ -6,7 +6,7 @@ public sealed class ISGUygunsuzlukKaynagiTableDto
 {
     public int Id { get; set; }
 
-    public string uygunsuzlukKaynagi { get; set; }
+    public string uygunsuzlukKaynagi { get; set; } = null!;
 
     public bool maviYakaMi { get; set; }
 

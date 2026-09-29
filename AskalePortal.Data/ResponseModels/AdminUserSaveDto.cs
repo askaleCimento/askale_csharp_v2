@@ -26,6 +26,8 @@ namespace AskalePortal.Data.ResponseModels
 
         public string? username { get; set; }
 
+        [System.Text.Json.Serialization.JsonIgnore]
+        [Newtonsoft.Json.JsonIgnore]
         public string? password { get; set; }
 
         public string? perNo { get; set; }

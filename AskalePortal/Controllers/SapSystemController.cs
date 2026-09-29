@@ -1,3 +1,4 @@
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
 using AskalePortal.Data.Contracts.Detached;
 ﻿using AskalePortal.BLL;
 using AskalePortal.Data.Models;

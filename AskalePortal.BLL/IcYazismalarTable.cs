@@ -1,4 +1,5 @@
-﻿using AskalePortal.Constants;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using AskalePortal.Constants;
 using AskalePortal.Data.Models;
 using AskalePortal.Data.RequestModel;
 using AskalePortal.Data.RequestParams;
@@ -1138,11 +1139,12 @@ namespace AskalePortal.BLL
                 {
                     string filename = user.imageUrl;
 
-                    string directoryName = _env.IsDevelopment()
-        ? _configuration["FilePath:local"]!
-        : _env.IsProduction()
-            ? _configuration["FilePath:server"]!
-            : _configuration["FilePath:test"]! + "adminusers/images/";
+                    string basePath = _env.IsDevelopment()
+                        ? _configuration["FilePath:local"]!
+                        : _env.IsProduction()
+                            ? _configuration["FilePath:server"]!
+                            : _configuration["FilePath:test"]!;
+                    string directoryName = Path.Combine(basePath, "adminusers", "images");
                     string fullPath = Path.Combine(directoryName, filename);
 
                     List<int> listInt = new List<int>();

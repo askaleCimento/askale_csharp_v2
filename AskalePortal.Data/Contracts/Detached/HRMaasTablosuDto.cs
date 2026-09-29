@@ -6,19 +6,19 @@ public sealed class HRMaasTablosuDto
 {
     public int Id { get; set; }
 
-    public string userName { get; set; }
+    public string userName { get; set; } = null!;
 
-    public string gorevi { get; set; }
+    public string gorevi { get; set; } = null!;
 
-    public string unvani { get; set; }
+    public string unvani { get; set; } = null!;
 
     public DateTime dogumTarihi { get; set; }
 
     public DateTime iseGirisTarihi { get; set; }
 
-    public string lokasyon { get; set; }
+    public string lokasyon { get; set; } = null!;
 
-    public string ucretTuru { get; set; }
+    public string ucretTuru { get; set; } = null!;
 
     public decimal? maas { get; set; }
 

@@ -8,7 +8,7 @@ public sealed class SatisOzetDto
 
     public DateTime? tarih { get; set; }
 
-    public string satorg { get; set; }
+    public string satorg { get; set; } = null!;
 
     public decimal? oyilGun { get; set; }
 
@@ -22,7 +22,7 @@ public sealed class SatisOzetDto
 
     public decimal? cYil { get; set; }
 
-    public string raporTipi { get; set; }
+    public string raporTipi { get; set; } = null!;
 
     public bool enabled { get; set; }
 
@@ -34,6 +34,6 @@ public sealed class SatisOzetDto
 
     public int? updatedUserId { get; set; }
 
-    public string satorgAdi { get; set; }
+    public string satorgAdi { get; set; } = null!;
 
 }

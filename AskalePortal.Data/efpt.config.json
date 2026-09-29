@@ -123,6 +123,10 @@
          "ObjectType": 0
       },
       {
+         "Name": "[dbo].[AuthPasswordResets]",
+         "ObjectType": 0
+      },
+      {
          "Name": "[dbo].[AuthRefreshTokens]",
          "ObjectType": 0
       },
@@ -136,6 +140,18 @@
       },
       {
          "Name": "[dbo].[CeoTable]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ChatGptAttachment]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ChatGptConversation]",
+         "ObjectType": 0
+      },
+      {
+         "Name": "[dbo].[ChatGptMessage]",
          "ObjectType": 0
       },
       {

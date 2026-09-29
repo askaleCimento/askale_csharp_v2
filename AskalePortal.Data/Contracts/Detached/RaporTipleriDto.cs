@@ -6,9 +6,9 @@ public sealed class RaporTipleriDto
 {
     public int Id { get; set; }
 
-    public string raporAdi { get; set; }
+    public string raporAdi { get; set; } = null!;
 
-    public string raporTipi { get; set; }
+    public string raporTipi { get; set; } = null!;
 
     public bool enabled { get; set; }
 

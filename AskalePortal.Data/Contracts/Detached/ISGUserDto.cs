@@ -10,7 +10,7 @@ public sealed class ISGUserDto
 
     public int userId { get; set; }
 
-    public string planliBakimEmail { get; set; }
+    public string planliBakimEmail { get; set; } = null!;
 
     public bool enabled { get; set; }
 

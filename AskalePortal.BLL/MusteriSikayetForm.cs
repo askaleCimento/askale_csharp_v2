@@ -1,4 +1,5 @@
-﻿using AskalePortal.Constants;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using AskalePortal.Constants;
 using AskalePortal.Data.Models;
 using AskalePortal.Data.RequestModel;
 using AskalePortal.Data.RequestParams;

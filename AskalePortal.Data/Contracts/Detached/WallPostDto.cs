@@ -8,13 +8,13 @@ public sealed class WallPostDto
 
     public int fromUserId { get; set; }
 
-    public string fromUserName { get; set; }
+    public string fromUserName { get; set; } = null!;
 
     public int? toUserId { get; set; }
 
-    public string toUserName { get; set; }
+    public string toUserName { get; set; } = null!;
 
-    public string text { get; set; }
+    public string text { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

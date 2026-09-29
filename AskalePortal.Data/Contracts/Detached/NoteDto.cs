@@ -12,7 +12,7 @@ public sealed class NoteDto
 
     public int createdUserId { get; set; }
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

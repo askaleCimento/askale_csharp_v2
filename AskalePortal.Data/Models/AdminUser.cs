@@ -235,6 +235,10 @@ public partial class AdminUser
 
     public virtual ICollection<AuditorTable> AuditorTable { get; set; } = new List<AuditorTable>();
 
+    public virtual AuthPasswordResets AuthPasswordResets { get; set; }
+
+    public virtual ICollection<AuthRefreshTokens> AuthRefreshTokens { get; set; } = new List<AuthRefreshTokens>();
+
     public virtual ICollection<BolumUserHierarchyTable> BolumUserHierarchyTablemanager { get; set; } = new List<BolumUserHierarchyTable>();
 
     public virtual ICollection<BolumUserHierarchyTable> BolumUserHierarchyTableuser { get; set; } = new List<BolumUserHierarchyTable>();

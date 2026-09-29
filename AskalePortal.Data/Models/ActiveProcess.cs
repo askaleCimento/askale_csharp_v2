@@ -59,10 +59,6 @@ public partial class ActiveProcess
 
     public string belgeTutari { get; set; }
 
-    public double? avg_days { get; set; }
-
-    public double? avg_vade { get; set; }
-
     public virtual ICollection<ActiveProcessDetail> ActiveProcessDetail { get; set; } = new List<ActiveProcessDetail>();
 
     public virtual ApprovalProcess approvalProcess { get; set; }

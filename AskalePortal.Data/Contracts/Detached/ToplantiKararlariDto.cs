@@ -16,21 +16,21 @@ public sealed class ToplantiKararlariDto
 
     public int toplantiYeriId { get; set; }
 
-    public string toplantiKonusu { get; set; }
+    public string toplantiKonusu { get; set; } = null!;
 
-    public string katilimcilar { get; set; }
+    public string katilimcilar { get; set; } = null!;
 
     public int? sorumluDepartmanId { get; set; }
 
-    public string yapilacakIs { get; set; }
+    public string yapilacakIs { get; set; } = null!;
 
-    public string isdurumu { get; set; }
+    public string isdurumu { get; set; } = null!;
 
-    public string baslangicSuresi { get; set; }
+    public string baslangicSuresi { get; set; } = null!;
 
-    public string bitisSuresi { get; set; }
+    public string bitisSuresi { get; set; } = null!;
 
-    public string durumu { get; set; }
+    public string durumu { get; set; } = null!;
 
     public bool enabled { get; set; }
 

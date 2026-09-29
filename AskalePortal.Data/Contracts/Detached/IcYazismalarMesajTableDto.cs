@@ -18,7 +18,7 @@ public sealed class IcYazismalarMesajTableDto
 
     public int? icYazismaId { get; set; }
 
-    public string message { get; set; }
+    public string message { get; set; } = null!;
 
     public int? sendUserId { get; set; }
 

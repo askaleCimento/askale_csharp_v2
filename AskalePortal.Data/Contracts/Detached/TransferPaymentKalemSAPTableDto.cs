@@ -10,29 +10,29 @@ public sealed class TransferPaymentKalemSAPTableDto
 
     public int currentUserId { get; set; }
 
-    public string henum { get; set; }
+    public string henum { get; set; } = null!;
 
-    public string posnr { get; set; }
+    public string posnr { get; set; } = null!;
 
-    public string firma { get; set; }
+    public string firma { get; set; } = null!;
 
-    public string lifnr { get; set; }
+    public string lifnr { get; set; } = null!;
 
-    public string banka { get; set; }
+    public string banka { get; set; } = null!;
 
-    public string bankl { get; set; }
+    public string bankl { get; set; } = null!;
 
-    public string brnch { get; set; }
+    public string brnch { get; set; } = null!;
 
-    public string bankn { get; set; }
+    public string bankn { get; set; } = null!;
 
-    public string iban { get; set; }
+    public string iban { get; set; } = null!;
 
-    public string wrbtr { get; set; }
+    public string wrbtr { get; set; } = null!;
 
-    public string waerk { get; set; }
+    public string waerk { get; set; } = null!;
 
-    public string aciklama { get; set; }
+    public string aciklama { get; set; } = null!;
 
     public bool? approval { get; set; }
 

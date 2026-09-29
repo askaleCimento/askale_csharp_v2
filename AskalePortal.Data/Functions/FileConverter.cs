@@ -13,15 +13,31 @@ namespace AskalePortal.Data.Functions
 
         static public ResponseByteArray convertByte(string destination, string file, string fileName)
         {
-            ResponseByteArray response = new ResponseByteArray();
-            byte[] fileBytes = System.IO.File.ReadAllBytes(destination + file);
+            if (string.IsNullOrWhiteSpace(destination) || string.IsNullOrWhiteSpace(file))
+            {
+                throw new ArgumentException("Dosya yolu boş olamaz.");
+            }
 
+            string rootPath = Path.GetFullPath(destination);
+            string candidatePath = Path.GetFullPath(Path.Combine(rootPath, file));
+            string rootWithSeparator = rootPath.EndsWith(Path.DirectorySeparatorChar)
+                ? rootPath
+                : rootPath + Path.DirectorySeparatorChar;
+            StringComparison comparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
 
-            response.file = fileBytes;
-            response.name = Path.Combine(destination, file);
-            response.fileName = fileName;
+            if (!candidatePath.StartsWith(rootWithSeparator, comparison))
+            {
+                throw new UnauthorizedAccessException("İzin verilen klasörün dışındaki dosyalara erişilemez.");
+            }
 
-            return response;
+            return new ResponseByteArray
+            {
+                file = File.ReadAllBytes(candidatePath),
+                name = Path.GetFileName(candidatePath),
+                fileName = fileName
+            };
         }
 
     }

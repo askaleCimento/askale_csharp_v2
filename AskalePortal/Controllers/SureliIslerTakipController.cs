@@ -1,3 +1,4 @@
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
 using AskalePortal.Data.RequestParams;
 using AskalePortal.Data.ResponseParams;
 using Azure;

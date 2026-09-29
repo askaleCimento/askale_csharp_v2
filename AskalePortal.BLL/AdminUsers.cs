@@ -1,4 +1,5 @@
-﻿using AskalePortal.Constants;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using AskalePortal.Constants;
 using AskalePortal.Data.Models;
 using AskalePortal.Data.RequestModel;
 using AskalePortal.Data.RequestParams;
@@ -38,6 +39,36 @@ namespace AskalePortal.BLL
                 _env = env;
                 _mapper = mapper;
             }
+
+            public override async Task<AdminUser> Update(AdminUser entity)
+            {
+                var currentPassword = await dal.dB.AdminUser
+                    .AsNoTracking()
+                    .Where(x => x.Id == entity.Id)
+                    .Select(x => x.password)
+                    .SingleOrDefaultAsync();
+                var passwordChanged = currentPassword is not null &&
+                    !string.Equals(currentPassword, entity.password, StringComparison.Ordinal);
+
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                var updated = await base.Update(entity);
+
+                if (passwordChanged)
+                {
+                    var now = DateTime.UtcNow;
+                    await dal.dB.AuthRefreshTokens
+                        .Where(x => x.UserId == entity.Id &&
+                                    x.RevokedAtUtc == null &&
+                                    x.ExpiresAtUtc > now)
+                        .ExecuteUpdateAsync(setters => setters
+                            .SetProperty(x => x.RevokedAtUtc, now)
+                            .SetProperty(x => x.RevokedReason, "password-changed"));
+                }
+
+                await transaction.CommitAsync();
+                return updated;
+            }
+
             public List<IdandText> GetIdandText()
             {
                 return dal.Get(u => u.enabled).Select(u => new IdandText() { id = u.Id, text = u.name }).ToList();

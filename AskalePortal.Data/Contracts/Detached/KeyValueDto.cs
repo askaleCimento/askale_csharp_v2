@@ -8,7 +8,7 @@ public sealed class KeyValueDto
 
     public int topId { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
     public bool enabled { get; set; }
 

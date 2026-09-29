@@ -16,24 +16,24 @@ public sealed class EducationQuestionsTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string dogruCevap { get; set; }
+    public string dogruCevap { get; set; } = null!;
 
     public int? sectionId { get; set; }
 
-    public string sikA { get; set; }
+    public string sikA { get; set; } = null!;
 
-    public string sikB { get; set; }
+    public string sikB { get; set; } = null!;
 
-    public string sikC { get; set; }
+    public string sikC { get; set; } = null!;
 
-    public string sikD { get; set; }
+    public string sikD { get; set; } = null!;
 
-    public string sikE { get; set; }
+    public string sikE { get; set; } = null!;
 
     public int? sira { get; set; }
 
     public bool sonSoruMu { get; set; }
 
-    public string soru { get; set; }
+    public string soru { get; set; } = null!;
 
 }

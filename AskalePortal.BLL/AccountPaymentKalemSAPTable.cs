@@ -700,9 +700,9 @@ namespace AskalePortal.BLL
                                         + DateTime.Now.ToString("yyyy_MM_dd_HH__mm_ss_SSS") + ".txt";
 
                                 string directoryPath = Path.Combine(
-                                             _env.IsDevelopment() ? _configuration["spring:sevlet:fileLocation:local"]! :
-                                             _env.IsProduction() ? _configuration["spring:sevlet:fileLocation:server"]! :
-                                                                    _configuration["spring:sevlet:fileLocation:test"]!,
+                                             _env.IsDevelopment() ? _configuration["FilePath:local"]! :
+                                             _env.IsProduction() ? _configuration["FilePath:server"]! :
+                                                                    _configuration["FilePath:test"]!,
                                              "banka",
                                              "odeme",
                                              "yuklenen",

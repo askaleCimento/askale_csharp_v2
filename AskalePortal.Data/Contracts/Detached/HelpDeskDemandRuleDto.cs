@@ -6,9 +6,9 @@ public sealed class HelpDeskDemandRuleDto
 {
     public int Id { get; set; }
 
-    public string companies { get; set; }
+    public string companies { get; set; } = null!;
 
-    public string helpDeskCategories { get; set; }
+    public string helpDeskCategories { get; set; } = null!;
 
     public int helpDeskRoleId { get; set; }
 

@@ -8,7 +8,7 @@ public sealed class ToplantiYeriTableDto
 
     public int? companyId { get; set; }
 
-    public string toplantiYeri { get; set; }
+    public string toplantiYeri { get; set; } = null!;
 
     public bool enabled { get; set; }
 

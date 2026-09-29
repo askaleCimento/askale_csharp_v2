@@ -1,4 +1,4 @@
-﻿using AskalePortal.Constants;
+using AskalePortal.Constants;
 using AskalePortal.Data.Models;
 using AskalePortal.Data.RequestModel;
 using AskalePortal.Data.RequestParams;
@@ -419,8 +419,8 @@ namespace AskalePortal.BLL
                     {
                         if (hrEmployer1 != null)
                         {
-                            approveHRExpenseTable(listHRExpenseTable, hrEmployer1, 1, 1, tripUser!, tripId, ceo);
-                            onay(null, hrEmployer1, tripId, fazlaHarcamaVarmi, ceo);
+                            await approveHRExpenseTable(listHRExpenseTable, hrEmployer1, 1, 1, tripUser!, tripId, ceo);
+                            await onay(null, hrEmployer1, tripId, fazlaHarcamaVarmi, ceo);
                             donenDeger = 1;
 
                             EmailMessage emailMessage = new EmailMessage();
@@ -456,8 +456,8 @@ namespace AskalePortal.BLL
                             AdminUser manager1 = bllAdminUsers.GetByID(tripUser.manager1 ?? 0)!;
                             if (!Equals(tripUser.hremployer1, tripUser.manager1))
                             {
-                                approveHRExpenseTable(listHRExpenseTable, manager1, 2, 1, tripUser, tripId, ceo);
-                                onay(hrEmployer1, manager1, tripId, fazlaHarcamaVarmi, ceo);
+                                await approveHRExpenseTable(listHRExpenseTable, manager1, 2, 1, tripUser, tripId, ceo);
+                                await onay(hrEmployer1, manager1, tripId, fazlaHarcamaVarmi, ceo);
                                 donenDeger = 1;
                                 // CeoTable ceoTable = ceoTableRepository.findById(1).get();
                                 if (Equals(manager1.Id, ceo.userId))
@@ -496,8 +496,8 @@ namespace AskalePortal.BLL
                                 if (tripUser.manager2 != null)
                                 {
                                     AdminUser manager2 = bllAdminUsers.GetByID(tripUser.manager2 ?? 0)!;
-                                    approveHRExpenseTable(listHRExpenseTable, manager2, 2, 1, tripUser, tripId, ceo);
-                                    onay(manager1, manager2, tripId, fazlaHarcamaVarmi, ceo);
+                                    await approveHRExpenseTable(listHRExpenseTable, manager2, 2, 1, tripUser, tripId, ceo);
+                                    await onay(manager1, manager2, tripId, fazlaHarcamaVarmi, ceo);
                                     donenDeger = 1;
 
                                     if (Equals(manager2.Id, ceo.userId))
@@ -537,8 +537,8 @@ namespace AskalePortal.BLL
                                     if (tripUser.manager3 == null && tripUser.manager4 == null)
                                     {
 
-                                        approveHRExpenseTable(listHRExpenseTable, manager1, 10, 4, tripUser, tripId, ceo);
-                                        onay(manager1, null, tripId, fazlaHarcamaVarmi, ceo);
+                                        await approveHRExpenseTable(listHRExpenseTable, manager1, 10, 4, tripUser, tripId, ceo);
+                                        await onay(manager1, null, tripId, fazlaHarcamaVarmi, ceo);
 
                                         EmailMessage emailMessage = new EmailMessage();
                                         emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
@@ -581,8 +581,8 @@ namespace AskalePortal.BLL
                             AdminUser manager1 = bllAdminUsers.GetByID(tripUser.manager1 ?? 0)!;
                             if (!Equals(tripUser.manager1, tripUser.manager2))
                             {
-                                approveHRExpenseTable(listHRExpenseTable, manager2, 3, 1, tripUser, tripId, ceo);
-                                onay(manager1, manager2, tripId, fazlaHarcamaVarmi, ceo);
+                                await approveHRExpenseTable(listHRExpenseTable, manager2, 3, 1, tripUser, tripId, ceo);
+                                await onay(manager1, manager2, tripId, fazlaHarcamaVarmi, ceo);
                                 donenDeger = 1;
 
                                 EmailMessage emailMessage = new EmailMessage();
@@ -607,8 +607,8 @@ namespace AskalePortal.BLL
                                 if (tripUser.manager3 != null)
                                 {
                                     AdminUser manager3 = bllAdminUsers.GetByID(tripUser.manager3 ?? 0)!;
-                                    approveHRExpenseTable(listHRExpenseTable, manager3, 4, 1, tripUser, tripId, ceo);
-                                    onay(manager2, manager3, tripId, fazlaHarcamaVarmi, ceo);
+                                    await approveHRExpenseTable(listHRExpenseTable, manager3, 4, 1, tripUser, tripId, ceo);
+                                    await onay(manager2, manager3, tripId, fazlaHarcamaVarmi, ceo);
                                     donenDeger = 1;
                                     if (Equals(manager3.Id, ceo.userId))
                                     {
@@ -643,8 +643,8 @@ namespace AskalePortal.BLL
                                 }
                                 else if (tripUser.manager4 == null)
                                 {
-                                    approveHRExpenseTable(listHRExpenseTable, manager2, 10, 4, tripUser, tripId, ceo);
-                                    onay(manager2, null, tripId, fazlaHarcamaVarmi, ceo);
+                                    await approveHRExpenseTable(listHRExpenseTable, manager2, 10, 4, tripUser, tripId, ceo);
+                                    await onay(manager2, null, tripId, fazlaHarcamaVarmi, ceo);
 
                                     EmailMessage emailMessage = new EmailMessage();
                                     emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
@@ -679,8 +679,8 @@ namespace AskalePortal.BLL
 
                                 AdminUser manager1 = bllAdminUsers.GetByID(tripUser.manager1 ?? 0)!;
 
-                                approveHRExpenseTable(listHRExpenseTable, manager1, 10, 4, tripUser, tripId, ceo);
-                                onay(manager1, null, tripId, fazlaHarcamaVarmi, ceo);
+                                await approveHRExpenseTable(listHRExpenseTable, manager1, 10, 4, tripUser, tripId, ceo);
+                                await onay(manager1, null, tripId, fazlaHarcamaVarmi, ceo);
 
                                 EmailMessage emailMessage = new EmailMessage();
                                 emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
@@ -712,8 +712,8 @@ namespace AskalePortal.BLL
                         {
                             AdminUser manager3 = bllAdminUsers.GetByID(tripUser.manager3 ?? 0)!;
                             AdminUser manager2 = bllAdminUsers.GetByID(tripUser.manager2 ?? 0)!;
-                            approveHRExpenseTable(listHRExpenseTable, manager3, 4, 1, tripUser, tripId, ceo);
-                            onay(manager2, manager3, tripId, fazlaHarcamaVarmi, ceo);
+                            await approveHRExpenseTable(listHRExpenseTable, manager3, 4, 1, tripUser, tripId, ceo);
+                            await onay(manager2, manager3, tripId, fazlaHarcamaVarmi, ceo);
                             donenDeger = 1;
 
                             EmailMessage emailMessage = new EmailMessage();
@@ -737,8 +737,8 @@ namespace AskalePortal.BLL
                         else if (tripUser.manager4 == null)
                         {
                             AdminUser manager2 = bllAdminUsers.GetByID(tripUser.manager2 ?? 0)!;
-                            approveHRExpenseTable(listHRExpenseTable, manager2, 10, 4, tripUser, tripId, ceo);
-                            onay(manager2, null, tripId, fazlaHarcamaVarmi, ceo);
+                            await approveHRExpenseTable(listHRExpenseTable, manager2, 10, 4, tripUser, tripId, ceo);
+                            await onay(manager2, null, tripId, fazlaHarcamaVarmi, ceo);
 
                             EmailMessage emailMessage = new EmailMessage();
                             emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
@@ -770,8 +770,8 @@ namespace AskalePortal.BLL
                         {
                             AdminUser manager3 = bllAdminUsers.GetByID(tripUser.manager3 ?? 0)!;
                             AdminUser manager4 = bllAdminUsers.GetByID(tripUser.manager4 ?? 0)!;
-                            approveHRExpenseTable(listHRExpenseTable, manager4, 5, 1, tripUser, tripId, ceo);
-                            onay(manager3, manager4, tripId, fazlaHarcamaVarmi, ceo);
+                            await approveHRExpenseTable(listHRExpenseTable, manager4, 5, 1, tripUser, tripId, ceo);
+                            await onay(manager3, manager4, tripId, fazlaHarcamaVarmi, ceo);
                             donenDeger = 1;
 
                             EmailMessage emailMessage = new EmailMessage();
@@ -793,8 +793,8 @@ namespace AskalePortal.BLL
                         else
                         {
                             AdminUser manager3 = bllAdminUsers.GetByID(tripUser.manager3 ?? 0)!;
-                            approveHRExpenseTable(listHRExpenseTable, manager3, 10, 4, tripUser, tripId, ceo);
-                            onay(manager3, null, tripId, fazlaHarcamaVarmi, ceo);
+                            await approveHRExpenseTable(listHRExpenseTable, manager3, 10, 4, tripUser, tripId, ceo);
+                            await onay(manager3, null, tripId, fazlaHarcamaVarmi, ceo);
                             donenDeger = 3;
                             EmailMessage emailMessage = new EmailMessage();
                             emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
@@ -817,8 +817,8 @@ namespace AskalePortal.BLL
                     else if (userId.Equals(tripUser?.manager4) && userId != ceo.userId)
                     {
                         AdminUser manager4 = bllAdminUsers.GetByID(tripUser.manager4 ?? 0)!;
-                        approveHRExpenseTable(listHRExpenseTable, manager4, 10, 4, tripUser, tripId, ceo);
-                        onay(manager4, null, tripId, fazlaHarcamaVarmi, ceo);
+                        await approveHRExpenseTable(listHRExpenseTable, manager4, 10, 4, tripUser, tripId, ceo);
+                        await onay(manager4, null, tripId, fazlaHarcamaVarmi, ceo);
                         donenDeger = 3;
                         EmailMessage emailMessage = new EmailMessage();
                         emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
@@ -840,7 +840,7 @@ namespace AskalePortal.BLL
                     else if (userId.Equals(ceo.userId) || userId == ceo.userId)
                     {
 
-                        approveHRExpenseTable(listHRExpenseTable, ceoUser!, 10, 4, tripUser!, tripId, ceo);
+                        await approveHRExpenseTable(listHRExpenseTable, ceoUser!, 10, 4, tripUser!, tripId, ceo);
 
                         BLLActions.HRExpenseDetail bllHRExpenseDetail = new BLLActions.HRExpenseDetail(_configuration, _env);
                         Data.Models.HRExpenseDetail? hrExpenseDetail = bllHRExpenseDetail.getByActive(tripId, ceoUser!.Id);
@@ -887,7 +887,7 @@ namespace AskalePortal.BLL
             }
 
 
-            private async void approveHRExpenseTable(List<Data.Models.HRExpenseTable> listHrExpenseTables, AdminUser nextUser, int onaySirasi,
+            private async Task approveHRExpenseTable(List<Data.Models.HRExpenseTable> listHrExpenseTables, AdminUser nextUser, int onaySirasi,
             int currentState, AdminUser tripUser, int tripId, Data.Models.CeoTable ceo)
             {
                 if (currentState == 1)
@@ -949,7 +949,7 @@ namespace AskalePortal.BLL
             }
 
 
-            private async void onay(AdminUser? approvedUser, AdminUser? nextUser, int tripId, bool fazlaHarcamaVarmi, Data.Models.CeoTable ceo)
+            private async Task onay(AdminUser? approvedUser, AdminUser? nextUser, int tripId, bool fazlaHarcamaVarmi, Data.Models.CeoTable ceo)
             {
                 BLLActions.HRExpenseDetail bllHRExpenseDetail = new BLLActions.HRExpenseDetail(_configuration, _env);
 

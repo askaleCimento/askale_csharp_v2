@@ -22,7 +22,7 @@ public sealed class AnnualLeaveDetailDto
 
     public DateTime? replyDate { get; set; }
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
     public int siraNo { get; set; }
 

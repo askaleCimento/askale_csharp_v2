@@ -16,7 +16,7 @@ public sealed class ChatGptQueriesDto
 
     public int? updatedUserId { get; set; }
 
-    public string query { get; set; }
+    public string query { get; set; } = null!;
 
     public int? usedToken { get; set; }
 

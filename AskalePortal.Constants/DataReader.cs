@@ -1,4 +1,5 @@
-﻿using System;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;

@@ -10,9 +10,9 @@ public sealed class ApprovalProcessDto
 
     public int typeId { get; set; }
 
-    public string dagitimKanali { get; set; }
+    public string dagitimKanali { get; set; } = null!;
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
     public bool enabled { get; set; }
 

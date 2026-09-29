@@ -6,13 +6,13 @@ public sealed class InternalAuditorDto
 {
     public int Id { get; set; }
 
-    public string name { get; set; }
+    public string name { get; set; } = null!;
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string email { get; set; }
+    public string email { get; set; } = null!;
 
-    public string mobile { get; set; }
+    public string mobile { get; set; } = null!;
 
     public bool enabled { get; set; }
 

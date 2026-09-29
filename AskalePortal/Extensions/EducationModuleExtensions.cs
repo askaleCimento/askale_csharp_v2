@@ -12,8 +12,11 @@ public static class EducationModuleExtensions
         IConfiguration configuration,
         IWebHostEnvironment environment)
     {
-        var mode = Environment.GetEnvironmentVariable("ASKALE_ENVIRONMENT")?.ToLowerInvariant()
-                   ?? (environment.IsProduction() ? "server" : environment.IsDevelopment() ? "local" : "test");
+        var mode = environment.IsProduction()
+            ? "server"
+            : environment.IsDevelopment()
+                ? "local"
+                : "test";
         var connectionString = configuration[$"Connectionstrings:{mode}"]
                                ?? configuration.GetConnectionString(mode)
                                ?? throw new InvalidOperationException($"Connectionstrings:{mode} configuration is missing.");

@@ -6,7 +6,7 @@ public sealed class SozlesmeMailTableDto
 {
     public int Id { get; set; }
 
-    public string satinAlmaGrubu { get; set; }
+    public string satinAlmaGrubu { get; set; } = null!;
 
     public int userId { get; set; }
 

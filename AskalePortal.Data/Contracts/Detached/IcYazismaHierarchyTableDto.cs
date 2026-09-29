@@ -6,7 +6,7 @@ public sealed class IcYazismaHierarchyTableDto
 {
     public int Id { get; set; }
 
-    public string bolumAdi { get; set; }
+    public string bolumAdi { get; set; } = null!;
 
     public int? userId { get; set; }
 

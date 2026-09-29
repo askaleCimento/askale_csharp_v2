@@ -6,7 +6,7 @@ public sealed class HRExpenseTypeTableDto
 {
     public int Id { get; set; }
 
-    public string expenseTypeName { get; set; }
+    public string expenseTypeName { get; set; } = null!;
 
     public bool toplamaNo { get; set; }
 
@@ -14,7 +14,7 @@ public sealed class HRExpenseTypeTableDto
 
     public bool otoparkMi { get; set; }
 
-    public string sapSide { get; set; }
+    public string sapSide { get; set; } = null!;
 
     public bool enabled { get; set; }
 

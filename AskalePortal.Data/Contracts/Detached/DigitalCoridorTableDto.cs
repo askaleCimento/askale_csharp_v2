@@ -6,33 +6,33 @@ public sealed class DigitalCoridorTableDto
 {
     public int Id { get; set; }
 
-    public string username { get; set; }
+    public string username { get; set; } = null!;
 
-    public string location { get; set; }
+    public string location { get; set; } = null!;
 
     public int sectionId { get; set; }
 
-    public string email { get; set; }
+    public string email { get; set; } = null!;
 
-    public string user1 { get; set; }
+    public string user1 { get; set; } = null!;
 
-    public string user2 { get; set; }
+    public string user2 { get; set; } = null!;
 
-    public string user3 { get; set; }
+    public string user3 { get; set; } = null!;
 
-    public string user4 { get; set; }
+    public string user4 { get; set; } = null!;
 
-    public string user5 { get; set; }
+    public string user5 { get; set; } = null!;
 
-    public string user6 { get; set; }
+    public string user6 { get; set; } = null!;
 
-    public string user7 { get; set; }
+    public string user7 { get; set; } = null!;
 
-    public string user8 { get; set; }
+    public string user8 { get; set; } = null!;
 
-    public string user9 { get; set; }
+    public string user9 { get; set; } = null!;
 
-    public string user10 { get; set; }
+    public string user10 { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

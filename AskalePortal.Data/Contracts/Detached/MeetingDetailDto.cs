@@ -6,7 +6,7 @@ public sealed class MeetingDetailDto
 {
     public int Id { get; set; }
 
-    public string detailNumber { get; set; }
+    public string detailNumber { get; set; } = null!;
 
     public int meetingId { get; set; }
 
@@ -16,17 +16,17 @@ public sealed class MeetingDetailDto
 
     public DateTime? meetingDate { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
-    public string users { get; set; }
+    public string users { get; set; } = null!;
 
     public DateTime? plannedDate { get; set; }
 
     public DateTime? completedDate { get; set; }
 
-    public string completedNote { get; set; }
+    public string completedNote { get; set; } = null!;
 
     public int itemStatus { get; set; }
 

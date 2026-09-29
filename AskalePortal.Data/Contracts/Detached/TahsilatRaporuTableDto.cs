@@ -16,15 +16,15 @@ public sealed class TahsilatRaporuTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string belnr { get; set; }
+    public string belnr { get; set; } = null!;
 
-    public string blart { get; set; }
+    public string blart { get; set; } = null!;
 
-    public string budat { get; set; }
+    public string budat { get; set; } = null!;
 
-    public string bukrs { get; set; }
+    public string bukrs { get; set; } = null!;
 
-    public string buzei { get; set; }
+    public string buzei { get; set; } = null!;
 
     public decimal? dmbe2 { get; set; }
 
@@ -32,30 +32,30 @@ public sealed class TahsilatRaporuTableDto
 
     public decimal? dmbtr { get; set; }
 
-    public string gjahr { get; set; }
+    public string gjahr { get; set; } = null!;
 
-    public string hkont { get; set; }
+    public string hkont { get; set; } = null!;
 
-    public string hwae2 { get; set; }
+    public string hwae2 { get; set; } = null!;
 
-    public string hwae3 { get; set; }
+    public string hwae3 { get; set; } = null!;
 
-    public string hwaer { get; set; }
+    public string hwaer { get; set; } = null!;
 
-    public string kunnr { get; set; }
+    public string kunnr { get; set; } = null!;
 
-    public string lifnr { get; set; }
+    public string lifnr { get; set; } = null!;
 
-    public string name1 { get; set; }
+    public string name1 { get; set; } = null!;
 
-    public string sgtxt { get; set; }
+    public string sgtxt { get; set; } = null!;
 
-    public string shkzg { get; set; }
+    public string shkzg { get; set; } = null!;
 
-    public string waers { get; set; }
+    public string waers { get; set; } = null!;
 
     public decimal? wrbtr { get; set; }
 
-    public string zuonr { get; set; }
+    public string zuonr { get; set; } = null!;
 
 }

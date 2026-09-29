@@ -6,7 +6,7 @@ public sealed class ApprovalProcessTypeDto
 {
     public int Id { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
     public bool approval { get; set; }
 

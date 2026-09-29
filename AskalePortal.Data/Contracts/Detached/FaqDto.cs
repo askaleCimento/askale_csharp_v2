@@ -6,9 +6,9 @@ public sealed class FaqDto
 {
     public int Id { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
     public bool enabled { get; set; }
 

@@ -1,4 +1,5 @@
-﻿using AskalePortal.BLL;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using AskalePortal.BLL;
 using AskalePortal.Data.Models;
 using AskalePortal.Data.ResponseModels;
 using AutoMapper;

@@ -16,11 +16,11 @@ public sealed class IcYazismalarTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string backNote { get; set; }
+    public string backNote { get; set; } = null!;
 
-    public string backNoteKanal { get; set; }
+    public string backNoteKanal { get; set; } = null!;
 
-    public string backNoteMudur { get; set; }
+    public string backNoteMudur { get; set; } = null!;
 
     public bool? bilgiBittiMi { get; set; }
 
@@ -40,17 +40,17 @@ public sealed class IcYazismalarTableDto
 
     public int? companyId { get; set; }
 
-    public string disaprovecondition { get; set; }
+    public string disaprovecondition { get; set; } = null!;
 
-    public string icerik { get; set; }
+    public string icerik { get; set; } = null!;
 
-    public string kanalGorusu { get; set; }
+    public string kanalGorusu { get; set; } = null!;
 
-    public string kanalGorusuAsil { get; set; }
+    public string kanalGorusuAsil { get; set; } = null!;
 
-    public string kanalGorusuCeo { get; set; }
+    public string kanalGorusuCeo { get; set; } = null!;
 
-    public string kanalGorusuFirst { get; set; }
+    public string kanalGorusuFirst { get; set; } = null!;
 
     public bool? kanalGorusuOkmi { get; set; }
 
@@ -58,9 +58,9 @@ public sealed class IcYazismalarTableDto
 
     public int? kanalId { get; set; }
 
-    public string konu { get; set; }
+    public string konu { get; set; } = null!;
 
-    public string lastNote { get; set; }
+    public string lastNote { get; set; } = null!;
 
     public int? lastUserId { get; set; }
 
@@ -88,7 +88,7 @@ public sealed class IcYazismalarTableDto
 
     public bool? redEttiMi { get; set; }
 
-    public string servisi { get; set; }
+    public string servisi { get; set; } = null!;
 
     public DateTime? tarih { get; set; }
 

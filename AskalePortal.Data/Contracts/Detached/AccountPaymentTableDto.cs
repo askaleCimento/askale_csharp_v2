@@ -18,30 +18,30 @@ public sealed class AccountPaymentTableDto
 
     public int accountTypeId { get; set; }
 
-    public string aciklama { get; set; }
+    public string aciklama { get; set; } = null!;
 
-    public string aliciAdiSoyadi { get; set; }
+    public string aliciAdiSoyadi { get; set; } = null!;
 
-    public string aliciBanka { get; set; }
+    public string aliciBanka { get; set; } = null!;
 
-    public string aliciHesapNo { get; set; }
+    public string aliciHesapNo { get; set; } = null!;
 
-    public string aliciSube { get; set; }
+    public string aliciSube { get; set; } = null!;
 
-    public string dosyaAdi { get; set; }
+    public string dosyaAdi { get; set; } = null!;
 
     public decimal? eftTutari { get; set; }
 
-    public string kurumHesapNo { get; set; }
+    public string kurumHesapNo { get; set; } = null!;
 
-    public string kurumKodu { get; set; }
+    public string kurumKodu { get; set; } = null!;
 
     public DateTime? odemeTarihi { get; set; }
 
-    public string paraBirimi { get; set; }
+    public string paraBirimi { get; set; } = null!;
 
-    public string subeKodu { get; set; }
+    public string subeKodu { get; set; } = null!;
 
-    public string vergiTcNo { get; set; }
+    public string vergiTcNo { get; set; } = null!;
 
 }

@@ -16,7 +16,7 @@ public sealed class HRExpenseWithOutTableDto
 
     public int expenseTypeId { get; set; }
 
-    public string plaka { get; set; }
+    public string plaka { get; set; } = null!;
 
     public int aracTuruId { get; set; }
 
@@ -30,15 +30,15 @@ public sealed class HRExpenseWithOutTableDto
 
     public int otoparkGunSayisi { get; set; }
 
-    public string kdvOrani { get; set; }
+    public string kdvOrani { get; set; } = null!;
 
     public decimal? kdvDegeri { get; set; }
 
     public DateTime? spendingTime { get; set; }
 
-    public string tripDesciption { get; set; }
+    public string tripDesciption { get; set; } = null!;
 
-    public string fileNames { get; set; }
+    public string fileNames { get; set; } = null!;
 
     public int createdUserId { get; set; }
 
@@ -50,7 +50,7 @@ public sealed class HRExpenseWithOutTableDto
 
     public bool gunlukMu { get; set; }
 
-    public string hrNot { get; set; }
+    public string hrNot { get; set; } = null!;
 
     public bool enabled { get; set; }
 

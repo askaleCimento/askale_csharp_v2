@@ -8,11 +8,11 @@ public sealed class EmailMessages_12112020Dto
 
     public int? meetingDetailId { get; set; }
 
-    public string toAddress { get; set; }
+    public string toAddress { get; set; } = null!;
 
-    public string subject { get; set; }
+    public string subject { get; set; } = null!;
 
-    public string emailText { get; set; }
+    public string emailText { get; set; } = null!;
 
     public DateTime plannedDate { get; set; }
 

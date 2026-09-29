@@ -16,6 +16,6 @@ public sealed class AccountPaymentTypeDto
 
     public int? updatedUserId { get; set; }
 
-    public string kayitTipi { get; set; }
+    public string kayitTipi { get; set; } = null!;
 
 }

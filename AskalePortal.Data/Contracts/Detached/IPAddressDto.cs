@@ -6,9 +6,9 @@ public sealed class IPAddressDto
 {
     public int Id { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string iP { get; set; }
+    public string iP { get; set; } = null!;
 
     public bool isBlocked { get; set; }
 

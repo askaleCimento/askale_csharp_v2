@@ -67,11 +67,21 @@ public partial class DBDataContext : DbContext
 
     public virtual DbSet<AuditorTable> AuditorTable { get; set; }
 
+    public virtual DbSet<AuthPasswordResets> AuthPasswordResets { get; set; }
+
+    public virtual DbSet<AuthRefreshTokens> AuthRefreshTokens { get; set; }
+
     public virtual DbSet<BolumUserHierarchyTable> BolumUserHierarchyTable { get; set; }
 
     public virtual DbSet<BolumlerTable> BolumlerTable { get; set; }
 
     public virtual DbSet<CeoTable> CeoTable { get; set; }
+
+    public virtual DbSet<ChatGptAttachment> ChatGptAttachment { get; set; }
+
+    public virtual DbSet<ChatGptConversation> ChatGptConversation { get; set; }
+
+    public virtual DbSet<ChatGptMessage> ChatGptMessage { get; set; }
 
     public virtual DbSet<ChatGptQueries> ChatGptQueries { get; set; }
 
@@ -1175,7 +1185,55 @@ public partial class DBDataContext : DbContext
                 .HasConstraintName("FK_AuditorTable_AuditorTable");
         });
 
-     
+        modelBuilder.Entity<AuthPasswordResets>(entity =>
+        {
+            entity.HasKey(e => e.UserId);
+
+            entity.Property(e => e.UserId).ValueGeneratedNever();
+            entity.Property(e => e.Email)
+                .IsRequired()
+                .HasMaxLength(254);
+            entity.Property(e => e.PasswordSnapshot)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(e => e.TokenHash)
+                .IsRequired()
+                .HasMaxLength(64);
+
+            entity.HasOne(d => d.User).WithOne(p => p.AuthPasswordResets)
+                .HasForeignKey<AuthPasswordResets>(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_AuthPasswordResets_AdminUser");
+        });
+
+        modelBuilder.Entity<AuthRefreshTokens>(entity =>
+        {
+            entity.HasIndex(e => e.ExpiresAtUtc, "IX_AuthRefreshTokens_ExpiresAtUtc");
+
+            entity.HasIndex(e => new { e.UserId, e.SessionId }, "IX_AuthRefreshTokens_UserId_SessionId");
+
+            entity.HasIndex(e => e.TokenHash, "UX_AuthRefreshTokens_TokenHash").IsUnique();
+
+            entity.Property(e => e.CreatedByIp).HasMaxLength(64);
+            entity.Property(e => e.DeviceId).HasMaxLength(200);
+            entity.Property(e => e.JwtId)
+                .IsRequired()
+                .HasMaxLength(64);
+            entity.Property(e => e.ReplacedByTokenHash).HasMaxLength(64);
+            entity.Property(e => e.RevokedReason).HasMaxLength(200);
+            entity.Property(e => e.SessionId)
+                .IsRequired()
+                .HasMaxLength(64);
+            entity.Property(e => e.TokenHash)
+                .IsRequired()
+                .HasMaxLength(64);
+            entity.Property(e => e.UserAgent).HasMaxLength(512);
+
+            entity.HasOne(d => d.User).WithMany(p => p.AuthRefreshTokens)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+        });
+
         modelBuilder.Entity<BolumUserHierarchyTable>(entity =>
         {
             entity.Property(e => e.bolumAdi)
@@ -1211,6 +1269,57 @@ public partial class DBDataContext : DbContext
                 .HasForeignKey(d => d.userId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_CeoTable_AdminUsers");
+        });
+
+        modelBuilder.Entity<ChatGptAttachment>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__ChatGptA__3214EC0780D127E7");
+
+            entity.Property(e => e.attachmentType)
+                .IsRequired()
+                .HasMaxLength(30)
+                .IsUnicode(false);
+            entity.Property(e => e.contentType)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.createdDate).HasColumnType("datetime");
+            entity.Property(e => e.fileName)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.filePath)
+                .HasMaxLength(1000)
+                .IsUnicode(false);
+            entity.Property(e => e.updatedDate).HasColumnType("datetime");
+        });
+
+        modelBuilder.Entity<ChatGptConversation>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__ChatGptC__3214EC07F3E61C60");
+
+            entity.Property(e => e.createdDate).HasColumnType("datetime");
+            entity.Property(e => e.model)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.title)
+                .HasMaxLength(250)
+                .IsUnicode(false);
+            entity.Property(e => e.updatedDate).HasColumnType("datetime");
+        });
+
+        modelBuilder.Entity<ChatGptMessage>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__ChatGptM__3214EC0790B885E3");
+
+            entity.Property(e => e.createdDate).HasColumnType("datetime");
+            entity.Property(e => e.messageType)
+                .IsRequired()
+                .HasMaxLength(20)
+                .IsUnicode(false);
+            entity.Property(e => e.role)
+                .IsRequired()
+                .HasMaxLength(20)
+                .IsUnicode(false);
+            entity.Property(e => e.updatedDate).HasColumnType("datetime");
         });
 
         modelBuilder.Entity<ChatGptQueries>(entity =>

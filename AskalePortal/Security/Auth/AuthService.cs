@@ -79,7 +79,19 @@ public sealed class AuthService(
             return null;
         }
 
-        if (stored.CredentialVersion != CredentialVersion.Create(user.Id, user.password, _options.SecurityKey))
+        // Claim the single-use token atomically. If another request has already
+        // claimed it, the predicate no longer matches and no second token pair
+        // is issued from the same refresh token.
+        var claimed = await db.AuthRefreshTokens
+            .Where(x => x.Id == stored.Id &&
+                        x.UsedAtUtc == null &&
+                        x.RevokedAtUtc == null &&
+                        x.ExpiresAtUtc > now)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(x => x.UsedAtUtc, now),
+                cancellationToken);
+
+        if (claimed != 1)
             return null;
 
         stored.UsedAtUtc = now;
@@ -105,7 +117,7 @@ public sealed class AuthService(
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        IQueryable<AuthRefreshToken> query = db.AuthRefreshTokens
+        IQueryable<AuthRefreshTokens> query = db.AuthRefreshTokens
             .Where(x => x.UserId == userId && x.RevokedAtUtc == null && x.ExpiresAtUtc > now);
 
         if (!request.AllSessions)
@@ -158,8 +170,7 @@ public sealed class AuthService(
             new("userId", user.Id.ToString()),
             new("username", user.username),
             new("name", user.name ?? user.username),
-            new("sid", sessionId),
-            new("cv", CredentialVersion.Create(user.Id, user.password, _options.SecurityKey))
+            new("sid", sessionId)
         };
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
@@ -175,10 +186,9 @@ public sealed class AuthService(
 
         var accessToken = new JwtSecurityTokenHandler().WriteToken(jwt);
         var refreshToken = GenerateRefreshToken();
-        db.AuthRefreshTokens.Add(new AuthRefreshToken
+        db.AuthRefreshTokens.Add(new AuthRefreshTokens
         {
             UserId = user.Id,
-            CredentialVersion = CredentialVersion.Create(user.Id, user.password, _options.SecurityKey),
             TokenHash = HashToken(refreshToken),
             JwtId = jwtId,
             SessionId = sessionId,

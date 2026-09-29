@@ -22,7 +22,7 @@ public sealed class HRExpenseWithOutDetailDto
 
     public DateTime? replyDate { get; set; }
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
     public bool enabled { get; set; }
 

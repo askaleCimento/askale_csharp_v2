@@ -8,7 +8,7 @@ public sealed class EgitimTableDto
 
     public int egitimBolumId { get; set; }
 
-    public string courseName { get; set; }
+    public string courseName { get; set; } = null!;
 
     public DateTime? startDate { get; set; }
 

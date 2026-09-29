@@ -101,7 +101,7 @@ namespace AskalePortal.BLL
                 return await Update(sozlesmeTable);
             }
 
-            private async void createMailComplete(UserByNameEMailDto user, Data.Models.SozlesmeTable entity)
+            private void createMailComplete(UserByNameEMailDto user, Data.Models.SozlesmeTable entity)
             {
                 //BLLActions.Companies bllCompanies = new BLLActions.Companies(_configuration, _env, _mapper);
                 //Company company = bllCompanies.getById(entity.companyId);

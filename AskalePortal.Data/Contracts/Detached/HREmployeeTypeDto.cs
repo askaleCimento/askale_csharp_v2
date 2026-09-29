@@ -6,7 +6,7 @@ public sealed class HREmployeeTypeDto
 {
     public int Id { get; set; }
 
-    public string calisanTuru { get; set; }
+    public string calisanTuru { get; set; } = null!;
 
     public bool enabled { get; set; }
 

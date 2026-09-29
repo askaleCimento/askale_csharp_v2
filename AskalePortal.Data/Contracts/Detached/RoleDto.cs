@@ -6,11 +6,11 @@ public sealed class RoleDto
 {
     public int id { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
-    public string companies { get; set; }
+    public string companies { get; set; } = null!;
 
     public bool approval { get; set; }
 

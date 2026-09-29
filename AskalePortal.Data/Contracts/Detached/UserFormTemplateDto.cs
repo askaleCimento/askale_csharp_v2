@@ -10,9 +10,9 @@ public sealed class UserFormTemplateDto
 
     public int? userId { get; set; }
 
-    public string formDataTemplate { get; set; }
+    public string formDataTemplate { get; set; } = null!;
 
-    public string formDataForReport { get; set; }
+    public string formDataForReport { get; set; } = null!;
 
     public bool isSystemTemplate { get; set; }
 

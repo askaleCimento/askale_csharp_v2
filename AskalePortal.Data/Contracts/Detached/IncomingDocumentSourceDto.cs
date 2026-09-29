@@ -6,15 +6,15 @@ public sealed class IncomingDocumentSourceDto
 {
     public int Id { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string subTitle { get; set; }
+    public string subTitle { get; set; } = null!;
 
-    public string subject { get; set; }
+    public string subject { get; set; } = null!;
 
-    public string phone { get; set; }
+    public string phone { get; set; } = null!;
 
-    public string fax { get; set; }
+    public string fax { get; set; } = null!;
 
     public bool enabled { get; set; }
 

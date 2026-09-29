@@ -10,7 +10,7 @@ public sealed class MusteriSikayetActionDto
 
     public int aksiyonTipiId { get; set; }
 
-    public string actionDescription { get; set; }
+    public string actionDescription { get; set; } = null!;
 
     public DateTime? actionDate { get; set; }
 

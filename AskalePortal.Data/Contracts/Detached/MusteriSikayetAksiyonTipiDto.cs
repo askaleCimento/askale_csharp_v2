@@ -6,7 +6,7 @@ public sealed class MusteriSikayetAksiyonTipiDto
 {
     public int Id { get; set; }
 
-    public string aksiyonTipi { get; set; }
+    public string aksiyonTipi { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

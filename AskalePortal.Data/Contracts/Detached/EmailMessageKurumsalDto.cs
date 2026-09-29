@@ -8,17 +8,17 @@ public sealed class EmailMessageKurumsalDto
 
     public int? meetingDetailId { get; set; }
 
-    public string toAddress { get; set; }
+    public string toAddress { get; set; } = null!;
 
-    public string subject { get; set; }
+    public string subject { get; set; } = null!;
 
-    public string emailText { get; set; }
+    public string emailText { get; set; } = null!;
 
     public DateTime plannedDate { get; set; }
 
     public bool isSent { get; set; }
 
-    public string dosya { get; set; }
+    public string dosya { get; set; } = null!;
 
     public bool enabled { get; set; }
 

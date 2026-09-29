@@ -1,3 +1,4 @@
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
 
 using AskalePortal.Constants;
 using AskalePortal.Data.Models;
@@ -447,10 +448,11 @@ namespace AskalePortal.BLL
             {
 
 
-                string? filePath = Path.Combine("D:\\AskalePortal\\AskalePortal.BLL\\Raporlar\\YillikIzin");
-
-
-                string fileFull = Path.Combine(filePath, "YillikIzin.rdl");
+                string fileFull = Path.Combine(
+                    AppContext.BaseDirectory,
+                    "Raporlar",
+                    "YillikIzin",
+                    "YillikIzin.rdl");
 
 
 
@@ -1757,7 +1759,7 @@ namespace AskalePortal.BLL
                     }
 
                 }
-                catch (Exception e)
+                catch (Exception)
                 {
 
                     return 2;
@@ -1871,7 +1873,7 @@ namespace AskalePortal.BLL
 
                     }
                 }
-                catch (Exception e)
+                catch (Exception)
                 {
                     return 4;
                 }

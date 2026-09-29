@@ -12,7 +12,7 @@ public sealed class DahiliYazismaMessageDto
 
     public int? sendUserId { get; set; }
 
-    public string message { get; set; }
+    public string message { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

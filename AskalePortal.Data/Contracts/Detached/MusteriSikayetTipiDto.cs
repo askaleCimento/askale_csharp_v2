@@ -6,7 +6,7 @@ public sealed class MusteriSikayetTipiDto
 {
     public int Id { get; set; }
 
-    public string sikayetTipi { get; set; }
+    public string sikayetTipi { get; set; } = null!;
 
     public int categoryId { get; set; }
 

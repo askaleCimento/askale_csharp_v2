@@ -16,13 +16,13 @@ public sealed class UserTelephoneTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string factoryInternal { get; set; }
+    public string factoryInternal { get; set; } = null!;
 
-    public string factoryNumber { get; set; }
+    public string factoryNumber { get; set; } = null!;
 
-    public string phoneNumber { get; set; }
+    public string phoneNumber { get; set; } = null!;
 
-    public string shortCode { get; set; }
+    public string shortCode { get; set; } = null!;
 
     public int userId { get; set; }
 

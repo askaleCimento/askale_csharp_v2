@@ -16,7 +16,7 @@ public sealed class RepresentativeExpenseTableDto
 
     public int typeId { get; set; }
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
     public decimal amount { get; set; }
 
@@ -26,9 +26,9 @@ public sealed class RepresentativeExpenseTableDto
 
     public int onaySirasi { get; set; }
 
-    public string fileNames { get; set; }
+    public string fileNames { get; set; } = null!;
 
-    public string disaproveCondition { get; set; }
+    public string disaproveCondition { get; set; } = null!;
 
     public bool enabled { get; set; }
 

@@ -6,11 +6,11 @@ public sealed class AnnualLeaveTypeDto
 {
     public int Id { get; set; }
 
-    public string typeName { get; set; }
+    public string typeName { get; set; } = null!;
 
-    public string typeNameEn { get; set; }
+    public string typeNameEn { get; set; } = null!;
 
-    public string sapCode { get; set; }
+    public string sapCode { get; set; } = null!;
 
     public bool enabled { get; set; }
 

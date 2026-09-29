@@ -690,9 +690,9 @@ namespace AskalePortal.BLL
 
 
                                 string directoryPath = Path.Combine(
-    _env.IsDevelopment() ? _configuration["spring:sevlet:fileLocation:local"]! :
-    _env.IsProduction() ? _configuration["spring:sevlet:fileLocation:server"]! :
-                           _configuration["spring:sevlet:fileLocation:test"]!,
+    _env.IsDevelopment() ? _configuration["FilePath:local"]! :
+    _env.IsProduction() ? _configuration["FilePath:server"]! :
+                           _configuration["FilePath:test"]!,
     "banka",
     "havale",
     "yuklenen",

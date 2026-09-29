@@ -28,7 +28,5 @@
         public string? disaprovecondition { get; set; }
         public int? oncekiArtirim { get; set; }
         public string? belgeTutari { get; set; }
-        public double? avgDays { get; set; }
-        public double? avgVade { get; set; }
     }
 }

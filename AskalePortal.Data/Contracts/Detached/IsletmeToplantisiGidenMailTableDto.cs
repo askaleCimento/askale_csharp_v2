@@ -10,7 +10,7 @@ public sealed class IsletmeToplantisiGidenMailTableDto
 
     public int? mailUserId { get; set; }
 
-    public string gitmeTuru { get; set; }
+    public string gitmeTuru { get; set; } = null!;
 
     public bool? enabled { get; set; }
 

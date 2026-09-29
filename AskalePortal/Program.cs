@@ -1,4 +1,4 @@
-using AskalePortal.API.Features.ChatHistory;
+
 using AskalePortal.API.Extensions;
 using AskalePortal.API.Infrastructure.Errors;
 using AskalePortal.API.Infrastructure.Serialization;
@@ -26,10 +26,6 @@ builder.Configuration.AddJsonFile("appsettings.OpenAI.local.json", optional: tru
     .AddEnvironmentVariables().AddCommandLine(args);
 builder.Services.Configure<AskalePortal.API.Services.ChatGpt.OpenAiChatOptions>(
     builder.Configuration.GetSection("OpenAI"));
-builder.Services.AddHttpClient<AskalePortal.API.Services.ChatGpt.OpenAiResponsesService>(
-    client => client.Timeout = TimeSpan.FromSeconds(90));
-builder.Services.AddChatHistory(builder.Configuration, builder.Environment);
-
 // Modüller
 builder.Services.AddEducationModule(
     builder.Configuration,
@@ -75,6 +71,15 @@ builder.Services.AddOptions<PasswordRecoveryOptions>()
     .Bind(builder.Configuration.GetSection("PasswordRecovery"));
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("auth-login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
     options.AddPolicy("chat-gpt", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst("userId")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
@@ -90,6 +95,13 @@ builder.Services.AddRateLimiter(options =>
     });
     options.OnRejected = async (context, ct) =>
     {
+        if (context.HttpContext.Request.Path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase))
+        {
+            context.HttpContext.Response.Headers.RetryAfter = "60";
+            await ApiErrorWriter.WriteAsync(context.HttpContext, 429, "AUTH_LOGIN_RATE_LIMITED",
+                "Çok fazla giriş denemesi yapıldı. Bir dakika sonra tekrar deneyin.", cancellationToken: ct);
+            return;
+        }
         if (context.HttpContext.Request.Path.StartsWithSegments("/api/chatgpt"))
         {
             context.HttpContext.Response.Headers.RetryAfter = "60";
@@ -256,18 +268,30 @@ builder.Services
             OnTokenValidated = async context =>
             {
                 var idText = context.Principal?.FindFirst("userId")?.Value;
-                var version = context.Principal?.FindFirst("cv")?.Value;
-                if (!int.TryParse(idText, out var userId) || string.IsNullOrWhiteSpace(version))
+                var sessionId = context.Principal?.FindFirst("sid")?.Value;
+                if (!int.TryParse(idText, out var userId) ||
+                    string.IsNullOrWhiteSpace(sessionId))
                 {
-                    context.Fail("Credential version missing.");
+                    context.Fail("User or session identity missing.");
                     return;
                 }
+
                 var db = context.HttpContext.RequestServices.GetRequiredService<DBDataContext>();
-                var credential = await db.AdminUser.AsNoTracking().Where(x => x.Id == userId && x.enabled)
-                    .Select(x => x.password).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
-                if (credential is null || version != CredentialVersion.Create(userId, credential,
-                    builder.Configuration["Token:SecurityKey"]!))
-                    context.Fail("Credentials changed.");
+                var now = DateTime.UtcNow;
+                var identityValid = await db.AdminUser
+                    .AsNoTracking()
+                    .AnyAsync(
+                        user => user.Id == userId &&
+                                user.enabled && db.AuthRefreshTokens.Any(token =>
+                                    token.UserId == userId &&
+                                    token.SessionId == sessionId &&
+                                    token.RevokedAtUtc == null &&
+                                    token.UsedAtUtc == null &&
+                                    token.ExpiresAtUtc > now),
+                        context.HttpContext.RequestAborted);
+
+                if (!identityValid)
+                    context.Fail("User disabled or session revoked.");
             },
             OnChallenge = async context =>
             {
@@ -294,6 +318,7 @@ builder.Services
 builder.Services.AddAuthorization();
 
 builder.Services.AddAutoMapper(
+    _ => { },
     typeof(MapperProfile).Assembly);
 
 var app = builder.Build();
@@ -365,4 +390,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-

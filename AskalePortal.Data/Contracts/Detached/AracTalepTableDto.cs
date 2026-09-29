@@ -16,7 +16,7 @@ public sealed class AracTalepTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string aciklama { get; set; }
+    public string aciklama { get; set; } = null!;
 
     public bool? approval { get; set; }
 
@@ -32,6 +32,6 @@ public sealed class AracTalepTableDto
 
     public DateTime? teslimTarihi { get; set; }
 
-    public string plaka { get; set; }
+    public string plaka { get; set; } = null!;
 
 }

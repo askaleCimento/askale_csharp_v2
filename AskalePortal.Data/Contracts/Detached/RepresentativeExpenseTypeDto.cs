@@ -6,7 +6,7 @@ public sealed class RepresentativeExpenseTypeDto
 {
     public int Id { get; set; }
 
-    public string typeName { get; set; }
+    public string typeName { get; set; } = null!;
 
     public bool enabled { get; set; }
 

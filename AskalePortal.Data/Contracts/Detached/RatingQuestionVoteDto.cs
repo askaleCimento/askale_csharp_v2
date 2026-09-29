@@ -14,7 +14,7 @@ public sealed class RatingQuestionVoteDto
 
     public int ratingValue { get; set; }
 
-    public string comment { get; set; }
+    public string comment { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

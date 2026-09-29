@@ -8,7 +8,7 @@ public sealed class EnerjiPiyasasiBolumlerTableDto
 
     public int companyId { get; set; }
 
-    public string bolumAdi { get; set; }
+    public string bolumAdi { get; set; } = null!;
 
     public bool enabled { get; set; }
 

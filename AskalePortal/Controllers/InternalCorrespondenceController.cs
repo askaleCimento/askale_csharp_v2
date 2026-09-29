@@ -374,7 +374,7 @@ namespace AskalePortal.API.Controllers
 
         #region download
         [HttpGet("download")]
-        public ActionResult<ResponseByteArray> download([FromForm] string file)
+        public ActionResult<ResponseByteArray> download([FromQuery] string file)
         {
 
             string? filePath = Path.Combine(_env.IsDevelopment() ? _configuration["FilePath:local"]! : _env.IsProduction() ?

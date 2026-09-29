@@ -16,15 +16,15 @@ public sealed class ISGAksiyonTakipTableDto
 
     public int aksiyonId { get; set; }
 
-    public string aksiyonSorumlulari { get; set; }
+    public string aksiyonSorumlulari { get; set; } = null!;
 
     public DateTime? planlananTarih { get; set; }
 
     public DateTime? gerceklesenTarih { get; set; }
 
-    public string kisaAciklama { get; set; }
+    public string kisaAciklama { get; set; } = null!;
 
-    public string alinmasiGerekenOnlemler { get; set; }
+    public string alinmasiGerekenOnlemler { get; set; } = null!;
 
     public int? oncelik { get; set; }
 

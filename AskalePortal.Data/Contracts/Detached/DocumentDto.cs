@@ -14,17 +14,17 @@ public sealed class DocumentDto
 
     public int typeId { get; set; }
 
-    public string typeName { get; set; }
+    public string typeName { get; set; } = null!;
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string fileName { get; set; }
+    public string fileName { get; set; } = null!;
 
     public int? fileSize { get; set; }
 
     public int createdUserId { get; set; }
 
-    public string createdByUserName { get; set; }
+    public string createdByUserName { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

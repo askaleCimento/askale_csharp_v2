@@ -1,4 +1,5 @@
-﻿using System;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -55,14 +56,18 @@ namespace AskalePortal.BLL
             return await dal.Update(entity);
         }
 
-        public async virtual void Delete(int ID)
+        public virtual void Delete(int ID)
         {
             var q = GetByID(ID);
             if (q != null)
             {
-                PropertyInfo enabled = q.GetType().GetProperty("enabled");
+                PropertyInfo? enabled = q.GetType().GetProperty("enabled");
+                if (enabled == null)
+                {
+                    throw new InvalidOperationException($"{typeof(T).Name} modelinde enabled alanı bulunamadı.");
+                }
                 enabled.SetValue(q, false, null);
-               await Update(q);
+                Update(q).GetAwaiter().GetResult();
             }
         }
         public virtual List<T> GetAll()
@@ -70,19 +75,19 @@ namespace AskalePortal.BLL
             var q = dal.Get("enabled = @0", new object[] { true });
             return q.ToList();
         }
-        public async virtual void DeletePermanently(int ID)
+        public virtual void DeletePermanently(int ID)
         {
             var q = GetByID(ID);
             if (q != null)
             {
-                await dal.DeletePermanently(q);
+                dal.DeletePermanently(q).GetAwaiter().GetResult();
             }
         }
 
-		public async virtual void DeletePermanentlyAll()
+		public virtual void DeletePermanentlyAll()
 		{
 
-            await dal.DeleteAllPermanently();
+            dal.DeleteAllPermanently().GetAwaiter().GetResult();
 			
 		}
 		protected Models.Config GetConfig()

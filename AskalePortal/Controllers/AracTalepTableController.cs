@@ -1,3 +1,4 @@
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
 using AskalePortal.BLL;
 using AskalePortal.Constants;
 using AskalePortal.Data.Models;
@@ -243,11 +244,9 @@ namespace AskalePortal.API.Controllers
             BLLActions.AracTalepTable bllAracTalepTable = new BLLActions.AracTalepTable(_configuration, _env, _mapper);
             AracTalepTable? aracTalepTable = bllAracTalepTable.GetByID(talepId);
 
-            string? filePath = Path.Combine("C:\\Users\\dilek.sariyerlioglu\\Source\\Repos\\askaleportalccore\\AskalePortal.BLL\\Raporlar");
-
             BLLActions.AracTalepTableDetail bllAracTalepTableDetail = new BLLActions.AracTalepTableDetail(_configuration, _env);
             List<AracTalepDataSource> liste = bllAracTalepTableDetail.getByReport(talepId);
-            string fileFull = Path.Combine(filePath, "AracTalepTable.rdl");
+            string fileFull = Path.Combine(AppContext.BaseDirectory, "Raporlar", "AracTalepTable.rdl");
 
             FileStream reportDefinition = new FileStream(fileFull, FileMode.Open, FileAccess.Read);
 

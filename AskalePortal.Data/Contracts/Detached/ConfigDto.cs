@@ -6,31 +6,31 @@ public sealed class ConfigDto
 {
     public int Id { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string name { get; set; }
+    public string name { get; set; } = null!;
 
-    public string appServerHost { get; set; }
+    public string appServerHost { get; set; } = null!;
 
-    public string systemNumber { get; set; }
+    public string systemNumber { get; set; } = null!;
 
-    public string userName { get; set; }
+    public string userName { get; set; } = null!;
 
-    public string password { get; set; }
+    public string password { get; set; } = null!;
 
-    public string client { get; set; }
+    public string client { get; set; } = null!;
 
-    public string language { get; set; }
+    public string language { get; set; } = null!;
 
-    public string poolSize { get; set; }
+    public string poolSize { get; set; } = null!;
 
-    public string peakConnectionsLimit { get; set; }
+    public string peakConnectionsLimit { get; set; } = null!;
 
-    public string idleTimeout { get; set; }
+    public string idleTimeout { get; set; } = null!;
 
-    public string systemId { get; set; }
+    public string systemId { get; set; } = null!;
 
-    public string sapRouter { get; set; }
+    public string sapRouter { get; set; } = null!;
 
     public bool isDefault { get; set; }
 

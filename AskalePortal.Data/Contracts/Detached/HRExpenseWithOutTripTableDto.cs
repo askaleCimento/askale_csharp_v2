@@ -14,11 +14,11 @@ public sealed class HRExpenseWithOutTripTableDto
 
     public int destinationLocationId { get; set; }
 
-    public string digerDestination { get; set; }
+    public string digerDestination { get; set; } = null!;
 
     public int tripDescriptionId { get; set; }
 
-    public string tripDesciption { get; set; }
+    public string tripDesciption { get; set; } = null!;
 
     public int? onaySirasi { get; set; }
 
@@ -36,6 +36,6 @@ public sealed class HRExpenseWithOutTripTableDto
 
     public bool? lastApproved { get; set; }
 
-    public string tripDescription { get; set; }
+    public string tripDescription { get; set; } = null!;
 
 }

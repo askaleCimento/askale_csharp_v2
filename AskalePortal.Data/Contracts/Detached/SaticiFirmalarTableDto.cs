@@ -8,13 +8,13 @@ public sealed class SaticiFirmalarTableDto
 
     public int companyId { get; set; }
 
-    public string firmaKodu { get; set; }
+    public string firmaKodu { get; set; } = null!;
 
-    public string firmaAdi { get; set; }
+    public string firmaAdi { get; set; } = null!;
 
-    public string iletisim { get; set; }
+    public string iletisim { get; set; } = null!;
 
-    public string yetkilisi { get; set; }
+    public string yetkilisi { get; set; } = null!;
 
     public bool enabled { get; set; }
 

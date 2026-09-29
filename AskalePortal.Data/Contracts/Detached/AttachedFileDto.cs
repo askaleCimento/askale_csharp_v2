@@ -12,9 +12,9 @@ public sealed class AttachedFileDto
 
     public int createdUserId { get; set; }
 
-    public string title { get; set; }
+    public string title { get; set; } = null!;
 
-    public string filePath { get; set; }
+    public string filePath { get; set; } = null!;
 
     public int? visitorCount { get; set; }
 

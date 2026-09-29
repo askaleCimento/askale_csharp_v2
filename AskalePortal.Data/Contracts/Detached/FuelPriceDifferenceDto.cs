@@ -32,13 +32,13 @@ public sealed class FuelPriceDifferenceDto
 
     public DateTime? fiyatTarih { get; set; }
 
-    public string isinAdi { get; set; }
+    public string isinAdi { get; set; } = null!;
 
     public decimal katSayi { get; set; }
 
     public decimal? km { get; set; }
 
-    public string nevi { get; set; }
+    public string nevi { get; set; } = null!;
 
     public int? onaySirasi { get; set; }
 
@@ -48,6 +48,6 @@ public sealed class FuelPriceDifferenceDto
 
     public int? userId { get; set; }
 
-    public string yukleniciFirma { get; set; }
+    public string yukleniciFirma { get; set; } = null!;
 
 }

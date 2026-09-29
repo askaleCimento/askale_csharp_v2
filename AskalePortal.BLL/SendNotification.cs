@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using System.Xml;
@@ -11,6 +12,8 @@ namespace AskalePortal.BLL
 {
     public class SendNotification
     {
+        private static readonly HttpClient SharedHttpClient = new();
+
         //#region SendEmail
 
         //public static string SendEmail(string toEmail, string toName, string subject, string content)
@@ -142,38 +145,15 @@ namespace AskalePortal.BLL
             //string resp = System.Text.Encoding.UTF8.Getstring(bresp);
 
 
-            HttpWebRequest yeniRequest;
-            Stream istekStream;
-
-            yeniRequest = (HttpWebRequest)WebRequest.Create(URL);
-
-            byte[] bytes;
             System.Text.Encoding encoding = System.Text.Encoding.GetEncoding("utf-8");
             //System.Text.Encoding encoding = System.Text.Encoding.GetEncoding("ISO-8859-9");
-            bytes = System.Text.Encoding.ASCII.GetBytes(Doc.InnerXml);
-            yeniRequest.Method = "POST";
-            yeniRequest.ContentLength = bytes.Length;
-            yeniRequest.ContentType = "text/xml";
-
-            istekStream = yeniRequest.GetRequestStream();
-            istekStream.Write(bytes, 0, bytes.Length);
-            istekStream.Close();
-
-            WebResponse webResp = yeniRequest.GetResponse();
-            Stream respStream = webResp.GetResponseStream();
-
-            string responseData = "";
-            byte[] buffer = new byte[10000];
-            int len = 0, r = 1;
-            while (r > 0)
-            {
-                r = respStream.Read(buffer, len, 10000 - len);
-                len += r;
-            }
-            respStream.Close();
-            responseData = encoding.GetString(buffer, 0, len);
-
-            return responseData;
+            byte[] bytes = System.Text.Encoding.ASCII.GetBytes(Doc.InnerXml);
+            using var content = new ByteArrayContent(bytes);
+            content.Headers.ContentType = new MediaTypeHeaderValue("text/xml");
+            using var response = SharedHttpClient.PostAsync(URL, content).GetAwaiter().GetResult();
+            response.EnsureSuccessStatusCode();
+            byte[] responseBytes = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+            return encoding.GetString(responseBytes);
         }
 
         #endregion SendSMS

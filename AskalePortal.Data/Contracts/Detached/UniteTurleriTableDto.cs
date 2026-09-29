@@ -16,6 +16,6 @@ public sealed class UniteTurleriTableDto
 
     public int? updatedUserId { get; set; }
 
-    public string uniteTuru { get; set; }
+    public string uniteTuru { get; set; } = null!;
 
 }

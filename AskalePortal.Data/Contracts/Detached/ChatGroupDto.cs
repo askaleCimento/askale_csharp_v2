@@ -16,10 +16,10 @@ public sealed class ChatGroupDto
 
     public int? updatedUserId { get; set; }
 
-    public string groupImg { get; set; }
+    public string groupImg { get; set; } = null!;
 
-    public string groupName { get; set; }
+    public string groupName { get; set; } = null!;
 
-    public string userIds { get; set; }
+    public string userIds { get; set; } = null!;
 
 }

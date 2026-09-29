@@ -1,4 +1,5 @@
-﻿using AskalePortal.Data.ResponseModels;
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;

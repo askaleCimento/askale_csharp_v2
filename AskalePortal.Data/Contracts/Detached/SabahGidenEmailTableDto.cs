@@ -18,7 +18,7 @@ public sealed class SabahGidenEmailTableDto
 
     public int? companyId { get; set; }
 
-    public string gitmeTuru { get; set; }
+    public string gitmeTuru { get; set; } = null!;
 
     public int? userId { get; set; }
 

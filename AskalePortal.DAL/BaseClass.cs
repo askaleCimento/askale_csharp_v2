@@ -99,7 +99,7 @@ namespace AskalePortal.DAL
                         .Options
                 );
             }
-            else if (env.EnvironmentName == "Test")
+            else
             {
                 string? connectionstring = _configuration.GetConnectionString("test");
                 dB = new(
@@ -149,14 +149,22 @@ namespace AskalePortal.DAL
         }
         public PageReturn<T> GetPage(Expression<Func<T, bool>> where, int pageNumber = 1, int pageSize = 20)
         {
-            PageReturn<T> page = new PageReturn<T>();
+            pageNumber = Math.Max(pageNumber, 1);
+            pageSize = Math.Max(pageSize, 1);
 
-            var q = DB.Set<T>().Skip((pageNumber - 1) * pageSize).Take(pageSize).Where(where);
-            page.content = q.ToList();
-            page.totalElements = q.Count();
-            page.totalPages = (int)Math.Ceiling((page.totalElements ?? 0) / (double)pageSize);
+            var filteredQuery = DB.Set<T>().Where(where);
+            int totalElements = filteredQuery.Count();
+            List<T> content = filteredQuery
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            PageReturn<T> page = new PageReturn<T>();
+            page.content = content;
+            page.totalElements = totalElements;
+            page.totalPages = (int)Math.Ceiling(totalElements / (double)pageSize);
             page.size = pageSize;
-            page.numberOfElements = page.totalElements;
+            page.numberOfElements = content.Count;
             return page;
 
 

@@ -14,31 +14,31 @@ public sealed class ActiveProcessDto
 
     public int? userVekaletId { get; set; }
 
-    public string dagitimKanali { get; set; }
+    public string dagitimKanali { get; set; } = null!;
 
-    public string relatedData { get; set; }
+    public string relatedData { get; set; } = null!;
 
-    public string relatedDataId { get; set; }
+    public string relatedDataId { get; set; } = null!;
 
-    public string relatedDataDesc { get; set; }
+    public string relatedDataDesc { get; set; } = null!;
 
-    public string relatedDataPrimary { get; set; }
+    public string relatedDataPrimary { get; set; } = null!;
 
-    public string relatedDataPrimaryId { get; set; }
+    public string relatedDataPrimaryId { get; set; } = null!;
 
-    public string relatedDataPrimaryDesc { get; set; }
+    public string relatedDataPrimaryDesc { get; set; } = null!;
 
-    public string relatedColumn { get; set; }
+    public string relatedColumn { get; set; } = null!;
 
-    public string dataType { get; set; }
+    public string dataType { get; set; } = null!;
 
-    public string oldValue { get; set; }
+    public string oldValue { get; set; } = null!;
 
-    public string newValue { get; set; }
+    public string newValue { get; set; } = null!;
 
-    public string description { get; set; }
+    public string description { get; set; } = null!;
 
-    public string customFields { get; set; }
+    public string customFields { get; set; } = null!;
 
     public int createdUserId { get; set; }
 
@@ -46,7 +46,7 @@ public sealed class ActiveProcessDto
 
     public bool enabled { get; set; }
 
-    public string disaprovecondition { get; set; }
+    public string disaprovecondition { get; set; } = null!;
 
     public int? oncekiArtirim { get; set; }
 

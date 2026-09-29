@@ -8,7 +8,7 @@ public sealed class HRTripDescriptionDto
 
     public int sapId { get; set; }
 
-    public string tripDescription { get; set; }
+    public string tripDescription { get; set; } = null!;
 
     public bool enabled { get; set; }
 

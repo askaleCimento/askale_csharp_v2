@@ -10,7 +10,7 @@ public sealed class SabahGidenMailTableDto
 
     public int? userId { get; set; }
 
-    public string gitmeTuru { get; set; }
+    public string gitmeTuru { get; set; } = null!;
 
     public bool enabled { get; set; }
 

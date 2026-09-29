@@ -8,11 +8,11 @@ public sealed class HelpDeskMessageDto
 
     public int helpDeskDemandId { get; set; }
 
-    public string message { get; set; }
+    public string message { get; set; } = null!;
 
     public int createdUserId { get; set; }
 
-    public string createdByUserName { get; set; }
+    public string createdByUserName { get; set; } = null!;
 
     public DateTime createdDate { get; set; }
 

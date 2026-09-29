@@ -1,7 +1,9 @@
-﻿
+#nullable disable warnings // Legacy code: nullable annotations are incomplete.
+
 using System.Globalization;
 
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 
@@ -13,6 +15,8 @@ namespace AskalePortal.Constants
 {
     public static class StaticMethods
     {
+        private static readonly HttpClient SharedHttpClient = new();
+
         public static string GenerateId()
         {
             long i = 1;
@@ -279,24 +283,12 @@ namespace AskalePortal.Constants
 
         public static string getPageSource(string URL)
         {
-            System.Net.WebClient webClient = new System.Net.WebClient();
-            string strSource = webClient.DownloadString(URL);
-            webClient.Dispose();
-            return strSource;
+            return SharedHttpClient.GetStringAsync(URL).GetAwaiter().GetResult();
         }
        
         public static string getPageSource2(string URL)
         {
-
-            HttpWebRequest myWebRequest = (HttpWebRequest)HttpWebRequest.Create(URL);
-            myWebRequest.Method = "GET";
-            // make request for web page
-            HttpWebResponse myWebResponse = (HttpWebResponse)myWebRequest.GetResponse();
-            StreamReader myWebSource = new StreamReader(myWebResponse.GetResponseStream());
-            string myPageSource = myWebSource.ReadToEnd();
-            myWebResponse.Close();
-
-            return myPageSource;
+            return SharedHttpClient.GetStringAsync(URL).GetAwaiter().GetResult();
         }
 
         public static string GetExtensionDateTime()
@@ -306,7 +298,7 @@ namespace AskalePortal.Constants
 
         public static string Sifrele_MD5(string metin)
         {
-            MD5CryptoServiceProvider alg = new MD5CryptoServiceProvider();
+            using MD5 alg = MD5.Create();
             byte[] bs = System.Text.Encoding.UTF8.GetBytes(metin);
             bs = alg.ComputeHash(bs);
             System.Text.StringBuilder s = new System.Text.StringBuilder();
@@ -332,43 +324,31 @@ namespace AskalePortal.Constants
 
         public static string HttpPostRequest(string url, string post)
         {
-            var encoding = new ASCIIEncoding();
-            byte[] data = encoding.GetBytes(post);
-            WebRequest request = WebRequest.Create(url);
-            request.Method = "POST";
-            request.ContentType = "application/x-www-form-urlencoded";
-            request.ContentLength = data.Length;
-            Stream stream = request.GetRequestStream();
-            stream.Write(data, 0, data.Length);
-            stream.Close();
-            WebResponse response = request.GetResponse();
-            string result;
-            using (var sr = new StreamReader(response.GetResponseStream()))
-            {
-                result = sr.ReadToEnd();
-                sr.Close();
-            }
-            return result;
+            byte[] data = Encoding.ASCII.GetBytes(post);
+            using var content = new ByteArrayContent(data);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+            using var response = SharedHttpClient.PostAsync(url, content).GetAwaiter().GetResult();
+            response.EnsureSuccessStatusCode();
+            return response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
         }
 
         public static string HttpGetRequest(string url, string[] headers)
         {
-            string result;
-            WebRequest request = WebRequest.Create(url);
-            if (headers.Length > 0)
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            foreach (var header in headers)
             {
-                foreach (var header in headers)
+                int separatorIndex = header.IndexOf(':');
+                if (separatorIndex > 0)
                 {
-                    request.Headers.Add(header);
+                    string name = header[..separatorIndex].Trim();
+                    string value = header[(separatorIndex + 1)..].Trim();
+                    request.Headers.TryAddWithoutValidation(name, value);
                 }
             }
-            WebResponse response = request.GetResponse();
-            using (var sr = new StreamReader(response.GetResponseStream()))
-            {
-                result = sr.ReadToEnd();
-                sr.Close();
-            }
-            return result;
+
+            using var response = SharedHttpClient.Send(request);
+            response.EnsureSuccessStatusCode();
+            return response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
         }
 
         public static string ToJSON(object obj)

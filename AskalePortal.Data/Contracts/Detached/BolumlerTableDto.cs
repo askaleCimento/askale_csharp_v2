@@ -8,7 +8,7 @@ public sealed class BolumlerTableDto
 
     public int? sirketId { get; set; }
 
-    public string bolumler { get; set; }
+    public string bolumler { get; set; } = null!;
 
     public bool enabled { get; set; }
 

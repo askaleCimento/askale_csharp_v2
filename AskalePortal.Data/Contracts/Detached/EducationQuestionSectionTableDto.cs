@@ -18,10 +18,10 @@ public sealed class EducationQuestionSectionTableDto
 
     public int? courseId { get; set; }
 
-    public string questionName { get; set; }
+    public string questionName { get; set; } = null!;
 
     public int? questionOrder { get; set; }
 
-    public string questionPicturePath { get; set; }
+    public string questionPicturePath { get; set; } = null!;
 
 }

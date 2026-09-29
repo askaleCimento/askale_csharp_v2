@@ -6,7 +6,7 @@ public sealed class HRAnnualSapIntegrationDto
 {
     public int Id { get; set; }
 
-    public string perno { get; set; }
+    public string perno { get; set; } = null!;
 
     public int yillikIzinId { get; set; }
 
@@ -14,11 +14,11 @@ public sealed class HRAnnualSapIntegrationDto
 
     public DateTime? izinbitisi { get; set; }
 
-    public string saat { get; set; }
+    public string saat { get; set; } = null!;
 
-    public string duzeltme { get; set; }
+    public string duzeltme { get; set; } = null!;
 
-    public string izinturu { get; set; }
+    public string izinturu { get; set; } = null!;
 
     public bool approval { get; set; }
 
