@@ -1,9 +1,14 @@
 ﻿
+using AskalePortal.Data.RequestModel;
+using AskalePortal.Data.RequestParams;
+using AskalePortal.Data.ResponseParams;
+using AutoMapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Dynamic.Core;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -13,9 +18,14 @@ namespace AskalePortal.BLL
 	{
 		public class MusteriSikayetKapatma: BaseBLL<AskalePortal.Data.Models.MusteriSikayetKapatma>
 		{
-
-            public MusteriSikayetKapatma(IConfiguration configuration, IWebHostEnvironment env) : base(configuration, env)
+            private readonly IConfiguration _configuration;
+            private readonly IWebHostEnvironment _env;
+            private readonly IMapper _mapper;
+            public MusteriSikayetKapatma(IConfiguration configuration, IWebHostEnvironment env,IMapper mapper) : base(configuration, env)
             {
+                _configuration = configuration;
+                _env = env;
+                _mapper = mapper;
             }
 
             public List<AskalePortal.Data.Models.MusteriSikayetKapatma> GetBydirectorId(int directorId)
@@ -41,7 +51,46 @@ namespace AskalePortal.BLL
 
 				return q.Skip(pageNumber * pageSize).Take(pageSize).ToList();
 			}
-		}
+
+            public PageReturn<CustomerComplaintCloseDto> listByPageable(FilterPageParam<CustomerComplaintCloseListDtoParameter> filterPageParam)
+            {
+                int? directorId = filterPageParam?.liste?.directorId;
+                int? companyId = filterPageParam?.liste?.companyId;
+                int? userId = filterPageParam?.liste?.userId;
+                BLLActions.AdminUsers  bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                var user = bllAdminUsers.GetByID(userId.Value);
+
+                var query = dal.Get(x =>
+                    x.enabled == true &&
+                    (user.roleId == 1 || x.createdUserId == userId) &&
+                    (directorId == null || x.directorId == directorId) &&
+                    (companyId == null || x.fabrikaId == companyId));
+
+                int totalElements = query.Count();
+
+                var content = query
+                    .OrderByDescending(x => x.createdDate)
+                    .Skip((filterPageParam.page??1) * (filterPageParam.size??1))
+                    .Take(filterPageParam.size??1)
+                    .Select(x => new CustomerComplaintCloseDto
+                    {
+                        id = x.Id,
+                        kapatmaAdi = x.kapatmaAdi,
+                        companyName = x.fabrika.vtext,
+                        directorName = x.director.name,
+                        olusturmaTarihi = x.createdDate,
+                        enabled = x.enabled,
+                        olusturanKisi = x.createdUser.name
+                    })
+                    .ToList();
+
+                return new PageReturn<CustomerComplaintCloseDto>
+                {
+                    content = content,
+                    totalElements = totalElements
+                };
+            }
+        }
 	
 			
 		

@@ -340,6 +340,8 @@ namespace AskalePortal.BLL
 
                             double onceki = (int)double.Parse(customerDocumentDto!.ZBD1T!, CultureInfo.InvariantCulture) - degerZterm;
                             double newValue = onceki + Convert.ToDouble(activeProcess.newValue, CultureInfo.InvariantCulture);
+
+
                             int deger;
                             if (newValue <= 10)
                             {
@@ -792,6 +794,7 @@ namespace AskalePortal.BLL
                                 if (activeProcess.relatedDataId.Contains("Çek ile Vade"))
                                 {
                                     activeProcess.oncekiArtirim = 0;
+                                    fark = 0;
                                 }
                                 else
                                 {
@@ -1785,15 +1788,13 @@ namespace AskalePortal.BLL
                         return "2";
                     }
 
-
-
                     AdminUser? nextUser = null;
                     int lastApprovalOrder = 0;
 
                     if (activeProcess.relatedColumn == "Vade Tarihi")
                     {
                         BLLActions.CustomerDocumentSap bllCustomerDocumentSap =
-                            new BLLActions.CustomerDocumentSap(_configuration, _env, _mapper);
+                            new  BLLActions.CustomerDocumentSap(_configuration, _env, _mapper);
                         CustomerDocumentDto customerDocumentDto = bllCustomerDocumentSap
                             .getCustomerDocument(activeProcess.relatedDataPrimaryId)
                             .First(u => u.BELNR == activeProcess.relatedDataId);
@@ -1802,7 +1803,17 @@ namespace AskalePortal.BLL
                             ? 0.0
                             : Convert.ToDouble(customerDocumentDto.ZTERM.Substring(1), CultureInfo.InvariantCulture);
                         double previousValue = Convert.ToDouble(customerDocumentDto.ZBD1T, CultureInfo.InvariantCulture) - zterm;
+
+                        if (activeProcess.relatedDataId.Contains("Çek ile Vade"))
+                        {
+                            previousValue = 0;
+                        }
+                        else
+                        {
+                            previousValue = Convert.ToDouble(customerDocumentDto.ZBD1T, CultureInfo.InvariantCulture) - zterm;
+                        }
                         double newValue = previousValue + Convert.ToDouble(activeProcess.newValue, CultureInfo.InvariantCulture);
+
 
                         lastApprovalOrder = newValue <= 10 ? 1
                             : newValue <= 15 ? 2

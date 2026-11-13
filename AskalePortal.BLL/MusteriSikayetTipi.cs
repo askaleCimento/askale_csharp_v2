@@ -1,5 +1,9 @@
 ﻿
+using AskalePortal.Data.RequestModel;
+using AskalePortal.Data.RequestParams;
 using AskalePortal.Data.ResponseModels;
+using AskalePortal.Data.ResponseParams;
+using AutoMapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -14,9 +18,14 @@ namespace AskalePortal.BLL
 	{
 		public class MusteriSikayetTipi:BaseBLL<AskalePortal.Data.Models.MusteriSikayetTipi>
 		{
-
-            public MusteriSikayetTipi(IConfiguration configuration, IWebHostEnvironment env) : base(configuration, env)
+            private readonly IConfiguration _configuration;
+            private readonly IWebHostEnvironment _env;
+            private readonly IMapper _mapper;
+            public MusteriSikayetTipi(IConfiguration configuration, IWebHostEnvironment env, IMapper mapper) : base(configuration, env)
             {
+                _configuration = configuration;
+                _env = env;
+                _mapper = mapper;
             }
             #region GetAll
             public List<AskalePortal.Data.Models.MusteriSikayetTipi> GetAllTipi()
@@ -75,6 +84,48 @@ namespace AskalePortal.BLL
 
             }
             #endregion
+
+            public PageReturn<CustomerComplaintTypeDto> listByPageable(
+    FilterPageParam<CustomerComplaintTypeListDtoParameter> filterPageParam)
+            {
+                int? userId = filterPageParam?.liste?.userId;
+                int? categoryId = filterPageParam?.liste?.categoryId;
+                string typeName =
+                    filterPageParam?.liste?.typeName ?? string.Empty;
+                BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                var user = bllAdminUsers.GetByID(userId.Value);
+
+                var query = dal.Get(x =>
+                    x.enabled == true &&
+                    (user.roleId == 1 || x.createdUserId == userId) &&
+                    (categoryId == null || x.categoryId == categoryId) &&
+                    (typeName == string.Empty ||
+                     x.sikayetTipi.Contains(typeName)));
+
+                int totalElements = query.Count();
+
+                var content = query
+                    .OrderByDescending(x => x.createdDate)
+                    .Skip((filterPageParam.page??1) * (filterPageParam.size??1))
+                    .Take(filterPageParam.size??1)
+                    .Select(x => new CustomerComplaintTypeDto
+                    {
+                        id = x.Id,
+
+                        typeName = x.sikayetTipi,
+                        categoryName = x.category.categoryName,
+                        olusturmaTarihi = x.createdDate,
+                        enabled = x.enabled,
+                        olusturanKisi = x.createdUser.name
+                    })
+                    .ToList();
+
+                return new PageReturn<CustomerComplaintTypeDto>
+                {
+                    content = content,
+                    totalElements = totalElements
+                };
+            }
         }
 	}
 }

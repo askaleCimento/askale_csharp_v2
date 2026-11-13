@@ -104,14 +104,14 @@ namespace AskalePortal.BLL
                 AdminUser createdUser = bllAdminUsers.GetByID(userId);
                 BLLActions.Companies bllCompanies = new BLLActions.Companies(_configuration, _env, _mapper);
                 Company company = bllCompanies.getById(entity.companyId ?? 0);
-                BLLActions.MusteriSikayetEmail bllMusteriSikayetEmail = new BLLActions.MusteriSikayetEmail(_configuration, _env);
+                BLLActions.MusteriSikayetEmail bllMusteriSikayetEmail = new BLLActions.MusteriSikayetEmail(_configuration, _env,_mapper);
                 List<int> listEmails = bllMusteriSikayetEmail.findUserIdByCategoryIdAndEnabled(entity.categoryId, true);
                 List<AdminUser> listEmail = bllAdminUsers.getUserByCompanyVkorg(listEmails, company.vkorg, true);
 
-                BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env);
+                BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
                 Data.Models.MusteriSikayetTipi musteriSikayetTipi = bllMusteriSikayetTipi.GetByID(entity.sikayetTipiId ?? 0);
 
-                BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env);
+                BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
                 Data.Models.MusteriSikayetCategory musteriSikayetCategory = bllMusteriSikayetCategory.GetByID(entity.categoryId ?? 0);
 
                 Data.Models.MusteriSikayetForm musteriSikayetForm;

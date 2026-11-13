@@ -1,4 +1,5 @@
 using AskalePortal.API.Security;
+using AskalePortal.API.Infrastructure.Errors;
 using AskalePortal.BLL;
 using AskalePortal.Data.Functions;
 using AskalePortal.Data.Models;
@@ -8,6 +9,7 @@ using AskalePortal.Data.ResponseModels;
 using AskalePortal.Data.ResponseParams;
 using AskalePortal.Data.SAP.Models;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Security.Claims;
@@ -19,26 +21,91 @@ namespace AskalePortal.API.Controllers
     [ApiController]
     public class AdminUserController : ControllerBase
     {
-
-        private readonly IConfiguration _configuration; private readonly IWebHostEnvironment _env;
+        private readonly IConfiguration _configuration; 
+        private readonly IWebHostEnvironment _env;
         private readonly IMapper _mapper;
+        private readonly ILogger<AdminUserController> _logger;
 
 
-        public AdminUserController(IConfiguration configuration, IWebHostEnvironment env, IMapper mapper)
+        public AdminUserController(
+            IConfiguration configuration,
+            IWebHostEnvironment env,
+            IMapper mapper,
+            ILogger<AdminUserController> logger)
         {
             _configuration = configuration;
             _env = env;
             _mapper = mapper;
+            _logger = logger;
         }
 
 
+        [AllowAnonymous]
         [HttpPost("login")]
-        public ActionResult<string> login([FromForm] string? username, [FromForm] string? password, [FromForm] string? ip)
+        public async Task<ActionResult<string>> login([FromForm] string? username, [FromForm] string? password, [FromForm] string? ip)
         {
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            {
+                _logger.LogWarning(
+                    "Login request was rejected because username or password was empty. IP: {Ip}, TraceId: {TraceId}",
+                    HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    HttpContext.TraceIdentifier);
 
-            Token token = TokenHandler.CreateToken(_configuration, _env, _mapper, username, password, ip);
+                return BadRequest(ApiErrorWriter.Create(
+                    HttpContext,
+                    StatusCodes.Status400BadRequest,
+                    "AUTH_CREDENTIALS_REQUIRED",
+                    "Kullanıcı adı ve parola zorunludur."));
+            }
 
-            return Ok(token.AccessToken);
+            var clientIp = string.IsNullOrWhiteSpace(ip)
+                ? HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"
+                : ip;
+
+            try
+            {
+                Token token = await TokenHandler.CreateToken(
+                    _configuration,
+                    _env,
+                    _mapper,
+                    username,
+                    password,
+                    clientIp);
+
+                if (token.AccessToken == "kullanıcı yok")
+                {
+                    _logger.LogWarning(
+                        "Login failed because the credentials were invalid. Username: {Username}, IP: {Ip}, TraceId: {TraceId}",
+                        username,
+                        clientIp,
+                        HttpContext.TraceIdentifier);
+
+                    return Unauthorized(ApiErrorWriter.Create(
+                        HttpContext,
+                        StatusCodes.Status401Unauthorized,
+                        "AUTH_INVALID_CREDENTIALS",
+                        "Kullanıcı adı veya parola hatalı."));
+                }
+
+                return Ok(token.AccessToken);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(
+                    exception,
+                    "Login failed because the authentication service raised an exception. Username: {Username}, IP: {Ip}, TraceId: {TraceId}",
+                    username,
+                    clientIp,
+                    HttpContext.TraceIdentifier);
+
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    ApiErrorWriter.Create(
+                        HttpContext,
+                        StatusCodes.Status500InternalServerError,
+                        "AUTH_LOGIN_FAILED",
+                        "Giriş işlemi tamamlanamadı. Lütfen tekrar deneyin. Sorun devam ederse hata kodunu sistem yöneticisine iletin."));
+            }
         }
 
         [HttpPost("getById")]

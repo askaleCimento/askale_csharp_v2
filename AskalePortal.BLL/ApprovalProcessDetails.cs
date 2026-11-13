@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 
 namespace AskalePortal.BLL
 {
@@ -205,6 +206,192 @@ namespace AskalePortal.BLL
                     return entity;
                 }
 
+            }
+
+            public async Task<BulkApprovalProcessTemplateDto> GetBulkTemplate(int typeId)
+            {
+                var processIds = await dal.dB.ApprovalProcess
+                    .AsNoTracking()
+                    .Where(process => process.enabled && process.typeId == typeId)
+                    .OrderBy(process => process.companyId)
+                    .ThenBy(process => process.dagitimKanali)
+                    .ThenBy(process => process.Id)
+                    .Select(process => process.Id)
+                    .ToListAsync();
+
+                if (processIds.Count == 0)
+                {
+                    return new BulkApprovalProcessTemplateDto
+                    {
+                        typeId = typeId,
+                        allProcessesMatch = true
+                    };
+                }
+
+                var details = await dal.dB.ApprovalProcessDetail
+                    .AsNoTracking()
+                    .Where(detail => detail.enabled && processIds.Contains(detail.processId))
+                    .OrderBy(detail => detail.dataOrder)
+                    .ThenBy(detail => detail.Id)
+                    .Select(detail => new { detail.processId, detail.userId })
+                    .ToListAsync();
+
+                var sequences = processIds
+                    .Select(processId => new
+                    {
+                        processId,
+                        userIds = details
+                            .Where(detail => detail.processId == processId)
+                            .Select(detail => detail.userId)
+                            .Distinct()
+                            .ToList()
+                    })
+                    .ToList();
+
+                var representative = sequences
+                    .GroupBy(sequence => string.Join(",", sequence.userIds))
+                    .OrderByDescending(group => group.Count())
+                    .ThenBy(group => group.Min(sequence => sequence.processId))
+                    .Select(group => group.First())
+                    .First();
+
+                return new BulkApprovalProcessTemplateDto
+                {
+                    typeId = typeId,
+                    processCount = processIds.Count,
+                    referenceProcessId = representative.processId,
+                    userIds = representative.userIds,
+                    allProcessesMatch = sequences
+                        .Select(sequence => string.Join(",", sequence.userIds))
+                        .Distinct()
+                        .Count() == 1
+                };
+            }
+
+            public async Task<int> ApplyBulkApprovers(
+                int typeId,
+                IReadOnlyCollection<int> requestedUserIds,
+                int updatedUserId)
+            {
+                if (typeId <= 0)
+                {
+                    throw new ArgumentException("Geçerli bir süreç türü seçilmelidir.", nameof(typeId));
+                }
+
+                if (requestedUserIds.Any(id => id <= 0))
+                {
+                    throw new ArgumentException("Geçersiz onaylayıcı seçimi.", nameof(requestedUserIds));
+                }
+
+                var userIds = requestedUserIds.Distinct().ToList();
+
+                if (userIds.Count == 0)
+                {
+                    throw new ArgumentException("En az bir onaylayıcı seçilmelidir.", nameof(requestedUserIds));
+                }
+
+                if (userIds.Count != requestedUserIds.Count)
+                {
+                    throw new ArgumentException("Aynı kullanıcı onay sırasına birden fazla kez eklenemez.", nameof(requestedUserIds));
+                }
+
+                if (userIds.Count > 100)
+                {
+                    throw new ArgumentException("Bir süreçte en fazla 100 onaylayıcı bulunabilir.", nameof(requestedUserIds));
+                }
+
+                var processTypeExists = await dal.dB.ApprovalProcessType
+                    .AsNoTracking()
+                    .AnyAsync(type => type.Id == typeId && type.enabled);
+                if (!processTypeExists)
+                {
+                    throw new ArgumentException("Seçilen süreç türü bulunamadı veya pasif.", nameof(typeId));
+                }
+
+                var enabledUserIds = await dal.dB.AdminUser
+                    .AsNoTracking()
+                    .Where(user => user.enabled && userIds.Contains(user.Id))
+                    .Select(user => user.Id)
+                    .ToListAsync();
+                if (enabledUserIds.Count != userIds.Count)
+                {
+                    throw new ArgumentException("Seçilen onaylayıcılardan biri bulunamadı veya pasif.", nameof(requestedUserIds));
+                }
+
+                var processes = await dal.dB.ApprovalProcess
+                    .Where(process => process.enabled && process.typeId == typeId)
+                    .OrderBy(process => process.Id)
+                    .ToListAsync();
+                if (processes.Count == 0)
+                {
+                    throw new InvalidOperationException("Seçilen tür için güncellenecek aktif süreç bulunamadı.");
+                }
+
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    var processIds = processes.Select(process => process.Id).ToList();
+                    var existingDetails = await dal.dB.ApprovalProcessDetail
+                        .Where(detail => processIds.Contains(detail.processId) && detail.enabled)
+                        .OrderBy(detail => detail.processId)
+                        .ThenBy(detail => detail.dataOrder)
+                        .ThenBy(detail => detail.Id)
+                        .ToListAsync();
+                    var now = DateTime.Now;
+
+                    foreach (var process in processes)
+                    {
+                        var processDetails = existingDetails
+                            .Where(detail => detail.processId == process.Id)
+                            .ToList();
+
+                        for (var index = 0; index < userIds.Count; index++)
+                        {
+                            if (index < processDetails.Count)
+                            {
+                                var detail = processDetails[index];
+                                var userChanged = detail.userId != userIds[index];
+                                detail.userId = userIds[index];
+                                detail.dataOrder = index + 1;
+                                detail.updatedDate = now;
+                                detail.updatedUserId = updatedUserId;
+                                if (userChanged)
+                                {
+                                    detail.vekaletId = null;
+                                }
+                            }
+                            else
+                            {
+                                dal.dB.ApprovalProcessDetail.Add(new ApprovalProcessDetail
+                                {
+                                    processId = process.Id,
+                                    userId = userIds[index],
+                                    deger = 0,
+                                    dataOrder = index + 1,
+                                    enabled = true,
+                                    createdDate = now,
+                                    createdUserId = updatedUserId
+                                });
+                            }
+                        }
+
+                        foreach (var obsoleteDetail in processDetails.Skip(userIds.Count))
+                        {
+                            obsoleteDetail.enabled = false;
+                            obsoleteDetail.updatedDate = now;
+                            obsoleteDetail.updatedUserId = updatedUserId;
+                        }
+                    }
+
+                    await dal.dB.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    return processes.Count;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
             }
 
 

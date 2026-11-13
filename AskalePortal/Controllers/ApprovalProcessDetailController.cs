@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.Design;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -32,6 +33,7 @@ namespace AskalePortal.API.Controllers
             return Ok(listApprovalProcessDetail);
         }
         #endregion
+
         #region changeOrder
         [HttpPost("changeOrder")]
         public async Task<ActionResult<bool>> changeOrder([FromForm] int processId, [FromForm] int oldIndex, [FromForm] int newIndex)
@@ -41,7 +43,6 @@ namespace AskalePortal.API.Controllers
             return Ok(deger);
         }
         #endregion
-
 
         #region save
         [HttpPost("save")]
@@ -87,6 +88,64 @@ namespace AskalePortal.API.Controllers
             }
         }
         #endregion
+
+        [Authorize]
+        [HttpPost("getBulkTemplate")]
+        public async Task<ActionResult<BulkApprovalProcessTemplateDto>> getBulkTemplate([FromForm] int typeId)
+        {
+            if (!TryGetBulkAdmin(out _))
+            {
+                return Forbid();
+            }
+
+            BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = new(_configuration, _env, _mapper);
+            BulkApprovalProcessTemplateDto template = await bllApprovalProcessDetails.GetBulkTemplate(typeId);
+            return Ok(template);
+        }
+
+        [Authorize]
+        [HttpPost("applyBulkApprovers")]
+        public async Task<ActionResult<BulkApprovalProcessApplyResultDto>> applyBulkApprovers(
+            [FromBody] BulkApprovalProcessApplyRequest request)
+        {
+            if (!TryGetBulkAdmin(out int userId))
+            {
+                return Forbid();
+            }
+
+            try
+            {
+                BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = new(_configuration, _env, _mapper);
+                int affectedProcessCount = await bllApprovalProcessDetails.ApplyBulkApprovers(
+                    request.typeId,
+                    request.userIds ?? [],
+                    userId);
+                return Ok(new BulkApprovalProcessApplyResultDto
+                {
+                    affectedProcessCount = affectedProcessCount
+                });
+            }
+            catch (ArgumentException exception)
+            {
+                return BadRequest(new { message = exception.Message });
+            }
+            catch (InvalidOperationException exception)
+            {
+                return BadRequest(new { message = exception.Message });
+            }
+        }
+
+        private bool TryGetBulkAdmin(out int userId)
+        {
+            userId = 0;
+            if (!int.TryParse(User.FindFirst("userId")?.Value, out userId))
+            {
+                return false;
+            }
+
+            BLLActions.AdminUsers bllAdminUsers = new(_configuration, _env, _mapper);
+            return bllAdminUsers.GetByID(userId)?.roleId == 1;
+        }
 
     }
 }

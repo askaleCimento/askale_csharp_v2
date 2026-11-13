@@ -21,6 +21,16 @@ using System.Text;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Windows Event Log provider can throw when an IIS app-pool identity does not
+// have permission to open the configured event source. Keep application logs
+// on the console/IIS stdout pipeline instead of letting logging break requests.
+if (OperatingSystem.IsWindows())
+{
+    builder.Logging.AddFilter<Microsoft.Extensions.Logging.EventLog.EventLogLoggerProvider>(
+        _ => false);
+}
+
 // Optional local secret; environment and command-line settings take precedence.
 builder.Configuration.AddJsonFile("appsettings.OpenAI.local.json", optional: true, reloadOnChange: true)
     .AddEnvironmentVariables().AddCommandLine(args);
@@ -272,6 +282,12 @@ builder.Services
                 if (!int.TryParse(idText, out var userId) ||
                     string.IsNullOrWhiteSpace(sessionId))
                 {
+                    var logger = context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("JwtAuthentication");
+                    logger.LogWarning(
+                        "JWT rejected because required user/session claims are missing. Path: {Path}",
+                        context.HttpContext.Request.Path);
                     context.Fail("User or session identity missing.");
                     return;
                 }
@@ -291,10 +307,38 @@ builder.Services
                         context.HttpContext.RequestAborted);
 
                 if (!identityValid)
+                {
+                    var logger = context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("JwtAuthentication");
+                    logger.LogWarning(
+                        "JWT rejected because the user or session is inactive. UserId: {UserId}, SessionId: {SessionId}, Path: {Path}",
+                        userId,
+                        sessionId,
+                        context.HttpContext.Request.Path);
                     context.Fail("User disabled or session revoked.");
+                }
+            },
+            OnAuthenticationFailed = context =>
+            {
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("JwtAuthentication");
+                logger.LogWarning(
+                    context.Exception,
+                    "JWT authentication failed. Path: {Path}",
+                    context.HttpContext.Request.Path);
+                return Task.CompletedTask;
             },
             OnChallenge = async context =>
             {
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("JwtAuthentication");
+                logger.LogWarning(
+                    "Authentication challenge returned 401. Path: {Path}, Failure: {Failure}",
+                    context.HttpContext.Request.Path,
+                    context.AuthenticateFailure?.Message ?? "No bearer token or no detailed failure.");
                 context.HandleResponse();
 
                 await ApiErrorWriter.WriteAsync(
@@ -380,13 +424,13 @@ app.UseStatusCodePages(async statusCodeContext =>
 
 app.UseHttpsRedirection();
 
-app.UseRouting();
-
 app.UseCors(corsPolicyName);
+
 app.UseAuthentication();
-app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapServiceHealthEndpoints();
 
 app.Run();

@@ -1,5 +1,6 @@
 using AskalePortal.BLL;
 using AskalePortal.Data.Models;
+using AskalePortal.Data.RequestModel;
 using AskalePortal.Data.RequestParams;
 using AskalePortal.Data.ResponseModels;
 using AskalePortal.Data.ResponseParams;
@@ -25,17 +26,17 @@ namespace AskalePortal.API.Controllers
             _env = env;
             _mapper = mapper;
         }
-        //    #region filterByPageable
-        //    [HttpPost("filterByPageable")]
-        //public ActionResult<PageReturn<CustomerComplaintCategoryDto>> filterPageable(
-        //        [FromForm] FilterPageParam filterPageParam)
-        //    {
+        #region filterByPageable
+        [HttpPost("filterByPageable")]
+        public ActionResult<PageReturn<CustomerComplaintCategoryDto>> filterPageable(
+            [FromForm] FilterPageParam<CustomerComplaintCategoryListDtoParameter> filterPageParam)
+        {
 
-        //        BLLActions.CustomerComplaintCategory bllMusteriSikayetCategory = new BLLActions.CustomerComplaintCategory(_configuration,_env);
-        //        PageReturn<CustomerComplaintCategoryDto> page = bllMusteriSikayetCategory.listByPageable(filterPageParam);
-        //        return Ok(page);
-        //    }
-        //    #endregion
+            BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
+            PageReturn<CustomerComplaintCategoryDto> page = bllMusteriSikayetCategory.listByPageable(filterPageParam);
+            return Ok(page);
+        }
+        #endregion
 
         #region Save
         [HttpPost("save")]
@@ -51,7 +52,7 @@ namespace AskalePortal.API.Controllers
                     userId = int.Parse(claimsIdentity?.FindFirst("userId")?.Value ?? "0");
 
                 }
-                BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env);
+                BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
 
                 if (entity?.id != null)
                 {
@@ -83,7 +84,7 @@ namespace AskalePortal.API.Controllers
         {
             try
             {
-                BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env);
+                BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
                 bllMusteriSikayetCategory.Delete(id);
                 return Ok(1);
             }
@@ -100,7 +101,7 @@ namespace AskalePortal.API.Controllers
 
         public ActionResult<object> getById([FromForm] int id)
         {
-            BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env);
+            BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
 
             MusteriSikayetCategory? category = bllMusteriSikayetCategory.GetByID(id);
             if (category == null)
@@ -119,7 +120,7 @@ namespace AskalePortal.API.Controllers
 
         public ActionResult<object> getAll()
         {
-            BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env);
+            BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
 
             List<MusteriSikayetCategory>? listCustomerComplaintCategory = bllMusteriSikayetCategory.GetAll();
             return Ok(listCustomerComplaintCategory);

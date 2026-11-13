@@ -1,10 +1,15 @@
 #nullable disable warnings // Legacy code: nullable annotations are incomplete.
 
+using AskalePortal.Data.RequestModel;
+using AskalePortal.Data.RequestParams;
+using AskalePortal.Data.ResponseParams;
+using AutoMapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Dynamic.Core;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -13,10 +18,16 @@ namespace AskalePortal.BLL
 	public partial class BLLActions
 	{
 		public class MusteriSikayetAksiyonTipi : BaseBLL<AskalePortal.Data.Models.MusteriSikayetAksiyonTipi>
-		{
+        {
+            private readonly IConfiguration _configuration;
+            private readonly IWebHostEnvironment _env;
+            private readonly IMapper _mapper;
 
-            public MusteriSikayetAksiyonTipi(IConfiguration configuration, IWebHostEnvironment env) : base(configuration, env)
+            public MusteriSikayetAksiyonTipi(IConfiguration configuration, IWebHostEnvironment env, IMapper mapper) : base(configuration, env)
             {
+                _configuration = configuration;
+                _env = env;
+                _mapper = mapper;
             }
 
             #region GetAll
@@ -44,9 +55,46 @@ namespace AskalePortal.BLL
 					q = q.Where(u => u.createdUserId == createdUserId).OrderByDescending(k => k.createdDate);
 				return q.Skip(pageNumber* pageSize).Take(pageSize).ToList();
 			}
-			#endregion
-			
-		}
+
+            public PageReturn<CustomerComplaintActionTypeDto> listByPageable(FilterPageParam<CustomerComplaintActionTypeListDtoParameter> filterPageParam)
+            {
+                int? userId = filterPageParam?.liste?.userId;
+                string actionType =
+                    filterPageParam?.liste?.actionType ?? string.Empty;
+                BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                var user = bllAdminUsers.GetByID(userId.Value);
+
+                var query = dal.Get(x =>
+                    x.enabled == true &&
+                    (user.roleId == 1 || x.createdUserId == userId) &&
+                    (actionType == string.Empty ||
+                     x.aksiyonTipi.Contains(actionType)));
+
+                int totalElements = query.Count();
+
+                var content = query
+                    .OrderByDescending(x => x.createdDate)
+                    .Skip((filterPageParam.page??1) * (filterPageParam.size??1))
+                    .Take(filterPageParam.size??1)
+                    .Select(x => new CustomerComplaintActionTypeDto
+                    {
+                        id = x.Id,
+                        aksiyonTipi = x.aksiyonTipi,
+                        olusturmaTarihi = x.createdDate,
+                        enabled = x.enabled,
+                        olusturanKisi = x.createdUser.name
+                    })
+                    .ToList();
+
+                return new PageReturn<CustomerComplaintActionTypeDto>
+                {
+                    content = content,
+                    totalElements = totalElements
+                };
+            }
+            #endregion
+
+        }
 	}
 	
 }

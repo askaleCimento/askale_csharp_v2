@@ -1,8 +1,12 @@
 using AskalePortal.BLL;
 using AskalePortal.Data.Models;
+using AskalePortal.Data.RequestModel;
+using AskalePortal.Data.RequestParams;
 using AskalePortal.Data.ResponseModels;
+using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace AskalePortal.API.Controllers
 {
@@ -19,12 +23,99 @@ namespace AskalePortal.API.Controllers
             _env = env;
             _mapper = mapper;
         }
+        #region filterByPageable
+        [HttpPost("filterByPageable")]
+        public ActionResult<PageReturn<CustomerComplaintActionTypeDto>> filterPageable(
+            [FromForm] FilterPageParam<CustomerComplaintActionTypeListDtoParameter> filterPageParam)
+        {
+
+            BLLActions.MusteriSikayetAksiyonTipi bllMusteriSikayetAksiyonTipi = new BLLActions.MusteriSikayetAksiyonTipi(_configuration, _env, _mapper);
+            PageReturn<CustomerComplaintActionTypeDto> page = bllMusteriSikayetAksiyonTipi.listByPageable(filterPageParam);
+            return Ok(page);
+        }
+        #endregion
+
+        #region Save
+        [HttpPost("save")]
+        public async Task<ActionResult<MusteriSikayetActionTypeSaveDto?>> save([FromForm] MusteriSikayetActionTypeSaveDto entity)
+        {
+
+
+            if (entity != null)
+            {
+                int userId = 0;
+                if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
+                {
+                    userId = int.Parse(claimsIdentity?.FindFirst("userId")?.Value ?? "0");
+
+                }
+                BLLActions.MusteriSikayetAksiyonTipi bllMusteriSikayetAksiyonTipi = new BLLActions.MusteriSikayetAksiyonTipi(_configuration, _env,_mapper);
+
+                if (entity?.id != null)
+                {
+
+                    entity.updateDate = DateTime.Now.ToString();
+                    entity.updatedUserId = userId == 0 ? null : userId;
+                    await bllMusteriSikayetAksiyonTipi.Update(_mapper.Map<MusteriSikayetAksiyonTipi>(entity));
+
+                    return Ok(entity);
+                }
+                else
+                {
+
+                    entity!.createdDate = DateTime.Now.ToString();
+                    entity.createdUserId = userId == 0 ? null : userId; ;
+                    entity.enabled = true;
+                    var saveData = await bllMusteriSikayetAksiyonTipi.Add(_mapper.Map<MusteriSikayetAksiyonTipi>(entity));
+                    return Ok(saveData);
+                }
+            }
+            return Ok(null);
+        }
+        #endregion
+
+        #region delete
+        [HttpPost("delete")]
+
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            try
+            {
+                BLLActions.MusteriSikayetAksiyonTipi bllMusteriSikayetAksiyonTipi = new BLLActions.MusteriSikayetAksiyonTipi(_configuration, _env, _mapper);
+                bllMusteriSikayetAksiyonTipi.Delete(id);
+                return Ok(1);
+            }
+            catch
+            {
+                return Ok(0);
+            }
+
+        }
+        #endregion
+
+        #region getById
+        [HttpPost("getById")]
+
+        public ActionResult<object> getById([FromForm] int id)
+        {
+            BLLActions.MusteriSikayetAksiyonTipi bllMusteriSikayetAksiyonTipi = new BLLActions.MusteriSikayetAksiyonTipi(_configuration, _env, _mapper);
+
+            MusteriSikayetAksiyonTipi? aksiyon = bllMusteriSikayetAksiyonTipi.GetByID(id);
+            if (aksiyon == null)
+            {
+                return NotFound();
+            }
+            return Ok(aksiyon);
+
+
+        }
+        #endregion
         #region getAll
         [HttpPost("getAll")]
 
         public ActionResult<object> getAll()
         {
-            BLLActions.MusteriSikayetAksiyonTipi bllMusteriSikayetAksiyonTipi = new BLLActions.MusteriSikayetAksiyonTipi(_configuration, _env);
+            BLLActions.MusteriSikayetAksiyonTipi bllMusteriSikayetAksiyonTipi = new BLLActions.MusteriSikayetAksiyonTipi(_configuration, _env, _mapper);
 
             List<MusteriSikayetAksiyonTipi>? listCustomerComplaintAksiyonTipi = bllMusteriSikayetAksiyonTipi.GetAll();
             return Ok(listCustomerComplaintAksiyonTipi);

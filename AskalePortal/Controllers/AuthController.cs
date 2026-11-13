@@ -14,7 +14,8 @@ namespace AskalePortal.API.Controllers;
 [Route("api/auth")]
 public sealed class AuthController(
     IAuthService authService,
-    IOptions<JwtOptions> options) : ControllerBase
+    IOptions<JwtOptions> options,
+    ILogger<AuthController> logger) : ControllerBase
 {
     private readonly JwtOptions _options = options.Value;
 
@@ -23,14 +24,21 @@ public sealed class AuthController(
     [EnableRateLimiting("auth-login")]
     public async Task<IActionResult> Login([FromForm] LoginRequest request, CancellationToken cancellationToken)
     {
+        var clientIp = ResolveClientIp();
         var result = await authService.LoginAsync(
             request,
-            ResolveClientIp(),
+            clientIp,
             Request.Headers.UserAgent.ToString(),
             cancellationToken);
 
         if (result is null)
         {
+            logger.LogWarning(
+                "Login failed because the credentials were invalid. Username: {Username}, IP: {Ip}, TraceId: {TraceId}",
+                request.Username,
+                clientIp ?? "unknown",
+                HttpContext.TraceIdentifier);
+
             return Unauthorized(ApiErrorWriter.Create(HttpContext, StatusCodes.Status401Unauthorized,
                 "AUTH_INVALID_CREDENTIALS", "Kullanıcı adı veya parola hatalı."));
         }

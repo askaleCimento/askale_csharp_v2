@@ -17,7 +17,7 @@ namespace AskalePortal.API.Security
     public static class TokenHandler
     {
       
-        public static Token CreateToken(IConfiguration configuration,IWebHostEnvironment env,IMapper mapper, string? username, string? password, string? ip)
+        public static async Task<Token> CreateToken(IConfiguration configuration,IWebHostEnvironment env,IMapper mapper, string? username, string? password, string? ip)
         {
             if(username!=null && password!=null && ip != null)
             {
@@ -36,7 +36,7 @@ namespace AskalePortal.API.Security
                     loginlogs.createdUserId = 0;
                     loginlogs.username=(username);
                     loginlogs.isSuccess=(false);
-                    bllLoginLogs.Add(loginlogs);
+                    await bllLoginLogs.Add(loginlogs);
                     token = new() { AccessToken = "kullanıcı yok", RefreshToken = "" };
 
                     return token;

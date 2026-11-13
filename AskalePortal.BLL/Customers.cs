@@ -9,12 +9,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using SapNwRfc;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Web;
-using System.Xml.Linq;
-using static AskalePortal.BLL.BLLActions;
 
 namespace AskalePortal.BLL
 {
@@ -56,8 +50,6 @@ namespace AskalePortal.BLL
             public List<Data.SAP.Models.Customer>? GetAllFromSAP(string searchQuery, int activePage, int recordsPerPage = 10)
             {
                 List<Data.SAP.Models.Customer>? lstCustomers = null;
-                //return lstCustomers.ToPagedList(activePage, recordsPerPage);
-
                 try
                 {
                     BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);

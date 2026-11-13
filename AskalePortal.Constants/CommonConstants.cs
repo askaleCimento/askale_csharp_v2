@@ -132,6 +132,8 @@ namespace AskalePortal.Constants
             ICYAZISMA = 88,
             TELEFONREHBERI = 89,
             DIGERKULLANICIIZIN = 90,
+            DAHILIYAZISMANOT = 91,
+            SATISHARITASI = 92
         }
 
         public enum ADMIN_USER_TYPES

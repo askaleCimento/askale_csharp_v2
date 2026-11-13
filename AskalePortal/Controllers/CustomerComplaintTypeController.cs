@@ -1,7 +1,10 @@
 #nullable disable warnings // Legacy code: nullable annotations are incomplete.
 using AskalePortal.BLL;
 using AskalePortal.Data.Models;
+using AskalePortal.Data.RequestModel;
+using AskalePortal.Data.RequestParams;
 using AskalePortal.Data.ResponseModels;
+using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -24,7 +27,7 @@ namespace AskalePortal.API.Controllers
         [HttpPost("getByCategoryId")]
         public ActionResult<List<MusteriSikayetTipiSaveDto>> filterPageable([FromForm] int categoryId)
         {
-            BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env);
+            BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
             List<MusteriSikayetTipiSaveDto> liste = bllMusteriSikayetTipi.getByCategoryId(categoryId);
             return Ok(liste);
         }
@@ -33,14 +36,13 @@ namespace AskalePortal.API.Controllers
 
         public ActionResult<List<MusteriSikayetTipiSaveDto>> getAll()
         {
-            BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env);
+            BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
 
             List<MusteriSikayetTipiSaveDto>? listCustomerComplaintTipi = bllMusteriSikayetTipi.GetAllDto();
             return Ok(listCustomerComplaintTipi);
 
         }
         #endregion
-
 
         #region Save
         [HttpPost("save")]
@@ -56,7 +58,7 @@ namespace AskalePortal.API.Controllers
                     userId = int.Parse(claimsIdentity?.FindFirst("userId")?.Value ?? "0");
 
                 }
-                BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env);
+                BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
 
                 if (entity?.id != null)
                 {
@@ -80,5 +82,53 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        #region delete
+        [HttpPost("delete")]
+
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            try
+            {
+                BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
+                bllMusteriSikayetTipi.Delete(id);
+                return Ok(1);
+            }
+            catch
+            {
+                return Ok(0);
+            }
+
+        }
+        #endregion
+
+        #region getById
+        [HttpPost("getById")]
+
+        public ActionResult<object> getById([FromForm] int id)
+        {
+            BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
+
+            MusteriSikayetTipi? tip = bllMusteriSikayetTipi.GetByID(id);
+            if (tip == null)
+            {
+                return NotFound();
+            }
+            return Ok(tip);
+
+
+        }
+        #endregion
+
+        #region filterByPageable
+        [HttpPost("filterByPageable")]
+        public ActionResult<PageReturn<CustomerComplaintTypeDto>> filterPageable(
+            [FromForm] FilterPageParam<CustomerComplaintTypeListDtoParameter> filterPageParam)
+        {
+
+            BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
+            PageReturn<CustomerComplaintTypeDto> page = bllMusteriSikayetTipi.listByPageable(filterPageParam);
+            return Ok(page);
+        }
+        #endregion
     }
 }

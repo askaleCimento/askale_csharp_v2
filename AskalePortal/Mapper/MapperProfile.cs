@@ -177,6 +177,12 @@ namespace AskalePortal.API.Mapper
             CreateMap<FactoryManagerMeetingUser, FactoryManagerMeetingUserSaveDto>();
             CreateMap<ActiveProcessSaveDto, ActiveProcess>();
             CreateMap<ActiveProcess, ActiveProcessSaveDto>();
+            CreateMap<ISGUserSaveDto, ISGUser>();
+            CreateMap<ISGUser, ISGUserSaveDto>();
+            CreateMap<MusteriSikayetEmailSaveDto, MusteriSikayetEmail>();
+            CreateMap<MusteriSikayetEmail, MusteriSikayetEmailSaveDto>();
+            CreateMap<MusteriSikayetActionTypeSaveDto, MusteriSikayetAksiyonTipi>();
+            CreateMap<MusteriSikayetAksiyonTipi, MusteriSikayetActionTypeSaveDto>();
             
         }
 
