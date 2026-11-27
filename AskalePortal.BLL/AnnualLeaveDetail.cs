@@ -44,10 +44,13 @@ namespace AskalePortal.BLL
                 return liste;
             }
 
-            public Data.Models.AnnualLeaveDetail findByAnuIdAndUserIdAndSiraNoAndEnabled(int anuId, int userId, int siraNo, bool enabled)
+            public Data.Models.AnnualLeaveDetail? findByAnuIdAndUserIdAndSiraNoAndEnabled(int anuId, int userId, int siraNo, bool enabled)
             {
-                Data.Models.AnnualLeaveDetail? annualLeaveDetail = dal.Get(u=> u.anuId==anuId && u.userId==userId &&  u.siraNo==siraNo &&u.enabled==enabled).FirstOrDefault();
-            return annualLeaveDetail ?? new Data.Models.AnnualLeaveDetail();
+                return dal.Get(u =>
+                    u.anuId == anuId &&
+                    u.userId == userId &&
+                    u.siraNo == siraNo &&
+                    u.enabled == enabled).FirstOrDefault();
             }
         }
     }

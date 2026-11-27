@@ -41,6 +41,14 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        [HttpPost("delete")]
+        public async Task<ActionResult<int>> delete([FromForm] int id)
+        {
+            BLLActions.HRExpenseWithOutTable bllHRExpenseWithOutTable =
+                new BLLActions.HRExpenseWithOutTable(_configuration, _env, _mapper);
+            return Ok(await bllHRExpenseWithOutTable.deleteByTemprory(id));
+        }
+
 
         #region approvalCount
         [HttpPost("approvalCount")]
@@ -99,61 +107,57 @@ namespace AskalePortal.API.Controllers
         public async Task<ActionResult> upload()
         {
             IFormFileCollection files = Request.Form.Files;
-            string file = Request.Form["fileName"].ToString();
             string gelenId = Request.Form["id"].ToString();
-            string dataFormat = DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
+            if (!int.TryParse(gelenId, out int expenseId))
+                return BadRequest("Geçerli bir harcama id değeri gönderilmelidir.");
 
-            string extension = Path.GetExtension(file);
+            BLLActions.HRExpenseWithOutTable bllHRExpenseWithOutTable =
+                new BLLActions.HRExpenseWithOutTable(_configuration, _env, _mapper);
+            HRExpenseWithOutTable? hrExpenseWithOutTable =
+                bllHRExpenseWithOutTable.GetByID(expenseId);
+            if (hrExpenseWithOutTable == null)
+                return NotFound();
 
-            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(file);
-
-            string newFileName = $"{fileNameWithoutExt}_{gelenId}_{dataFormat}{extension}";
             long size = files.Sum(f => f.Length);
+            string filePath = Path.Combine(
+                _env.IsDevelopment()
+                    ? _configuration["FilePath:local"]!
+                    : _env.IsProduction()
+                        ? _configuration["FilePath:server"]!
+                        : _configuration["FilePath:test"]!,
+                "HrExpenseFiles");
+            Directory.CreateDirectory(filePath);
+
+            List<string> uploadedFileNames = new();
 
             foreach (var formFile in files)
             {
                 if (formFile.Length > 0)
                 {
+                    string fileName =
+                        Path.GetFileNameWithoutExtension(formFile.FileName) + "-" +
+                        DateTimeOffset.Now.ToUnixTimeMilliseconds() + "-" +
+                        Guid.NewGuid().ToString("N") +
+                        Path.GetExtension(formFile.FileName);
 
-                    string? filePath = Path.Combine(_env.IsDevelopment() ? _configuration["FilePath:local"]! : _env.IsProduction() ? _configuration["FilePath:server"]! :
-                        _configuration["FilePath:test"]!, "HrExpenseFiles\\");
-                    if (filePath == null)
+                    string fileFull = Path.Combine(filePath, fileName);
+                    await using (var stream = System.IO.File.Create(fileFull))
                     {
-
+                        await formFile.CopyToAsync(stream);
                     }
-                    else
-                    {
-                        string fileName = Path.GetFileNameWithoutExtension(formFile.FileName) + "-" + DateTimeOffset.Now.ToUnixTimeSeconds() + Path.GetExtension(formFile.FileName);
-
-                        string fileFull = Path.Combine(filePath, fileName);
-                        using (var stream = System.IO.File.Create(fileFull))
-                        {
-                            await formFile.CopyToAsync(stream);
-                        }
-                        int userId = 0;
-                        if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
-                        {
-                            userId = int.Parse(claimsIdentity?.FindFirst("userId")?.Value ?? "0");
-
-                        }
-
-                        BLLActions.HRExpenseWithOutTable bllHRExpenseWithOutTable = new BLLActions.HRExpenseWithOutTable(_configuration, _env, _mapper);
-
-                        HRExpenseWithOutTable? hrExpenseWithOutTable = bllHRExpenseWithOutTable.GetByID(int.Parse(gelenId));
-                        if (hrExpenseWithOutTable != null)
-                        {
-                            hrExpenseWithOutTable.fileNames = fileName;
-                            await bllHRExpenseWithOutTable.Update(hrExpenseWithOutTable);
-                        }
-
-
-                    }
-
+                    uploadedFileNames.Add(fileName);
                 }
-
             }
 
-            return Ok(new { count = 1, size });
+            if (uploadedFileNames.Count > 0)
+            {
+                // Edit sırasında yeni seçim yapıldıysa eski liste yeni seçimle değiştirilir.
+                // Aynı seçimdeki birden fazla dosya virgülle saklanır.
+                hrExpenseWithOutTable.fileNames = string.Join(",", uploadedFileNames);
+                await bllHRExpenseWithOutTable.Update(hrExpenseWithOutTable);
+            }
+
+            return Ok(new { count = uploadedFileNames.Count, size });
 
         }
         #endregion
@@ -214,6 +218,14 @@ namespace AskalePortal.API.Controllers
             return Ok(donenDeger);
         }
         #endregion
+
+        [HttpPost("rejectAll")]
+        public async Task<ActionResult<int>> rejectAll([FromForm] int tripId, [FromForm] int userId)
+        {
+            BLLActions.HRExpenseWithOutTable bllHRExpenseWithOutTable =
+                new BLLActions.HRExpenseWithOutTable(_configuration, _env, _mapper);
+            return Ok(await bllHRExpenseWithOutTable.rejectAll(tripId, userId));
+        }
 
         #region changeLimit
         [HttpPost("changeLimit")]

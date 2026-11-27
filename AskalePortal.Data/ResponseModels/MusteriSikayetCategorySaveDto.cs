@@ -14,6 +14,6 @@ namespace AskalePortal.Data.ResponseModels
         public string? createdDate { get; set; }
         public string? updateDate { get; set; }
         public int? updatedUserId { get; set; }
-        public string? categoryName;
+        public string? categoryName { get; set; }
     }
 }

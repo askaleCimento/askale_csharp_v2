@@ -7,6 +7,7 @@ using AskalePortal.Data.ResponseParams;
 using AskalePortal.Data.SAP.InputParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System;
@@ -33,6 +34,12 @@ namespace AskalePortal.BLL
                 _mapper = mapper;
             }
 
+            private TBll ShareContext<TBll>(TBll bll) where TBll : ISharedDbContextBLL
+            {
+                bll.UseDbContext(dal.dB);
+                return bll;
+            }
+
 
             public int GetMaxtripId()
             {
@@ -48,7 +55,7 @@ namespace AskalePortal.BLL
 
             public List<AskalePortal.Data.Models.HRExpenseTable> GetUnapproved(int userId)
             {
-                var q = dal.Get(u => (u.currentUserId == userId) && ((u.currentStateId == 1 && u.approval == null) || (u.currentStateId == 2 && u.approval == false)) && u.enabled == true && u.lastApproved == null).ToList();
+                var q = dal.Get(u => u.currentUserId == userId && u.currentStateId == 1 && u.enabled).ToList();
                 return q;
             }
 
@@ -136,11 +143,7 @@ namespace AskalePortal.BLL
     onaySirasi= u.onaySirasi,
     otoparkGunSayisi= u.otoparkGunSayisi,
     plaka= u.plaka,
-    spendingTime= DateTime.ParseExact(
-    (u.spendingTime ?? DateTime.Now).ToString("dd.MM.yyyy"),
-    "dd.MM.yyyy",
-    CultureInfo.InvariantCulture
-) ,
+    spendingTime = u.spendingTime,
     totalLimitAmount = u.totalLimitAmount,
     tripId= u.tripId, 
     updateDate=u.updatedDate,
@@ -150,15 +153,16 @@ namespace AskalePortal.BLL
 
             public async Task<Data.Models.HRExpenseTable?> save(HRExpenseTableSaveDto entity, int userId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
                 try
                 {
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                    BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                     AdminUser user = bllAdminUsers.GetByID(userId)!;
 
-                    BLLActions.HRExpenseTypeTable bllHRExpenseTypeTable = new BLLActions.HRExpenseTypeTable(_configuration, _env);
+                    BLLActions.HRExpenseTypeTable bllHRExpenseTypeTable = ShareContext(new BLLActions.HRExpenseTypeTable(_configuration, _env));
                     Data.Models.HRExpenseTypeTable? hrExpenseTypeTable = bllHRExpenseTypeTable.GetByID(entity.expenseTypeId ?? 0);
 
-                    BLLActions.HRExpenseAmount bllHRExpenseAmount = new BLLActions.HRExpenseAmount(_configuration, _env);
+                    BLLActions.HRExpenseAmount bllHRExpenseAmount = ShareContext(new BLLActions.HRExpenseAmount(_configuration, _env));
                     Data.Models.HRExpenseAmount hrExpenseAmount = bllHRExpenseAmount.getbycalisanturuidandharcamaturuid(
                             user.calisanTuruId, entity.expenseTypeId, entity.spendingTime.ToString());
 
@@ -203,8 +207,11 @@ namespace AskalePortal.BLL
                         }
                         else if ((hrExpenseTypeTable?.otoparkMi ??false) || (hrExpenseTypeTable?.harcamaBoyu ??false))
                         {
-                            int totalDays = entity.kalinanGunSayisi ?? 0 + (entity.otoparkGunSayisi == 0 ? 1
-                                    : entity.kalinanGunSayisi) + entity.otoparkGunSayisi ?? 0;
+                            int totalDays = (entity.kalinanGunSayisi ?? 0) + (entity.otoparkGunSayisi ?? 0);
+                            if (totalDays == 0)
+                            {
+                                totalDays = 1;
+                            }
 
                             decimal totalLimit = hrExpenseAmount.harcirahMiktari * Convert.ToDecimal(totalDays);
                             entity.totalLimitAmount = (totalLimit);
@@ -237,7 +244,9 @@ namespace AskalePortal.BLL
                         entity.createdUserId = (userId);
                         entity.createdDate = (DateTime.Now);
                         entity.enabled = (true);
-                        return await Add(_mapper.Map<Data.Models.HRExpenseTable>(entity));
+                        Data.Models.HRExpenseTable? saved = await Add(_mapper.Map<Data.Models.HRExpenseTable>(entity));
+                        await transaction.CommitAsync();
+                        return saved;
                     }
                     else
                     {
@@ -251,9 +260,13 @@ namespace AskalePortal.BLL
 
                             decimal toplam = (entity.amount ?? 0m) + (oncekiHarcamalarToplam ?? 0m);
                             List<Data.Models.HRExpenseTable> listHrExpenseTable = getByTypeAndDate(entity.tripId,
-                                    entity.expenseTypeId, entity.spendingTime);
+                                    entity.expenseTypeId, entity.spendingTime, entity.id);
 
-                            int totalDays = ((entity.kalinanGunSayisi ?? 0) + (entity.otoparkGunSayisi ?? 0)) == 0 ? 1 : (entity.kalinanGunSayisi ?? 0 + entity.otoparkGunSayisi ?? 0);
+                            int totalDays = (entity.kalinanGunSayisi ?? 0) + (entity.otoparkGunSayisi ?? 0);
+                            if (totalDays == 0)
+                            {
+                                totalDays = 1;
+                            }
                             decimal totalLimit = hrExpenseAmount.harcirahMiktari * Convert.ToDecimal(totalDays);
 
                             if (toplam.CompareTo(totalLimit) >= 1)
@@ -276,8 +289,11 @@ namespace AskalePortal.BLL
                         }
                         else if ((hrExpenseTypeTable?.otoparkMi ??false) || (hrExpenseTypeTable?.harcamaBoyu ?? false))
                         {
-                            int totalDays = (entity.kalinanGunSayisi ?? 0 + entity.otoparkGunSayisi ?? 0) == 0 ? 1
-                                    : (entity.kalinanGunSayisi ?? 0 + entity.otoparkGunSayisi ?? 0);
+                            int totalDays = (entity.kalinanGunSayisi ?? 0) + (entity.otoparkGunSayisi ?? 0);
+                            if (totalDays == 0)
+                            {
+                                totalDays = 1;
+                            }
                             decimal totalLimit = hrExpenseAmount.harcirahMiktari * Convert.ToDecimal(totalDays);
 
                             entity.totalLimitAmount = (totalLimit);
@@ -313,8 +329,9 @@ namespace AskalePortal.BLL
                         entity.updatedUserId = (userId);
                         entity.updateDate = (DateTime.Now);
                         entity.enabled = (true);
-                        await Update(_mapper.Map<Data.Models.HRExpenseTable>(entity));
-                        return _mapper.Map<Data.Models.HRExpenseTable>(entity);
+                        Data.Models.HRExpenseTable updated = await Update(_mapper.Map<Data.Models.HRExpenseTable>(entity));
+                        await transaction.CommitAsync();
+                        return updated;
                     }
 
 
@@ -322,7 +339,8 @@ namespace AskalePortal.BLL
                 }
                 catch (Exception e)
                 {
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                    await transaction.RollbackAsync();
+                    BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                     UserByNameEMailDto byNameEMailDto = bllAdminUsers.getUserByNameAndEmail(userId);
 
                     Console.WriteLine(
@@ -344,13 +362,18 @@ namespace AskalePortal.BLL
                 return totalAmount;
             }
 
-            private List<Data.Models.HRExpenseTable> getByTypeAndDate(int? tripId, int? expenseTypeId, DateTime? spendingTime)
+            private List<Data.Models.HRExpenseTable> getByTypeAndDate(
+                int? tripId,
+                int? expenseTypeId,
+                DateTime? spendingTime,
+                int? excludedExpenseId = null)
             {
                 var list = dal.Get(u =>
      u.enabled == true &&
      u.tripId == tripId &&
      u.expenseTypeId == expenseTypeId &&
      u.spendingTime == spendingTime &&
+     (!excludedExpenseId.HasValue || u.Id != excludedExpenseId.Value) &&
      u.currentStateId == 1
  ).ToList();
                 return list ?? [];
@@ -382,7 +405,9 @@ namespace AskalePortal.BLL
                     currentUserId = u.currentUserId,
                     file = u.fileNames,
                     gunSayisi = u.kalinanGunSayisi,
-                    harcamaTarihi = (u.spendingTime ?? DateTime.Now).ToString("dd.MM.yyyy"),
+                    harcamaTarihi = u.spendingTime.HasValue
+                        ? u.spendingTime.Value.ToString("dd.MM.yyyy")
+                        : null,
                     harcamaTuru = u.expenseType.expenseTypeName,
                     harcamaTutari = u.amount,
                     id = u.Id,
@@ -398,21 +423,26 @@ namespace AskalePortal.BLL
             // 4->hata
             public async Task<int> confirmAll(int tripId, int userId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
                 try
                 {
 
                     int donenDeger = 0;
-                    BLLActions.CeoTable bllCeoTable = new BLLActions.CeoTable(_configuration, _env);
+                    BLLActions.CeoTable bllCeoTable = ShareContext(new BLLActions.CeoTable(_configuration, _env));
                     Data.Models.CeoTable ceo = bllCeoTable.GetByID(1)!;
-                    BLLActions.HRExpenseTripTable bllHRExpenseTripTable = new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
+                    BLLActions.HRExpenseTripTable bllHRExpenseTripTable = ShareContext(new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper));
                     Data.Models.HRExpenseTripTable hrExpenseTripTable = bllHRExpenseTripTable.GetByID(tripId)!;
                     List<Data.Models.HRExpenseTable> listHRExpenseTable = findByTripIdAndCurrentUserIdAndEnabledActive(tripId,
                             userId, true);
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                    if (listHRExpenseTable.Count == 0)
+                    {
+                        throw new InvalidOperationException("Kullanıcının onayında aktif harcama kaydı bulunamadı.");
+                    }
+                    BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                     AdminUser? ceoUser = bllAdminUsers.GetByID(ceo.userId);
                     AdminUser? tripUser = bllAdminUsers.GetByID(hrExpenseTripTable.userId);
                     AdminUser? hrEmployer1 = bllAdminUsers.GetByID(tripUser?.hremployer1 ?? 0);
-                    BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                    BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                     BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
                     bool fazlaHarcamaVarmi = listHRExpenseTable.Any(u => u.approvedAmount.CompareTo(u.totalLimitAmount * 0.1m + u.totalLimitAmount) > 0);
                     if ((tripUser?.Id??0).Equals(userId))
@@ -429,15 +459,15 @@ namespace AskalePortal.BLL
 
 
 
-                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + hrEmployer1.name +
-                            "Harcama Onayı hk.",
+                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                            $"Sayın {hrEmployer1.name}, Harcama Onayı hk.",
                                        tripId.ToString() + " ID kodlu Harcama onayınızı beklemektedir.");
                             emailMessage.emailText = (mailMessage);
                             emailMessage.mailTuru = (3);
                             emailMessage.enabled = (true);
                             emailMessage.isSent = (false);
                             emailMessage.plannedDate = DateTime.Now;
-                            await bllEmailMessages.Add(emailMessage);
+                            await bllEmailMessages.Add(emailMessage, userId);
 
                             donenDeger = 1;
 
@@ -462,14 +492,14 @@ namespace AskalePortal.BLL
                                 // CeoTable ceoTable = ceoTableRepository.findById(1).get();
                                 if (Equals(manager1.Id, ceo.userId))
                                 {
-                                    BLLActions.SMSMessages bllSMSMessages = new BLLActions.SMSMessages(_configuration, _env);
+                                    BLLActions.SMSMessages bllSMSMessages = ShareContext(new BLLActions.SMSMessages(_configuration, _env));
                                     SMSMessage smsMessage = new SMSMessage();
                                     smsMessage.plannedDate = DateTime.Now;
                                     smsMessage.isSent = (false);
                                     smsMessage.smsText = (tripId.ToString() + "Id'li seyahat harcama onayınızı beklemektedir.");
                                     smsMessage.toNumbers = (ceoUser?.mobile);
 
-                                    await bllSMSMessages.Add(smsMessage);
+                                    await bllSMSMessages.Add(smsMessage, userId);
 
                                 }
                                 else
@@ -479,15 +509,15 @@ namespace AskalePortal.BLL
                                     emailMessage.toAddress = (manager1.email);
 
 
-                                    string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + manager1.name +
-                            "Harcama Onayı hk.",
+                                    string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                            $"Sayın {manager1.name}, Harcama Onayı hk.",
                                        tripId.ToString() + " ID kodlu Harcama onayınızı beklemektedir.");
                                     emailMessage.emailText = (mailMessage);
                                     emailMessage.mailTuru = (3);
                                     emailMessage.enabled = (true);
                                     emailMessage.isSent = (false);
                                     emailMessage.plannedDate = DateTime.Now;
-                                    await bllEmailMessages.Add(emailMessage);
+                                    await bllEmailMessages.Add(emailMessage, userId);
                                 }
                                 donenDeger = 1;
                             }
@@ -502,7 +532,7 @@ namespace AskalePortal.BLL
 
                                     if (Equals(manager2.Id, ceo.userId))
                                     {
-                                        BLLActions.SMSMessages bllSMSMessages = new BLLActions.SMSMessages(_configuration, _env);
+                                        BLLActions.SMSMessages bllSMSMessages = ShareContext(new BLLActions.SMSMessages(_configuration, _env));
                                         SMSMessage smsMessage = new SMSMessage();
                                         smsMessage.plannedDate = DateTime.Now;
                                         smsMessage.isSent = (false);
@@ -510,7 +540,7 @@ namespace AskalePortal.BLL
                                                 tripId.ToString() + "Id'li seyahat harcama onayınızı beklemektedir.");
                                         smsMessage.toNumbers = (ceoUser?.mobile);
 
-                                        await bllSMSMessages.Add(smsMessage);
+                                        await bllSMSMessages.Add(smsMessage, userId);
 
                                     }
                                     else
@@ -520,15 +550,15 @@ namespace AskalePortal.BLL
                                         emailMessage.toAddress = (manager2.email);
 
 
-                                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + manager2.name +
-                          "Harcama Onayı hk.",
+                                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                          $"Sayın {manager2.name}, Harcama Onayı hk.",
                                      tripId.ToString() + " ID kodlu Harcama onayınızı beklemektedir.");
                                         emailMessage.emailText = (mailMessage);
                                         emailMessage.mailTuru = (3);
                                         emailMessage.enabled = (true);
                                         emailMessage.isSent = (false);
                                         emailMessage.plannedDate = DateTime.Now;
-                                        await bllEmailMessages.Add(emailMessage);
+                                        await bllEmailMessages.Add(emailMessage, userId);
                                     }
 
                                 }
@@ -545,15 +575,15 @@ namespace AskalePortal.BLL
                                         emailMessage.toAddress = (tripUser.email);
 
 
-                                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + tripUser.name +
-                         "Harcama Onayı hk.",
+                                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                         $"Sayın {tripUser.name}, Harcama Onayı hk.",
                                     tripId.ToString() + " ID kodlu Harcamanız onaylanmıştır.");
                                         emailMessage.emailText = (mailMessage);
                                         emailMessage.mailTuru = (3);
                                         emailMessage.enabled = (true);
                                         emailMessage.isSent = (false);
                                         emailMessage.plannedDate = DateTime.Now;
-                                        await bllEmailMessages.Add(emailMessage);
+                                        await bllEmailMessages.Add(emailMessage, userId);
 
                                         donenDeger = 3;
 
@@ -591,15 +621,15 @@ namespace AskalePortal.BLL
 
 
 
-                                string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + manager2.name +
-                         "Harcama Onayı hk.",
+                                string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                         $"Sayın {manager2.name}, Harcama Onayı hk.",
                                     tripId.ToString() + " ID kodlu Harcama onayınızı beklemektedir.");
                                 emailMessage.emailText = (mailMessage);
                                 emailMessage.mailTuru = (3);
                                 emailMessage.enabled = (true);
                                 emailMessage.isSent = (false);
                                 emailMessage.plannedDate = DateTime.Now;
-                                await bllEmailMessages.Add(emailMessage);
+                                await bllEmailMessages.Add(emailMessage, userId);
 
                             }
                             else
@@ -612,7 +642,7 @@ namespace AskalePortal.BLL
                                     donenDeger = 1;
                                     if (Equals(manager3.Id, ceo.userId))
                                     {
-                                        BLLActions.SMSMessages bllSMSMessages = new BLLActions.SMSMessages(_configuration, _env);
+                                        BLLActions.SMSMessages bllSMSMessages = ShareContext(new BLLActions.SMSMessages(_configuration, _env));
                                         SMSMessage smsMessage = new SMSMessage();
                                         smsMessage.plannedDate = DateTime.Now;
                                         smsMessage.isSent = (false);
@@ -620,7 +650,7 @@ namespace AskalePortal.BLL
                                                 tripId.ToString() + "Id'li seyahat harcama onayınızı beklemektedir.");
                                         smsMessage.toNumbers = (ceoUser?.mobile);
 
-                                        await bllSMSMessages.Add(smsMessage);
+                                        await bllSMSMessages.Add(smsMessage, userId);
 
                                     }
                                     else
@@ -629,15 +659,15 @@ namespace AskalePortal.BLL
                                         emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
                                         emailMessage.toAddress = (manager3.email);
 
-                                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + manager3.name +
-                         "Harcama Onayı hk.",
+                                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                         $"Sayın {manager3.name}, Harcama Onayı hk.",
                                     tripId.ToString() + " ID kodlu Harcama onayınızı beklemektedir.");
                                         emailMessage.emailText = (mailMessage);
                                         emailMessage.mailTuru = (3);
                                         emailMessage.enabled = (true);
                                         emailMessage.isSent = (false);
                                         emailMessage.plannedDate = DateTime.Now;
-                                        await bllEmailMessages.Add(emailMessage);
+                                        await bllEmailMessages.Add(emailMessage, userId);
                                     }
                                     donenDeger = 1;
                                 }
@@ -651,15 +681,15 @@ namespace AskalePortal.BLL
                                     emailMessage.toAddress = (tripUser.email);
 
 
-                                    string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + tripUser.name +
-                         "Harcama Onayı hk.",
+                                    string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                         $"Sayın {tripUser.name}, Harcama Onayı hk.",
                                     tripId.ToString() + " ID kodlu Harcamanız onaylanmıştır.");
                                     emailMessage.emailText = (mailMessage);
                                     emailMessage.mailTuru = (3);
                                     emailMessage.enabled = (true);
                                     emailMessage.isSent = (false);
                                     emailMessage.plannedDate = DateTime.Now;
-                                    await bllEmailMessages.Add(emailMessage);
+                                    await bllEmailMessages.Add(emailMessage, userId);
 
                                     donenDeger = 3;
 
@@ -686,15 +716,15 @@ namespace AskalePortal.BLL
                                 emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
                                 emailMessage.toAddress = (tripUser.email);
 
-                                string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + tripUser.name +
-                         "Harcama Onayı hk.",
+                                string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                         $"Sayın {tripUser.name}, Harcama Onayı hk.",
                                     tripId.ToString() + " ID kodlu Harcamanız onaylanmıştır.");
                                 emailMessage.emailText = (mailMessage);
                                 emailMessage.mailTuru = (3);
                                 emailMessage.enabled = (true);
                                 emailMessage.isSent = (false);
                                 emailMessage.plannedDate = DateTime.Now;
-                                await bllEmailMessages.Add(emailMessage);
+                                await bllEmailMessages.Add(emailMessage, userId);
 
                                 donenDeger = 3;
 
@@ -722,15 +752,15 @@ namespace AskalePortal.BLL
 
 
 
-                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + manager3.name +
-                         "Harcama Onayı hk.",
+                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                         $"Sayın {manager3.name}, Harcama Onayı hk.",
                                     tripId.ToString() + " ID kodlu Harcama onayınızı beklemektedir.");
                             emailMessage.emailText = (mailMessage);
                             emailMessage.mailTuru = (3);
                             emailMessage.enabled = (true);
                             emailMessage.isSent = (false);
                             emailMessage.plannedDate = DateTime.Now;
-                            await bllEmailMessages.Add(emailMessage);
+                            await bllEmailMessages.Add(emailMessage, userId);
 
                             donenDeger = 1;
                         }
@@ -744,15 +774,15 @@ namespace AskalePortal.BLL
                             emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
                             emailMessage.toAddress = (tripUser.email);
 
-                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + tripUser.name +
-                         "Harcama Onayı hk.",
+                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                         $"Sayın {tripUser.name}, Harcama Onayı hk.",
                                     tripId.ToString() + " ID kodlu Harcamanız onaylanmıştır.");
                             emailMessage.emailText = (mailMessage);
                             emailMessage.mailTuru = (3);
                             emailMessage.enabled = (true);
                             emailMessage.isSent = (false);
                             emailMessage.plannedDate = DateTime.Now;
-                            await bllEmailMessages.Add(emailMessage);
+                            await bllEmailMessages.Add(emailMessage, userId);
 
                             donenDeger = 3;
 
@@ -779,15 +809,15 @@ namespace AskalePortal.BLL
                             emailMessage.toAddress = (manager4.email);
 
 
-                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + manager4.name +
-                         "Harcama Onayı hk.",
+                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                         $"Sayın {manager4.name}, Harcama Onayı hk.",
                                     tripId.ToString() + " ID kodlu Harcama onayınızı beklemektedir.");
                             emailMessage.emailText = (mailMessage);
                             emailMessage.mailTuru = (3);
                             emailMessage.enabled = (true);
                             emailMessage.isSent = (false);
                             emailMessage.plannedDate = DateTime.Now;
-                            await bllEmailMessages.Add(emailMessage);
+                            await bllEmailMessages.Add(emailMessage, userId);
 
                         }
                         else
@@ -801,15 +831,15 @@ namespace AskalePortal.BLL
                             emailMessage.toAddress = (tripUser.email);
 
 
-                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + tripUser.name +
-                        "Harcama Onayı hk.",
+                            string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                        $"Sayın {tripUser.name}, Harcama Onayı hk.",
                                    tripId.ToString() + " ID kodlu Harcamanız onaylanmıştır.");
                             emailMessage.emailText = (mailMessage);
                             emailMessage.mailTuru = (3);
                             emailMessage.enabled = (true);
                             emailMessage.isSent = (false);
                             emailMessage.plannedDate = DateTime.Now;
-                            await bllEmailMessages.Add(emailMessage);
+                            await bllEmailMessages.Add(emailMessage, userId);
 
                         }
 
@@ -826,15 +856,15 @@ namespace AskalePortal.BLL
 
 
 
-                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + tripUser.name +
-                        "Harcama Onayı hk.",
+                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                        $"Sayın {tripUser.name}, Harcama Onayı hk.",
                                    tripId.ToString() + " ID kodlu Harcamanız onaylanmıştır.");
                         emailMessage.emailText = (mailMessage);
                         emailMessage.mailTuru = (3);
                         emailMessage.enabled = (true);
                         emailMessage.isSent = (false);
                         emailMessage.plannedDate = DateTime.Now;
-                        await bllEmailMessages.Add(emailMessage);
+                        await bllEmailMessages.Add(emailMessage, userId);
 
                     }
                     else if (userId.Equals(ceo.userId) || userId == ceo.userId)
@@ -842,30 +872,39 @@ namespace AskalePortal.BLL
 
                         await approveHRExpenseTable(listHRExpenseTable, ceoUser!, 10, 4, tripUser!, tripId, ceo);
 
-                        BLLActions.HRExpenseDetail bllHRExpenseDetail = new BLLActions.HRExpenseDetail(_configuration, _env);
-                        Data.Models.HRExpenseDetail? hrExpenseDetail = bllHRExpenseDetail.getByActive(tripId, ceoUser!.Id);
-                        if (hrExpenseDetail != null)
-                        {
+                        BLLActions.HRExpenseDetail bllHRExpenseDetail = ShareContext(new BLLActions.HRExpenseDetail(_configuration, _env));
+                        Data.Models.HRExpenseDetail hrExpenseDetail = bllHRExpenseDetail.getByActive(tripId, ceoUser!.Id)
+                            ?? throw new InvalidOperationException("CEO için aktif harcama onay detayı bulunamadı.");
                         hrExpenseDetail.approved = (true);
                         hrExpenseDetail.isReplied = (true);
                         hrExpenseDetail.replyDate = DateTime.Now;
+                        hrExpenseDetail.updatedDate = DateTime.Now;
+                        hrExpenseDetail.updatedUserId = userId;
                         await bllHRExpenseDetail.Update(hrExpenseDetail);
-                        }
                         
                         donenDeger = 3;
                         EmailMessage emailMessage = new EmailMessage();
                         emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
                         emailMessage.toAddress = (tripUser?.email);
 
-                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + tripUser?.name +
-                        "Harcama Onayı hk.",
+                        string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                        $"Sayın {tripUser?.name}, Harcama Onayı hk.",
                                    tripId.ToString() + " ID kodlu Harcamanız onaylanmıştır.");
                         emailMessage.emailText = (mailMessage);
                         emailMessage.mailTuru = (3);
                         emailMessage.enabled = (true);
                         emailMessage.isSent = (false);
                         emailMessage.plannedDate = DateTime.Now;
-                        await bllEmailMessages.Add(emailMessage);
+                        await bllEmailMessages.Add(emailMessage, userId);
+                    }
+
+                    if (donenDeger is 1 or 3)
+                    {
+                        await transaction.CommitAsync();
+                    }
+                    else
+                    {
+                        await transaction.RollbackAsync();
                     }
 
                     return donenDeger;
@@ -873,7 +912,8 @@ namespace AskalePortal.BLL
                 }
                 catch (Exception e)
                 {
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                    await transaction.RollbackAsync();
+                    BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                     UserByNameEMailDto byNameEMailDto = bllAdminUsers.getUserByNameAndEmail(userId);
                     Console.WriteLine(byNameEMailDto.name + "," + tripId.ToString()
                             + " seyahat id'li sehayat harcamayı onaylayamadı. Hata: " + e.Message);
@@ -926,7 +966,7 @@ namespace AskalePortal.BLL
                         }
                         else
                         {
-                            BLLActions.HRExpenseTripTable bllHRExpenseTripTable = new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
+                            BLLActions.HRExpenseTripTable bllHRExpenseTripTable = ShareContext(new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper));
                             Data.Models.HRExpenseTripTable? hrExpenseTripTable = bllHRExpenseTripTable.GetByID(tripId);
                             if (hrExpenseTripTable != null)
                             {
@@ -935,6 +975,8 @@ namespace AskalePortal.BLL
                             // burası
 
                             hrExpenseTripTable.approval = (true);
+                            hrExpenseTripTable.updatedDate = DateTime.Now;
+                            hrExpenseTripTable.updatedUserId = tripUser.Id;
                             await bllHRExpenseTripTable.Update(hrExpenseTripTable);
                             }
                            
@@ -951,18 +993,18 @@ namespace AskalePortal.BLL
 
             private async Task onay(AdminUser? approvedUser, AdminUser? nextUser, int tripId, bool fazlaHarcamaVarmi, Data.Models.CeoTable ceo)
             {
-                BLLActions.HRExpenseDetail bllHRExpenseDetail = new BLLActions.HRExpenseDetail(_configuration, _env);
+                BLLActions.HRExpenseDetail bllHRExpenseDetail = ShareContext(new BLLActions.HRExpenseDetail(_configuration, _env));
 
                 if (approvedUser != null)
                 {
-                    Data.Models.HRExpenseDetail? hrExpenseDetail = bllHRExpenseDetail.getByActive(tripId, approvedUser.Id);
-                    if (hrExpenseDetail != null)
-                    {
+                    Data.Models.HRExpenseDetail hrExpenseDetail = bllHRExpenseDetail.getByActive(tripId, approvedUser.Id)
+                        ?? throw new InvalidOperationException("Aktif harcama onay detayı bulunamadı.");
                         hrExpenseDetail.approved = (true);
                         hrExpenseDetail.isReplied = (true);
                         hrExpenseDetail.replyDate = (DateTime.Now);
+                        hrExpenseDetail.updatedDate = DateTime.Now;
+                        hrExpenseDetail.updatedUserId = approvedUser.Id;
                         await bllHRExpenseDetail.Update(hrExpenseDetail);
-                    }
                 }
                 if (nextUser == null)
                 {
@@ -974,6 +1016,7 @@ namespace AskalePortal.BLL
                             Data.Models.HRExpenseDetail hrExpenseDetailnext = new Data.Models.HRExpenseDetail();
                             hrExpenseDetailnext.tripId = (tripId);
                             hrExpenseDetailnext.createdDate = (DateTime.Now);
+                            hrExpenseDetailnext.createdUserId = ceo.userId;
                             hrExpenseDetailnext.userId = (ceo.userId);
                             hrExpenseDetailnext.enabled = (true);
                             // buraya bak true olmayabilir
@@ -992,6 +1035,7 @@ namespace AskalePortal.BLL
                         Data.Models.HRExpenseDetail hrExpenseDetailnext = new Data.Models.HRExpenseDetail();
                         hrExpenseDetailnext.tripId = (tripId);
                         hrExpenseDetailnext.createdDate = DateTime.Now;
+                        hrExpenseDetailnext.createdUserId = nextUser.Id;
                         hrExpenseDetailnext.userId = nextUser.Id;
                         hrExpenseDetailnext.enabled = (true);
                         // buraya bak true olmayabilir
@@ -1013,82 +1057,61 @@ namespace AskalePortal.BLL
 
             public async Task<int> rejectAll(int tripId, int userId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
                 try
                 {
-
-                    int donenDeger = 0;
-
                     List<Data.Models.HRExpenseTable> listHRExpenseTable = findByTripIdAndCurrentUserIdAndEnabledActive(tripId,
                             userId, true);
                     foreach (Data.Models.HRExpenseTable expenseTable in listHRExpenseTable)
                     {
-                        try
-                        {
-                            expenseTable.approval = (false);
-                            expenseTable.currentStateId = (2);
-                            await Update(expenseTable);
-                            donenDeger = 1;
-
-                        }
-                        catch
-                        {
-                            donenDeger = 2;
-                        }
-
+                        expenseTable.approval = false;
+                        expenseTable.currentStateId = 2;
+                        await Update(expenseTable);
                     }
-                    try
-                    {
-                        BLLActions.HRExpenseDetail bllHRExpenseDetail = new BLLActions.HRExpenseDetail(_configuration, _env);
-                        Data.Models.HRExpenseDetail? hrExpenseDetail = bllHRExpenseDetail.getByActive(tripId, userId);
-                        if (hrExpenseDetail != null)
-                        {
-                            hrExpenseDetail.approved = (false);
-                            hrExpenseDetail.isReplied = (true);
-                            hrExpenseDetail.replyDate = (DateTime.Now);
-                            await bllHRExpenseDetail.Update(hrExpenseDetail);
-                            donenDeger = 1;
-                        }
-                        else
-                        {
-                            donenDeger = 2;
-                        }
 
+                    BLLActions.HRExpenseDetail bllHRExpenseDetail =
+                        ShareContext(new BLLActions.HRExpenseDetail(_configuration, _env));
+                    Data.Models.HRExpenseDetail hrExpenseDetail = bllHRExpenseDetail.getByActive(tripId, userId)
+                        ?? throw new InvalidOperationException("Aktif harcama onay detayı bulunamadı.");
+                    hrExpenseDetail.approved = false;
+                    hrExpenseDetail.isReplied = true;
+                    hrExpenseDetail.replyDate = DateTime.Now;
+                    hrExpenseDetail.updatedDate = DateTime.Now;
+                    hrExpenseDetail.updatedUserId = userId;
+                    await bllHRExpenseDetail.Update(hrExpenseDetail);
 
-                    }
-                    catch (Exception )
-                    {
-                        donenDeger = 2;
-                    }
-                    BLLActions.HRExpenseTripTable bllHRExpenseTripTable = new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
-                    Data.Models.HRExpenseTripTable? hrExpenseTripTable = bllHRExpenseTripTable.GetByID(tripId);
+                    BLLActions.HRExpenseTripTable bllHRExpenseTripTable =
+                        ShareContext(new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper));
+                    Data.Models.HRExpenseTripTable hrExpenseTripTable = bllHRExpenseTripTable.GetByID(tripId)
+                        ?? throw new InvalidOperationException("Seyahat kaydı bulunamadı.");
 
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
-                    UserByNameEMailDto user = bllAdminUsers.getUserByNameAndEmail(hrExpenseTripTable?.userId??0);
+                    BLLActions.AdminUsers bllAdminUsers =
+                        ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
+                    UserByNameEMailDto user = bllAdminUsers.getUserByNameAndEmail(hrExpenseTripTable.userId);
 
-                    BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                    BLLActions.EmailMessages bllEmailMessages =
+                        ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                     BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
-                    EmailMessage emailMessage = new EmailMessage();
-                    emailMessage.subject=("Bekleyen Harcama Onayı hk.");
-
-                    emailMessage.toAddress=(user.email);
-
-                  
-
-                    string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, "Sayın " + user.name +
-                        "RED Harcama Onayı hk.",
-                                   tripId.ToString() + " ID kodlu Harcamanız reddedilmiştir.");
-                    emailMessage.emailText=(mailMessage);
-                    emailMessage.mailTuru=(3);
-                    emailMessage.enabled=(true);
-                    emailMessage.isSent=(false);
-                    emailMessage.plannedDate=(DateTime.Now);
-                    await bllEmailMessages.Add(emailMessage);
-                    return donenDeger;
+                    EmailMessage emailMessage = new EmailMessage
+                    {
+                        subject = "Bekleyen Harcama Onayı hk.",
+                        toAddress = user.email,
+                        emailText = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                            $"Sayın {user.name}, RED Harcama Onayı hk.",
+                            $"{tripId} ID kodlu Harcamanız reddedilmiştir."),
+                        mailTuru = 3,
+                        enabled = true,
+                        isSent = false,
+                        plannedDate = DateTime.Now
+                    };
+                    await bllEmailMessages.Add(emailMessage, userId);
+                    await transaction.CommitAsync();
+                    return 1;
                 }
                 catch (Exception e)
                 {
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
-
+                    await transaction.RollbackAsync();
+                    BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                     UserByNameEMailDto byNameEMailDto = bllAdminUsers.getUserByNameAndEmail(userId);
                     Console.WriteLine(byNameEMailDto.name + "," + tripId.ToString()
                             + " seyahat id'li sehayat harcamayı red edemedi. Hata: " + e.Message);
@@ -1098,75 +1121,65 @@ namespace AskalePortal.BLL
 
             public async Task<int> geriGonder(int tripId, int userId)
             {
-                int donenDeger = 0;
-
-                List<Data.Models.HRExpenseTable> listHRExpenseTable = findByTripIdAndCurrentUserIdAndEnabled(tripId, userId,true);
-
-                BLLActions.HRExpenseTripTable bllHRExpenseTripTable = new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
-                Data.Models.HRExpenseTripTable? hrExpenseTripTable = bllHRExpenseTripTable.GetByID(tripId);
-                if (hrExpenseTripTable != null)
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
                 {
+                    List<Data.Models.HRExpenseTable> listHRExpenseTable =
+                        findByTripIdAndCurrentUserIdAndEnabled(tripId, userId, true);
 
+                    BLLActions.HRExpenseTripTable bllHRExpenseTripTable =
+                        ShareContext(new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper));
+                    Data.Models.HRExpenseTripTable hrExpenseTripTable = bllHRExpenseTripTable.GetByID(tripId)
+                        ?? throw new InvalidOperationException("Seyahat kaydı bulunamadı.");
 
                     foreach (Data.Models.HRExpenseTable expenseTable in listHRExpenseTable)
                     {
-                        try
-                        {
-                            expenseTable.currentStateId = (1);
-                            expenseTable.currentUserId = (hrExpenseTripTable.userId);
-                            expenseTable.onaySirasi = (1);
-                            await Update(expenseTable);
-                            donenDeger = 1;
-
-                        }
-                        catch
-                        {
-                            donenDeger = 2;
-                        }
-
+                        expenseTable.currentStateId = 1;
+                        expenseTable.currentUserId = hrExpenseTripTable.userId;
+                        expenseTable.onaySirasi = 1;
+                        await Update(expenseTable);
                     }
-                    try
+
+                    BLLActions.HRExpenseDetail bllHRExpenseDetail =
+                        ShareContext(new BLLActions.HRExpenseDetail(_configuration, _env));
+                    List<Data.Models.HRExpenseDetail> listHRExpenseDetail = bllHRExpenseDetail.GetByTripId(tripId);
+                    foreach (Data.Models.HRExpenseDetail hrExpenseDetail in listHRExpenseDetail)
                     {
-                        BLLActions.HRExpenseDetail bllHRExpenseDetail = new BLLActions.HRExpenseDetail(_configuration, _env);
-                        List<Data.Models.HRExpenseDetail> listHRExpenseDetail = bllHRExpenseDetail.GetByTripId(tripId);
-
-                        foreach (Data.Models.HRExpenseDetail hrExpenseDetail in listHRExpenseDetail)
-                        {
-                            hrExpenseDetail.enabled = (false);
-                            await bllHRExpenseDetail.Update(hrExpenseDetail);
-                        }
-
-                        donenDeger = 1;
-
+                        hrExpenseDetail.enabled = false;
+                        hrExpenseDetail.updatedDate = DateTime.Now;
+                        hrExpenseDetail.updatedUserId = userId;
+                        await bllHRExpenseDetail.Update(hrExpenseDetail);
                     }
-                    catch 
-                    {
-                        donenDeger = 2;
-                    }
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+
+                    BLLActions.AdminUsers bllAdminUsers =
+                        ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                     UserByNameEMailDto user = bllAdminUsers.getUserByNameAndEmail(hrExpenseTripTable.userId);
 
-                    BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                    BLLActions.EmailMessages bllEmailMessages =
+                        ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                     BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
-
-                    EmailMessage emailMessage = new EmailMessage();
-                    emailMessage.subject = ("Bekleyen Harcama Onayı hk.");
-                    emailMessage.toAddress = (user.email);
-                    string mailMessage = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env, user.name +
-                            "Geri Gönderilen Harcama Onayı.",
-                                       tripId.ToString() + " ID kodlu Harcamanız geri gönderilmiştir.");
-                    emailMessage.emailText = (mailMessage);
-                    emailMessage.mailTuru = (3);
-                    emailMessage.enabled = (true);
-                    emailMessage.isSent = (false);
-                    emailMessage.plannedDate = DateTime.Now;
-                    await bllEmailMessages.Add(emailMessage);
+                    EmailMessage emailMessage = new EmailMessage
+                    {
+                        subject = "Bekleyen Harcama Onayı hk.",
+                        toAddress = user.email,
+                        emailText = bllEmailReaderFile.BuildEmailTemplate(_configuration, _env,
+                            $"Sayın {user.name}, Geri Gönderilen Harcama Onayı.",
+                            $"{tripId} ID kodlu Harcamanız geri gönderilmiştir."),
+                        mailTuru = 3,
+                        enabled = true,
+                        isSent = false,
+                        plannedDate = DateTime.Now
+                    };
+                    await bllEmailMessages.Add(emailMessage, userId);
+                    await transaction.CommitAsync();
+                    return 1;
                 }
-                else
+                catch (Exception e)
                 {
-                    donenDeger = 2;
+                    await transaction.RollbackAsync();
+                    Console.WriteLine($"{tripId} seyahat id'li harcama geri gönderilemedi. Hata: {e.Message}");
+                    return 2;
                 }
-                return donenDeger;
             }
 
             private List<Data.Models.HRExpenseTable> findByTripIdAndCurrentUserIdAndEnabled(int tripId, int userId, bool enabled)
@@ -1211,6 +1224,7 @@ namespace AskalePortal.BLL
                         u.enabled &&
                         u.currentStateId == 1 &&
                         u.trip.enabled == true &&
+                        u.trip.userId == userId &&
                         (filterWhereYouAre == null ? true : u.trip.hereLocationId == filterWhereYouAre) &&
                         (filterUserId == null ? true : u.trip.userId == filterUserId) &&
                         (filterDestination == null ? true : u.trip.destinationLocationId == filterDestination) &&
@@ -1265,6 +1279,7 @@ namespace AskalePortal.BLL
 
             public async Task<int> ceoOnayLimitTutari(int tripId, int userId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
                 try
                 {
                     List<Data.Models.HRExpenseTable> listHrExpenseTable = findByTripIdActive(tripId);
@@ -1282,10 +1297,12 @@ namespace AskalePortal.BLL
                         hrExpenseTable.approvedAmount=tutar;
                         await Update(hrExpenseTable);
                     }
+                    await transaction.CommitAsync();
                     return 1;
                 }
                 catch (Exception )
                 {
+                    await transaction.RollbackAsync();
                     return 4;
                 }
             }
@@ -1294,12 +1311,13 @@ namespace AskalePortal.BLL
 
             public async Task<int> ceoOnayFaturaTutari(int tripId, int userId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
                 try
                 {
                     List<Data.Models.HRExpenseTable> listHarcamalar = findByTripIdActive(tripId);
                     foreach (Data.Models.HRExpenseTable entity in listHarcamalar)
                     {
-                        BLLActions.HRExpenseTypeTable bllHRExpenseTypeTable = new BLLActions.HRExpenseTypeTable(_configuration, _env);
+                        BLLActions.HRExpenseTypeTable bllHRExpenseTypeTable = ShareContext(new BLLActions.HRExpenseTypeTable(_configuration, _env));
                         Data.Models.HRExpenseTypeTable? hrExpenseTypeTable = bllHRExpenseTypeTable.GetByID(entity.expenseTypeId);
                         if (hrExpenseTypeTable?.toplamaNo??false)
                         {
@@ -1326,17 +1344,20 @@ namespace AskalePortal.BLL
 
                         await Update(entity);
                     }
+                    await transaction.CommitAsync();
                     return 1;
 
                 }
                 catch (Exception )
                 {
+                    await transaction.RollbackAsync();
                     return 4;
                 }
             }
 
             public async Task<int> ceoOnayAmirOnayi(int tripId, int userId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
                 try
                 {
                     List<Data.Models.HRExpenseTable> listHarcamalar = findByTripIdActive(tripId);
@@ -1346,10 +1367,12 @@ namespace AskalePortal.BLL
                        await Update(entity);
 
                     }
+                    await transaction.CommitAsync();
                     return 1;
                 }
                 catch (Exception )
                 {
+                    await transaction.RollbackAsync();
                     return 4;
                 }
             } 

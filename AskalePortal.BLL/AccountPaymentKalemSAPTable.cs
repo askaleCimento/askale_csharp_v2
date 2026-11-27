@@ -8,9 +8,11 @@ using AskalePortal.Data.ResponseParams;
 using AskalePortal.Data.SAP.InputParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using SapNwRfc;
+using System.Globalization;
 using System.Text;
 
 
@@ -87,7 +89,7 @@ namespace AskalePortal.BLL
                 BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
                 AdminUser? user = bllAdminUsers.GetByID(userId);
 
-                if (user != null && user.username.Contains("omer.baktir"))
+                if (user != null && user.username == "omer.baktir")
                 {
                     var query =
                         from a in dal.dB.AccountPaymentKalemSAPTable
@@ -100,7 +102,7 @@ namespace AskalePortal.BLL
                         where a.currentStateId != 1
                               && a.enabled
                               && b.enabled
-                              && c.userId == userId
+                              && c.userId == filterUserId
                               && (
                                     (a.name1 != null && a.name1.Contains(name1)) ||
                                     (name1 == "" && a.name1 == null)
@@ -276,6 +278,7 @@ namespace AskalePortal.BLL
             {
                 BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
                 AdminUser? user = bllAdminUsers.GetByID(userId);
+                await using var dbTransaction = await dal.dB.Database.BeginTransactionAsync();
                 if (approved)
                 {
                     //DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
@@ -306,9 +309,11 @@ namespace AskalePortal.BLL
                         foreach (List<Data.Models.AccountPaymentKalemSAPTable> item in listedGroup.Values)
                         {
                             BLLActions.AccountPaymentSAPTable bllAccountPaymentSAPTable = new BLLActions.AccountPaymentSAPTable(_configuration, _env, _mapper, _server);
+                            bllAccountPaymentSAPTable.UseDbContext(dal.dB);
                             Data.Models.AccountPaymentSAPTable? accountPaymentSAPTable = bllAccountPaymentSAPTable.GetByOENUM(item[0].oenum);
                             string companyName = accountPaymentSAPTable?.bukrs ?? "";
                             BLLActions.Companies bllCompanies = new BLLActions.Companies(_configuration, _env, _mapper);
+                            bllCompanies.UseDbContext(dal.dB);
                             Company company = bllCompanies.getByVkorgCompany(companyName);
                             StringBuilder stringBuilder = new StringBuilder();
                             bool onaylandiMi = false;
@@ -316,6 +321,7 @@ namespace AskalePortal.BLL
                             decimal araToplam = 0;
                             int processTypeId = (int)CommonConstants.APPROVAL_PROCESSES.ACCOUNT_PAYMENT;
                             BLLActions.ApprovalProcesses bllApprovalProcesses = new BLLActions.ApprovalProcesses(_configuration, _env, _mapper);
+                            bllApprovalProcesses.UseDbContext(dal.dB);
                             ApprovalProcess? approvalProcess = bllApprovalProcesses
                                     .findByCompanyIdAndTypeIdAndDagitimKanaliAndEnabled(company.Id, processTypeId, "A1",
                                             true);
@@ -377,6 +383,7 @@ namespace AskalePortal.BLL
                                 try
                                 {
                                     BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = new BLLActions.ApprovalProcessDetails(_configuration, _env, _mapper);
+                                    bllApprovalProcessDetails.UseDbContext(dal.dB);
 
 
                                     nextUser = bllApprovalProcessDetails.GetNextUser(item2.currentUserId,
@@ -384,11 +391,14 @@ namespace AskalePortal.BLL
                                     if (nextUser != null)
                                     {
                                         BLLActions.ActivePaymentDetails bllActivePaymentDetails = new BLLActions.ActivePaymentDetails(_configuration, _env);
+                                        bllActivePaymentDetails.UseDbContext(dal.dB);
                                         ActivePaymentDetail activePaymentDetail = bllActivePaymentDetails
                                                 .findAllByActivePaymentIdAndApprovedAndUserId(item2.Id, null, userId);
                                         activePaymentDetail.approved = true;
                                         activePaymentDetail.isReplied = true;
                                         activePaymentDetail.replyDate = DateTime.Now;
+                                        activePaymentDetail.updatedDate = DateTime.Now;
+                                        activePaymentDetail.updatedUserId = userId;
                                         await bllActivePaymentDetails.Update(activePaymentDetail);
                                         ActivePaymentDetail nextActivePaymenDetail = new ActivePaymentDetail();
                                         nextActivePaymenDetail.approved = null;
@@ -397,17 +407,26 @@ namespace AskalePortal.BLL
                                         nextActivePaymenDetail.activePaymentId = item2.Id;
                                         nextActivePaymenDetail.guid = Guid.NewGuid();
                                         nextActivePaymenDetail.userId = nextUser.Id;
+                                        nextActivePaymenDetail.enabled = true;
+                                        nextActivePaymenDetail.createdDate = DateTime.Now;
+                                        nextActivePaymenDetail.createdUserId = userId;
                                         await bllActivePaymentDetails.Add(nextActivePaymenDetail);
                                         item2.currentUserId = nextUser.Id;
+                                        item2.updatedDate = DateTime.Now;
+                                        item2.updatedUserId = userId;
                                         await Update(item2);
 
                                         BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);
-                                        SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                                        using SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                                        if (sapConn == null)
+                                        {
+                                            throw new InvalidOperationException("SAP bağlantısı oluşturulamadı.");
+                                        }
                                         if (sapConn != null)
                                         {
 
                                             sapConn.Connect();
-                                            ISapFunction sapFunction = sapConn.CreateFunction("ZWEBI043");
+                                            using ISapFunction sapFunction = sapConn.CreateFunction("ZWEBI043");
                                             AccountPaymentKalemSAPTableApproveParams inputparams = new AccountPaymentKalemSAPTableApproveParams
                                             {
                                                 apikey = "Ba4nV`=tuPps}^+}py6xVTh,2;]p7zUE",
@@ -428,21 +447,26 @@ namespace AskalePortal.BLL
                                     else
                                     {
                                         BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);
-                                        SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                                        using SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                                        if (sapConn == null)
+                                        {
+                                            throw new InvalidOperationException("SAP bağlantısı oluşturulamadı.");
+                                        }
                                         if (sapConn != null)
                                         {
 
                                             sapConn.Connect();
-                                            ISapFunction sapFunction = sapConn.CreateFunction("ZWEBI043");
+                                            using ISapFunction sapFunction = sapConn.CreateFunction("ZWEBI043");
                                             AccountPaymentKalemSAPTableApproveParams inputparams = new AccountPaymentKalemSAPTableApproveParams
                                             {
                                                 apikey = "Ba4nV`=tuPps}^+}py6xVTh,2;]p7zUE",
                                                 oenum = item2.oenum,
                                                 onaylayan = user?.name ?? "",
-                                                onaysekli = "O",
+                                                onaysekli = "B",
                                                 posnr = item2.posnr,
                                                 saat = DateTime.Now.ToString("HH:mm:ss"),
-                                                tarih = DateTime.Now.ToString("yyyyMMdd")
+                                                tarih = DateTime.Now.ToString("yyyyMMdd"),
+                                                bittimi = "X"
                                             };
 
 
@@ -453,13 +477,18 @@ namespace AskalePortal.BLL
 
                                         item2.approval = true;
                                         item2.currentStateId = 4;
+                                        item2.updatedDate = DateTime.Now;
+                                        item2.updatedUserId = userId;
                                         await Update(item2);
                                         BLLActions.ActivePaymentDetails bllActivePaymentDetails = new BLLActions.ActivePaymentDetails(_configuration, _env);
+                                        bllActivePaymentDetails.UseDbContext(dal.dB);
                                         ActivePaymentDetail activePaymentDetail = bllActivePaymentDetails
                                                 .findAllByActivePaymentIdAndApprovedAndUserId(item2.Id, null, userId);
                                         activePaymentDetail.approved = true;
                                         activePaymentDetail.isReplied = true;
                                         activePaymentDetail.replyDate = DateTime.Now;
+                                        activePaymentDetail.updatedDate = DateTime.Now;
+                                        activePaymentDetail.updatedUserId = userId;
                                         await bllActivePaymentDetails.Update(activePaymentDetail);
                                         onaylandiMi = true;
                                         StringBuilder stringBuilderDeger = new StringBuilder();
@@ -608,10 +637,16 @@ namespace AskalePortal.BLL
                                         stringBuilder.Append(stringBuilderEftSorguNo.ToString());
                                         stringBuilder.Append("\r\n");
                                         donguSayisi += 1;
-                                        double doubleSt = double.Parse(item2.wrbtr);
-                                        decimal value = Convert.ToDecimal(doubleSt);
+                                        if (!decimal.TryParse(
+                                                item2.wrbtr,
+                                                NumberStyles.Number,
+                                                CultureInfo.InvariantCulture,
+                                                out decimal value))
+                                        {
+                                            throw new FormatException($"Geçersiz ödeme tutarı: {item2.wrbtr}");
+                                        }
 
-                                        araToplam = araToplam + value;
+                                        araToplam += value;
 
                                     }
                                 }
@@ -619,6 +654,7 @@ namespace AskalePortal.BLL
                                 {
                                     Console.WriteLine(item2.Id.ToString()
                                             + " id'li EFT onaylanmadı. Hata: " + e.Message);
+                                    await dbTransaction.RollbackAsync();
                                     return false;
                                 }
 
@@ -629,6 +665,7 @@ namespace AskalePortal.BLL
 
                                 // BURAYA SMS EKLENECEK
                                 BLLActions.CeoTable bllCeoTable = new BLLActions.CeoTable(_configuration, _env);
+                                bllCeoTable.UseDbContext(dal.dB);
                                 Data.Models.CeoTable? ceoTable = bllCeoTable.GetByID(1);
                                 if (nextUser.Id == (ceoTable?.userId ?? 0))
                                 {
@@ -639,7 +676,11 @@ namespace AskalePortal.BLL
                                             item[0].oenum + "Id'li " + item[0].name1 + " firmasına "
                                                     + item[0].wrbtr + " tutarındaki ödeme onayınızı beklemektedir.");
                                     smsMessage.toNumbers = nextUser.mobile;
+                                    smsMessage.enabled = true;
+                                    smsMessage.createdDate = DateTime.Now;
+                                    smsMessage.createdUserId = userId;
                                     BLLActions.SMSMessages bllSMSMessages = new BLLActions.SMSMessages(_configuration, _env);
+                                    bllSMSMessages.UseDbContext(dal.dB);
                                     await bllSMSMessages.Add(smsMessage);
 
                                 }
@@ -654,7 +695,11 @@ namespace AskalePortal.BLL
                                     emailMessage.isSent = false;
                                     emailMessage.plannedDate = DateTime.Now;
                                     emailMessage.mailTuru = 1;
+                                    emailMessage.enabled = true;
+                                    emailMessage.createdDate = DateTime.Now;
+                                    emailMessage.createdUserId = userId;
                                     BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                    bllEmailMessages.UseDbContext(dal.dB);
                                     await bllEmailMessages.Add(emailMessage);
                                 }
                             }
@@ -669,7 +714,11 @@ namespace AskalePortal.BLL
                                 emailMessage.isSent = false;
                                 emailMessage.plannedDate = DateTime.Now;
                                 emailMessage.mailTuru = 1;
+                                emailMessage.enabled = true;
+                                emailMessage.createdDate = DateTime.Now;
+                                emailMessage.createdUserId = userId;
                                 BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                bllEmailMessages.UseDbContext(dal.dB);
                                 await bllEmailMessages.Add(emailMessage);
 
                             }
@@ -717,7 +766,10 @@ namespace AskalePortal.BLL
 
                                 try
                                 {
-                                    using (StreamWriter writer = new StreamWriter(pathFile))
+                                    using (StreamWriter writer = new StreamWriter(
+                                               pathFile,
+                                               false,
+                                               new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
                                     {
                                         writer.Write(stringBuilder.ToString());
                                     }
@@ -729,31 +781,32 @@ namespace AskalePortal.BLL
 
 
 
-
-                                if (listcompanykavcim.Contains(companyName.ToUpperInvariant()))
+                                try
                                 {
-                                    _server.SendFileWithRetry(
+                                    if (listcompanykavcim.Contains(companyName.ToUpperInvariant()))
+                                    {
+                                        _server.SendFileWithRetry(
                                         _configuration["sftp:host"] ?? "",
                                         _configuration["sftp:kavcimcimento:username"] ?? "",
                                         _configuration["sftp:kavcimcimento:password"] ?? "",
                                         pathFile,
                                         $"kavcimcimentotos/{filename}"
-                                    );
-                                }
-                                else if (companyName.ToUpper().Equals("ACAT"))
-                                {
-                                    _server.SendFileWithRetry(
+                                        );
+                                    }
+                                    else if (companyName.ToUpper().Equals("ACAT"))
+                                    {
+                                        _server.SendFileWithRetry(
                                         _configuration["sftp:host"] ?? "",
                                         _configuration["sftp:askaleatiktos:username"] ?? "",
                                         _configuration["sftp:askaleatiktos:password"] ?? "",
                                         pathFile,
                                         $"askaleatiktos/{filename}"
-                                    );
+                                        );
 
 
-                                }
-                                else if (companyName.ToUpper().Equals("ACPT"))
-                                {
+                                    }
+                                    else if (companyName.ToUpper().Equals("ACPT"))
+                                    {
 
                                     _server.SendFileWithRetry(
                                      _configuration["sftp:host"] ?? "",
@@ -764,9 +817,9 @@ namespace AskalePortal.BLL
                                  );
 
 
-                                }
-                                else if (companyName.ToUpper().Equals("ACSG"))
-                                {
+                                    }
+                                    else if (companyName.ToUpper().Equals("ACSG"))
+                                    {
                                     _server.SendFileWithRetry(
                                     _configuration["sftp:host"] ?? "",
                                     _configuration["sftp:askalesigortatos:username"] ?? "",
@@ -777,9 +830,9 @@ namespace AskalePortal.BLL
 
 
 
-                                }
-                                else if (companyName.ToUpper().Equals("ACPZ"))
-                                {
+                                    }
+                                    else if (companyName.ToUpper().Equals("ACPZ"))
+                                    {
                                     _server.SendFileWithRetry(
                                     _configuration["sftp:host"] ?? "",
                                     _configuration["sftp:askalepazarlamatos:username"] ?? "",
@@ -790,9 +843,9 @@ namespace AskalePortal.BLL
 
 
 
-                                }
-                                else if (companyName.ToUpper().Equals("AC68"))
-                                {
+                                    }
+                                    else if (companyName.ToUpper().Equals("AC68"))
+                                    {
                                     _server.SendFileWithRetry(
                                    _configuration["sftp:host"] ?? "",
                                    _configuration["sftp:nuryoltos:username"] ?? "",
@@ -800,9 +853,9 @@ namespace AskalePortal.BLL
                                    pathFile,
                                    $"nuryoltos/{filename}"
                                );
-                                }
-                                else if (companyName.ToUpper().Equals("ACFC"))
-                                {
+                                    }
+                                    else if (companyName.ToUpper().Equals("ACFC"))
+                                    {
                                     _server.SendFileWithRetry(
                                    _configuration["sftp:host"] ?? "",
                                    _configuration["sftp:futurechemtos:username"] ?? "",
@@ -813,10 +866,10 @@ namespace AskalePortal.BLL
 
 
 
-                                }
+                                    }
 
-                                else
-                                {
+                                    else
+                                    {
                                     _server.SendFileWithRetry(
                                     _configuration["sftp:host"] ?? "",
                                     _configuration["sftp:askalecimento:username"] ?? "",
@@ -826,12 +879,23 @@ namespace AskalePortal.BLL
                                 );
 
 
+                                    }
+                                }
+                                catch (Exception exception)
+                                {
+                                    Console.WriteLine($"{pathFile} SFTP yüklemesi başarısız: {exception.Message}");
+                                    // SAP çağrıları bu noktada başarıyla tamamlandı. Portal kayıtlarını geri almak
+                                    // SAP ile tutarsızlık oluşturacağı için DB değişiklikleri korunur; SFTP servisi
+                                    // ayrıca finans ekibine tekrar deneme gerektiren hata e-postası oluşturur.
+                                    await dbTransaction.CommitAsync();
+                                    return false;
                                 }
                             }
 
                         }
                     }
 
+                    await dbTransaction.CommitAsync();
                     return true;
 
                 }
@@ -849,11 +913,14 @@ namespace AskalePortal.BLL
                                 liste.Add(accountPaymentKalemSAPTable ?? new Data.Models.AccountPaymentKalemSAPTable());
                                 accountPaymentKalemSAPTable!.approval = false;
                                 accountPaymentKalemSAPTable.currentStateId = 2;
+                                accountPaymentKalemSAPTable.updatedDate = DateTime.Now;
+                                accountPaymentKalemSAPTable.updatedUserId = userId;
 
 
                                 Data.Models.AccountPaymentKalemSAPTable accountPaymentKalemSAPTableSaved = await Update(accountPaymentKalemSAPTable);
 
                                 BLLActions.ActivePaymentDetails bllActivePaymentDetails = new BLLActions.ActivePaymentDetails(_configuration, _env);
+                                bllActivePaymentDetails.UseDbContext(dal.dB);
                                 ActivePaymentDetail activePaymentDetail = bllActivePaymentDetails
                                         .findAllByActivePaymentIdAndApprovedAndUserId(id, null, userId);
                                 if (activePaymentDetail != null)
@@ -861,16 +928,22 @@ namespace AskalePortal.BLL
                                     activePaymentDetail.approved = false;
                                     activePaymentDetail.isReplied = true;
                                     activePaymentDetail.replyDate = DateTime.Now;
+                                    activePaymentDetail.updatedDate = DateTime.Now;
+                                    activePaymentDetail.updatedUserId = userId;
                                     await bllActivePaymentDetails.Update(activePaymentDetail);
 
 
                                     BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);
-                                    SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                                    using SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                                    if (sapConn == null)
+                                    {
+                                        throw new InvalidOperationException("SAP bağlantısı oluşturulamadı.");
+                                    }
                                     if (sapConn != null)
                                     {
 
                                         sapConn.Connect();
-                                        ISapFunction sapFunction = sapConn.CreateFunction("ZWEBI043");
+                                        using ISapFunction sapFunction = sapConn.CreateFunction("ZWEBI043");
                                         AccountPaymentKalemSAPTableApproveParams inputparams = new AccountPaymentKalemSAPTableApproveParams
                                         {
                                             apikey = "Ba4nV`=tuPps}^+}py6xVTh,2;]p7zUE",
@@ -894,6 +967,7 @@ namespace AskalePortal.BLL
 
                                     EmailMessage emailMessage = new EmailMessage();
                                     BLLActions.AccountPaymentSAPTable bllAccountPaymentSAPTable = new BLLActions.AccountPaymentSAPTable(_configuration, _env, _mapper, _server);
+                                    bllAccountPaymentSAPTable.UseDbContext(dal.dB);
                                     Data.Models.AccountPaymentSAPTable? accountPaymentSAPTable = bllAccountPaymentSAPTable.GetByOENUM(accountPaymentKalemSAPTable.oenum);
                                     emailMessage.subject = accountPaymentSAPTable?.oenum + " Nolu ödeme onayı hk.";
                                     emailMessage.toAddress = "finans@askalecimento.com.tr";
@@ -901,7 +975,11 @@ namespace AskalePortal.BLL
                                     emailMessage.isSent = false;
                                     emailMessage.plannedDate = DateTime.Now;
                                     emailMessage.mailTuru = 1;
+                                    emailMessage.enabled = true;
+                                    emailMessage.createdDate = DateTime.Now;
+                                    emailMessage.createdUserId = userId;
                                     BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                    bllEmailMessages.UseDbContext(dal.dB);
                                     await bllEmailMessages.Add(emailMessage);
 
                                 }
@@ -912,10 +990,13 @@ namespace AskalePortal.BLL
 
                             Console.WriteLine(id + " id'li EFT onaylanamadı. Hata: "
                                     + e.Message);
+                            await dbTransaction.RollbackAsync();
+                            return false;
                         }
 
                     }
 
+                    await dbTransaction.CommitAsync();
                     return false;
 
                 }
@@ -940,7 +1021,7 @@ namespace AskalePortal.BLL
 
                 "</tr>" + "</thead>" + "<tbody>";
 
-                List<Data.Models.AccountPaymentKalemSAPTable> listAccountPaymentKalemSAPTable = GetByOENUM(accountPaymentSAPTable?.oenum ?? "");
+                List<Data.Models.AccountPaymentKalemSAPTable> listAccountPaymentKalemSAPTable = GetByOENUMFinished(accountPaymentSAPTable?.oenum ?? "");
                 foreach (Data.Models.AccountPaymentKalemSAPTable item in listAccountPaymentKalemSAPTable)
                 {
                     mailString += "<tr class='datarow'>" +

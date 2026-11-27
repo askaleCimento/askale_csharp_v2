@@ -1,4 +1,5 @@
 ﻿using AskalePortal.Data.Models;
+using AskalePortal.Constants;
 using AskalePortal.Data.RequestModel;
 using AskalePortal.Data.ResponseModels;
 using AskalePortal.Data.SAP.OutputParams;
@@ -107,6 +108,62 @@ namespace AskalePortal.BLL
                 }
                 return listCompany;
 
+            }
+
+            public List<CompanySaveDto> GetByRoleIdKarlilikRaporu(int userId)
+            {
+                BLLActions.AdminUsers bllAdminUsers =
+                    new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                AdminUser? user = bllAdminUsers.GetByID(userId);
+                if (user == null)
+                {
+                    return new List<CompanySaveDto>();
+                }
+
+                BLLActions.RoleDetails bllRoleDetails =
+                    new BLLActions.RoleDetails(_configuration, _env, _mapper);
+                RoleDetail? roleDetail = bllRoleDetails.GetByRoleIDAndModuleID(
+                    user.roleId,
+                    (int)CommonConstants.MODULES.SATISHARITASI);
+
+                List<Company> companies;
+                if (user.roleId == 1 || roleDetail?.canSeeLogs == true)
+                {
+                    companies = GetAll();
+                }
+                else
+                {
+                    BLLActions.Roles bllRoles =
+                        new BLLActions.Roles(_configuration, _env, _mapper);
+                    Role? role = bllRoles.GetByID(user.roleId);
+                    if (role == null || string.IsNullOrWhiteSpace(role.companies))
+                    {
+                        return new List<CompanySaveDto>();
+                    }
+
+                    List<string> vkorgs = role.companies
+                        .Replace("[", string.Empty)
+                        .Replace("]", string.Empty)
+                        .Split(
+                            ',',
+                            StringSplitOptions.RemoveEmptyEntries |
+                            StringSplitOptions.TrimEntries)
+                        .Where(vkorg => !string.IsNullOrWhiteSpace(vkorg))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+
+                    if (vkorgs.Count == 0)
+                    {
+                        return new List<CompanySaveDto>();
+                    }
+
+                    companies = dal.Get(company =>
+                            company.enabled && vkorgs.Contains(company.vkorg))
+                        .OrderBy(company => company.vkorg)
+                        .ToList();
+                }
+
+                return _mapper.Map<List<CompanySaveDto>>(companies);
             }
 
             public string getByUserId(int userId)

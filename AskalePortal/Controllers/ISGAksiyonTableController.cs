@@ -31,6 +31,17 @@ namespace AskalePortal.API.Controllers
             _env = env;
             _mapper = mapper;
         }
+
+        private int GetLoggedUserId()
+        {
+            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity &&
+                int.TryParse(claimsIdentity.FindFirst("userId")?.Value, out int userId))
+            {
+                return userId;
+            }
+
+            throw new UnauthorizedAccessException("GiriÅŸ yapan kullanÄ±cÄ± bilgisi bulunamadÄ±.");
+        }
         #region approvalCount
         [HttpPost("approvalCount")]
         public ActionResult<int> approvalCount([FromForm] int userId)
@@ -51,12 +62,7 @@ namespace AskalePortal.API.Controllers
 
             if (entity != null)
             {
-                int userId = 0;
-                if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
-                {
-                    userId = int.Parse(claimsIdentity?.FindFirst("userId")?.Value ?? "0");
-
-                }
+                int userId = GetLoggedUserId();
                 BLL.BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLL.BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
                 ISGAksiyonTableSaveDto saveDto = await bllISGAksiyonTable.save(entity, userId);
                 return Ok(saveDto);
@@ -73,6 +79,11 @@ namespace AskalePortal.API.Controllers
             try
             {
                 BLL.BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLL.BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
+                if (bllISGAksiyonTable.GetByIDAll(id) == null)
+                {
+                    return Ok(0);
+                }
+
                 bllISGAksiyonTable.Delete(id);
                 return Ok(1);
             }
@@ -91,7 +102,7 @@ namespace AskalePortal.API.Controllers
         {
             BLL.BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLL.BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
 
-            ISGAksiyonTableSaveDto? isgAksiyonTable = _mapper.Map< ISGAksiyonTableSaveDto > (bllISGAksiyonTable.GetByID(id));
+            ISGAksiyonTableSaveDto? isgAksiyonTable = _mapper.Map<ISGAksiyonTableSaveDto>(bllISGAksiyonTable.GetByIDAll(id));
             if (isgAksiyonTable == null)
             {
                 return NotFound();
@@ -106,12 +117,12 @@ namespace AskalePortal.API.Controllers
         #region getAll
         [HttpPost("getAll")]
 
-        public ActionResult<object> getAll()
+        public ActionResult<List<ISGAksiyonTableSaveDto>> getAll()
         {
             BLL.BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLL.BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
 
-            List<Data.Models.ISGAksiyonTable>? listISGAksiyonTable = bllISGAksiyonTable.GetAll();
-            return Ok(listISGAksiyonTable);
+            List<Data.Models.ISGAksiyonTable> listISGAksiyonTable = bllISGAksiyonTable.GetAll();
+            return Ok(_mapper.Map<List<ISGAksiyonTableSaveDto>>(listISGAksiyonTable));
 
         }
         #endregion
@@ -121,7 +132,7 @@ namespace AskalePortal.API.Controllers
         public ActionResult<PageReturn<ISGAksiyonTableDto>> listByFilter([FromForm] FilterPageParam<IsgAksiyonTablePageableListParameter> filterPageParam)
         {
             BLL.BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLL.BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
-            PageReturn<ISGAksiyonTableDto> page = bllISGAksiyonTable.listByPageable(filterPageParam);
+            PageReturn<ISGAksiyonTableDto> page = bllISGAksiyonTable.listByPageable(filterPageParam, GetLoggedUserId());
             return Ok(page);
         }
         #endregion
@@ -132,7 +143,7 @@ namespace AskalePortal.API.Controllers
         {
             BLL.BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLL.BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
 
-            List<ISGAksiyonTableDto> dto = bllISGAksiyonTable.listFilter(filterParam);
+            List<ISGAksiyonTableDto> dto = bllISGAksiyonTable.listFilter(filterParam, GetLoggedUserId());
             return Ok(dto);
         }
         #endregion
@@ -176,6 +187,45 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        #region showPdf
+        [HttpPost("showPdf")]
+        public ActionResult<ResponseByteArray> showPdf(
+            [FromForm] int? idParam,
+            [FromForm] int? companyParam,
+            [FromForm] int? uygunsuzlukKaynagiParam,
+            [FromForm] int? birimParam,
+            [FromForm] bool? bittimiParam,
+            [FromForm] string? baslangicTarihiParam,
+            [FromForm] string? bitisTarihiParam)
+        {
+            try
+            {
+                BLLActions.ISGAksiyonReport report =
+                    new BLLActions.ISGAksiyonReport(_configuration, _env);
+
+                return Ok(report.CreatePdf(
+                    idParam,
+                    companyParam,
+                    uygunsuzlukKaynagiParam,
+                    birimParam,
+                    bittimiParam,
+                    baslangicTarihiParam,
+                    bitisTarihiParam));
+            }
+            catch (ArgumentException exception)
+            {
+                return BadRequest(exception.Message);
+            }
+            catch (FileNotFoundException exception)
+            {
+                return Problem(
+                    detail: exception.Message,
+                    title: "Ä°SG aksiyon takip raporu bulunamadÄ±.",
+                    statusCode: StatusCodes.Status500InternalServerError);
+            }
+        }
+        #endregion
+
         #region upload
 
         [HttpPost]
@@ -191,15 +241,15 @@ namespace AskalePortal.API.Controllers
         {
             if (targetId <= 0)
             {
-                return BadRequest("targetId geçersiz veya boþ.");
+                return BadRequest("targetId geÃ§ersiz veya boÅŸ.");
             }
 
             if (file == null || file.Length == 0)
             {
-                return BadRequest("Yüklenecek dosya bulunamadý.");
+                return BadRequest("YÃ¼klenecek dosya bulunamadÄ±.");
             }
 
-            // Projenizdeki ISG aksiyon BLL sýnýfýnýn ismine göre düzenleyin.
+            // Projenizdeki ISG aksiyon BLL sÄ±nÄ±fÄ±nÄ±n ismine gÃ¶re dÃ¼zenleyin.
             BLLActions.ISGAksiyonTable bllISGAksiyon =
                 new BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
 
@@ -208,7 +258,7 @@ namespace AskalePortal.API.Controllers
 
             if (isgAksiyonTable == null)
             {
-                return NotFound($"ISG aksiyon kaydý bulunamadý. Id: {targetId}");
+                return NotFound($"Ä°SG aksiyon kaydÄ± bulunamadÄ±. Id: {targetId}");
             }
 
             string? basePath = _env.IsDevelopment()
@@ -221,7 +271,7 @@ namespace AskalePortal.API.Controllers
             {
                 return StatusCode(
                     StatusCodes.Status500InternalServerError,
-                    "Dosya kayýt yolu tanýmlanmamýþ.");
+                    "Dosya kayÄ±t yolu tanÄ±mlanmamÄ±ÅŸ.");
             }
 
             string directoryPath = Path.Combine(
@@ -240,7 +290,7 @@ namespace AskalePortal.API.Controllers
                     continue;
                 }
 
-                // Kullanýcý tarafýndan gönderilen klasör bilgisini temizler.
+                // KullanÄ±cÄ± tarafÄ±ndan gÃ¶nderilen klasÃ¶r bilgisini temizler.
                 string originalFileName =
                     Path.GetFileName(formFile.FileName);
 
@@ -255,15 +305,15 @@ namespace AskalePortal.API.Controllers
                     nameWithoutExtension = "file";
                 }
 
-                // Java kodundaki 25 karakter sýnýrý.
+                // Java kodundaki 25 karakter sÄ±nÄ±rÄ±.
                 if (nameWithoutExtension.Length > 25)
                 {
                     nameWithoutExtension =
                         nameWithoutExtension.Substring(0, 25);
                 }
 
-                // Milisaniye eklenmesi ayný saniyede yüklenen dosyalarýn
-                // birbirinin üzerine yazýlma ihtimalini azaltýr.
+                // Milisaniye eklenmesi aynÄ± saniyede yÃ¼klenen dosyalarÄ±n
+                // birbirinin Ã¼zerine yazÄ±lma ihtimalini azaltÄ±r.
                 string datePart =
                     DateTime.Now.ToString("yyyyMMddHHmmssfff");
 
@@ -287,16 +337,18 @@ namespace AskalePortal.API.Controllers
 
             if (uploadedFileNames.Count == 0)
             {
-                return BadRequest("Geçerli bir dosya yüklenemedi.");
+                return BadRequest("GeÃ§erli bir dosya yÃ¼klenemedi.");
             }
 
-            // Java kodundaki dosya1$dosya2$dosya3 yapýsý.
+            // Java kodundaki dosya1$dosya2$dosya3 yapÄ±sÄ±.
             string fileNames =
                 string.Join("$", uploadedFileNames);
 
             isgAksiyonTable.fileOnceki = fileNames;
+            isgAksiyonTable.updatedDate = DateTime.Now;
+            isgAksiyonTable.updatedUserId = GetLoggedUserId();
 
-            // Projenizdeki metoda göre Save/Update çaðrýsýný uyarlayýn.
+            // Projenizdeki metoda gÃ¶re Save/Update Ã§aÄŸrÄ±sÄ±nÄ± uyarlayÄ±n.
             await bllISGAksiyon.Update(isgAksiyonTable);
 
             return Ok(new
@@ -323,12 +375,12 @@ namespace AskalePortal.API.Controllers
         {
             if (targetId <= 0)
             {
-                return BadRequest("targetId geçersiz veya boþ.");
+                return BadRequest("targetId geÃ§ersiz veya boÅŸ.");
             }
 
             if (file == null || file.Length == 0)
             {
-                return BadRequest("Yüklenecek dosya bulunamadý.");
+                return BadRequest("YÃ¼klenecek dosya bulunamadÄ±.");
             }
 
             BLLActions.ISGAksiyonTable bllISGAksiyon =
@@ -343,7 +395,7 @@ namespace AskalePortal.API.Controllers
             if (isgAksiyonTable == null)
             {
                 return NotFound(
-                    $"ISG aksiyon kaydý bulunamadý. Id: {targetId}");
+                    $"Ä°SG aksiyon kaydÄ± bulunamadÄ±. Id: {targetId}");
             }
 
             string? basePath = _env.IsDevelopment()
@@ -356,7 +408,7 @@ namespace AskalePortal.API.Controllers
             {
                 return StatusCode(
                     StatusCodes.Status500InternalServerError,
-                    "Dosya kayýt yolu tanýmlanmamýþ.");
+                    "Dosya kayÄ±t yolu tanÄ±mlanmamÄ±ÅŸ.");
             }
 
             string directoryPath = Path.Combine(
@@ -389,7 +441,7 @@ namespace AskalePortal.API.Controllers
                     nameWithoutExtension = "file";
                 }
 
-                // Java kodundaki 25 karakter sýnýrý.
+                // Java kodundaki 25 karakter sÄ±nÄ±rÄ±.
                 if (nameWithoutExtension.Length > 25)
                 {
                     nameWithoutExtension =
@@ -419,14 +471,16 @@ namespace AskalePortal.API.Controllers
 
             if (uploadedFileNames.Count == 0)
             {
-                return BadRequest("Geçerli bir dosya yüklenemedi.");
+                return BadRequest("GeÃ§erli bir dosya yÃ¼klenemedi.");
             }
 
-            // dosya1$dosya2$dosya3 formatýnda kaydeder.
+            // dosya1$dosya2$dosya3 formatÄ±nda kaydeder.
             string fileNames =
                 string.Join("$", uploadedFileNames);
 
             isgAksiyonTable.fileSonraki = fileNames;
+            isgAksiyonTable.updatedDate = DateTime.Now;
+            isgAksiyonTable.updatedUserId = GetLoggedUserId();
 
             await bllISGAksiyon.Update(isgAksiyonTable);
 

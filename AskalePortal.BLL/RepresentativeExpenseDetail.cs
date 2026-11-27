@@ -33,7 +33,15 @@ namespace AskalePortal.BLL
 
             public List<Data.Models.RepresentativeExpenseDetail> getByActive(int? repId, int? userId)
             {
-                List<Data.Models.RepresentativeExpenseDetail> liste = dal.Get(u => u.enabled && u.repId == repId && u.userId == userId).ToList();
+                List<Data.Models.RepresentativeExpenseDetail> liste = dal.Get(u =>
+                        u.enabled &&
+                        u.repId == repId &&
+                        u.userId == userId &&
+                        u.approved == null &&
+                        !u.isReplied)
+                    .OrderBy(u => u.createdDate)
+                    .ThenBy(u => u.Id)
+                    .ToList();
                 return liste;
             }
 
@@ -44,8 +52,8 @@ namespace AskalePortal.BLL
                     approved = u.approved == null
             ? "Onay Bekliyor"
             : (u.approved == true
-                ? "Onaylandı - " + (u.replyDate.HasValue ? u.replyDate.Value.ToString("MM.dd.yyyy HH:mm") : "")
-                : "Reddedildi - " + (u.replyDate.HasValue ? u.replyDate.Value.ToString("MM.dd.yyyy HH:mm") : "")),
+                ? "Onaylandı - " + (u.replyDate.HasValue ? u.replyDate.Value.ToString("dd.MM.yyyy") : "")
+                : "Reddedildi - " + (u.replyDate.HasValue ? u.replyDate.Value.ToString("dd.MM.yyyy") : "")),
 
                     shortDescription = u.user.shortDescription,
                     username = u.user.name,
@@ -58,6 +66,14 @@ namespace AskalePortal.BLL
             {
                 List<Data.Models.RepresentativeExpenseDetail> liste = dal.Get(u => u.enabled && u.repId ==repId ).ToList();
                 return liste;
+            }
+
+            public List<Data.Models.RepresentativeExpenseDetail> getByActiveRepId(int repId)
+            {
+                return dal.Get(u => u.enabled && u.repId == repId)
+                    .OrderBy(u => u.createdDate)
+                    .ThenBy(u => u.Id)
+                    .ToList();
             }
 
         }

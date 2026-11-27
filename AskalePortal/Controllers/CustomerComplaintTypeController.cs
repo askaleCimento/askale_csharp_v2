@@ -104,7 +104,7 @@ namespace AskalePortal.API.Controllers
         #region getById
         [HttpPost("getById")]
 
-        public ActionResult<object> getById([FromForm] int id)
+        public ActionResult<MusteriSikayetTipiSaveDto?> getById([FromForm] int id)
         {
             BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
 
@@ -113,7 +113,7 @@ namespace AskalePortal.API.Controllers
             {
                 return NotFound();
             }
-            return Ok(tip);
+            return Ok(_mapper.Map<MusteriSikayetTipiSaveDto?>(tip));
 
 
         }

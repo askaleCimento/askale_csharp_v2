@@ -1,6 +1,8 @@
 ﻿using AskalePortal.Data.Models;
 using AskalePortal.Data.RequestModel;
 using AskalePortal.Data.ResponseModels;
+using AskalePortal.Data.ResponseParams;
+using AskalePortal.Data.SAP.Models;
 using AutoMapper;
 
 namespace AskalePortal.API.Mapper
@@ -113,6 +115,18 @@ namespace AskalePortal.API.Mapper
             CreateMap<CompanySectionSaveDto, CompanySection>();
             CreateMap<CompanySaveDto, Company>();
             CreateMap<Company, CompanySaveDto>();
+            CreateMap<KarlilikRaporuSelectOptionDto, SelectOption>()
+                .ForMember(destination => destination.SIGN, option => option.MapFrom(source => source.sign))
+                .ForMember(destination => destination.OPTION, option => option.MapFrom(source => source.option))
+                .ForMember(destination => destination.LOW, option => option.MapFrom(source => source.low))
+                .ForMember(destination => destination.HIGH, option => option.MapFrom(source => source.high));
+            CreateMap<KarlilikRaporuSapRow, KarlilikRaporuListDto>()
+                .ForMember(destination => destination.musteriAdi, option => option.MapFrom(source => source.MusteriAdi))
+                .ForMember(destination => destination.urun, option => option.MapFrom(source => source.Urun))
+                .ForMember(destination => destination.bolge, option => option.MapFrom(source => source.Bolge))
+                .ForMember(destination => destination.tonaj, option => option.MapFrom(source => source.Tonaj))
+                .ForMember(destination => destination.fiyat, option => option.MapFrom(source => source.Fiyat))
+                .ForMember(destination => destination.fabrikaAdi, option => option.MapFrom(source => source.FabrikaAdi));
             CreateMap<HelpDeskCategorySaveDto, HelpDeskCategory>();
             CreateMap<HelpDeskCategory, HelpDeskCategorySaveDto>();
             CreateMap<HelpDeskDemandRuleSaveDto, HelpDeskDemandRule>();
@@ -127,6 +141,13 @@ namespace AskalePortal.API.Mapper
             CreateMap<DahiliYazismaTable, InternalCorrespondenceSaveDto>();
             CreateMap<IcYazismalarTableSaveDto, IcYazismalarTable>();
             CreateMap<IcYazismalarTable, IcYazismalarTableSaveDto>();
+            CreateMap<AccountPaymentKalemSAPSaveDto, AccountPaymentKalemSAPTable>();
+            CreateMap<AccountPaymentKalemSAPTable, AccountPaymentKalemSAPSaveDto>();
+            CreateMap<TransferPaymentKalemSAPSaveDto, TransferPaymentKalemSAPTable>();
+            CreateMap<TransferPaymentKalemSAPTable, TransferPaymentKalemSAPSaveDto>();
+            CreateMap<IcYazismalarMesajTableSaveDto, IcYazismalarMesajTable>();
+            CreateMap<IcYazismalarMesajTable, IcYazismalarMesajTableSaveDto>();
+            CreateMap(typeof(PageReturn<>), typeof(PageReturn<>));
             CreateMap<HRDepartmanTableSaveDto, HRDepartmanTable>();
             CreateMap<HRDepartmanTable, HRDepartmanTableSaveDto>();
             CreateMap<RoleDetailSaveDto, RoleDetail>();
@@ -149,16 +170,48 @@ namespace AskalePortal.API.Mapper
             CreateMap<ApprovalProcess, ApprovalProcessSaveDto>();
             CreateMap<ApprovalProcessDetailSaveDto, ApprovalProcessDetail>();
             CreateMap<ApprovalProcessDetail, ApprovalProcessDetailSaveDto>();
-            CreateMap<MusteriSikayetTipiSaveDto, MusteriSikayetTipi>();
-            CreateMap<MusteriSikayetTipi, MusteriSikayetTipiSaveDto>();
-            CreateMap<CustomerComplaintSaveDto, MusteriSikayetForm>();
-            CreateMap<MusteriSikayetForm, CustomerComplaintSaveDto>();
-            CreateMap<CustomerComplaintActionSaveDto, MusteriSikayetAction>();
-            CreateMap<MusteriSikayetAction, CustomerComplaintActionSaveDto>();
-            CreateMap<ISGAksiyonTableSaveDto, ISGAksiyonTable>();
-            CreateMap<ISGAksiyonTable, ISGAksiyonTableSaveDto>();
-            CreateMap<ISGAksiyonTakipTableSaveDto, ISGAksiyonTakipTable>();
-            CreateMap<ISGAksiyonTakipTable, ISGAksiyonTakipTableSaveDto>();
+            CreateMap<MusteriSikayetTipiSaveDto, MusteriSikayetTipi>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<MusteriSikayetTipi, MusteriSikayetTipiSaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
+            CreateMap<CustomerComplaintSaveDto, MusteriSikayetForm>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<MusteriSikayetForm, CustomerComplaintSaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
+            CreateMap<CustomerComplaintActionSaveDto, MusteriSikayetAction>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<MusteriSikayetAction, CustomerComplaintActionSaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
+            CreateMap<MusteriSikayetCategorySaveDto, MusteriSikayetCategory>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<MusteriSikayetCategory, MusteriSikayetCategorySaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
+            CreateMap<MusteriSikayetCloseSaveDto, MusteriSikayetKapatma>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<MusteriSikayetKapatma, MusteriSikayetCloseSaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
+            CreateMap<ISGAksiyonTableSaveDto, ISGAksiyonTable>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<ISGAksiyonTable, ISGAksiyonTableSaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
+            CreateMap<ISGAksiyonTakipTableSaveDto, ISGAksiyonTakipTable>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<ISGAksiyonTakipTable, ISGAksiyonTakipTableSaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
             CreateMap<IcYazismaHierarchyTableSaveDto, IcYazismaHierarchyTable>();
             CreateMap<IcYazismaHierarchyTable, IcYazismaHierarchyTableSaveDto>();
             CreateMap<BolumUserHierarchyTableSaveDto, BolumUserHierarchyTable>();
@@ -179,10 +232,18 @@ namespace AskalePortal.API.Mapper
             CreateMap<ActiveProcess, ActiveProcessSaveDto>();
             CreateMap<ISGUserSaveDto, ISGUser>();
             CreateMap<ISGUser, ISGUserSaveDto>();
-            CreateMap<MusteriSikayetEmailSaveDto, MusteriSikayetEmail>();
-            CreateMap<MusteriSikayetEmail, MusteriSikayetEmailSaveDto>();
-            CreateMap<MusteriSikayetActionTypeSaveDto, MusteriSikayetAksiyonTipi>();
-            CreateMap<MusteriSikayetAksiyonTipi, MusteriSikayetActionTypeSaveDto>();
+            CreateMap<MusteriSikayetEmailSaveDto, MusteriSikayetEmail>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<MusteriSikayetEmail, MusteriSikayetEmailSaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
+            CreateMap<MusteriSikayetActionTypeSaveDto, MusteriSikayetAksiyonTipi>()
+                .ForMember(destination => destination.updatedDate,
+                    option => option.MapFrom(source => ParseNullableDate(source.updateDate)));
+            CreateMap<MusteriSikayetAksiyonTipi, MusteriSikayetActionTypeSaveDto>()
+                .ForMember(destination => destination.updateDate,
+                    option => option.MapFrom(source => FormatNullableDate(source.updatedDate)));
             
         }
 

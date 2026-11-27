@@ -15,6 +15,24 @@ namespace AskalePortal.BLL
             public DahiliYazismaMessage(IConfiguration configuration, IWebHostEnvironment env) : base(configuration, env)
             {
             }
+
+            public async Task<AskalePortal.Data.Models.DahiliYazismaMessage?> Add(
+                AskalePortal.Data.Models.DahiliYazismaMessage entity,
+                int userId)
+            {
+                if (entity.Id == 0)
+                {
+                    entity.createdDate = DateTime.Now;
+                    entity.createdUserId = userId;
+                }
+                else
+                {
+                    entity.updatedDate = DateTime.Now;
+                    entity.updatedUserId = userId;
+                }
+
+                return await base.Add(entity);
+            }
             public bool GetByDahiliIdAndUserId(int dahiliYazismaId, int userId)
             {
                return dal.Get(u => u.enabled == true && u.userId == userId && u.dahiliYazismaId == dahiliYazismaId).Any();

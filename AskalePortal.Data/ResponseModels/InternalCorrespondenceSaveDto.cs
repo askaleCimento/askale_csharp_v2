@@ -54,5 +54,7 @@ namespace AskalePortal.Data.ResponseModels
         public bool? redEttiMi{get;set;}
         public bool? kanalBittiMi{get;set;}
         public bool? bittiMi{get;set;}
+        public string? note{get;set;}
+        public int? noteUserId{get;set;}
     }
 }

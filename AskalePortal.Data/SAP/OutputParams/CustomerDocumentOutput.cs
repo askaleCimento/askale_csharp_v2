@@ -114,6 +114,7 @@ namespace AskalePortal.Data.SAP.OutputParams
         [SapName("GJAHR")]
         public string? GJAHR { get; set; }
 
+
         [SapName("DMBE2")]
         public string? DMBE2 { get; set; }
 

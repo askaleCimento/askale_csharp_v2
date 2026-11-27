@@ -83,6 +83,21 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        [HttpPost("getListRoleKarlilikRaporu")]
+        public ActionResult<List<CompanySaveDto>> GetListRoleKarlilikRaporu()
+        {
+            int userId = 0;
+            if (HttpContext.User.Identity is ClaimsIdentity identity)
+            {
+                int.TryParse(identity.FindFirst("userId")?.Value, out userId);
+            }
+
+            BLLActions.Companies bllCompany =
+                new BLLActions.Companies(_configuration, _env, _mapper);
+
+            return Ok(bllCompany.GetByRoleIdKarlilikRaporu(userId));
+        }
+
         #region Save
         [HttpPost("save")]
         public async Task<ActionResult<CompanySaveDto>> save([FromForm] CompanySaveDto? entity)

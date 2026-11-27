@@ -1,4 +1,4 @@
-using AskalePortal.API.Security;
+using AskalePortal.API.Security.Auth;
 using AskalePortal.API.Infrastructure.Errors;
 using AskalePortal.BLL;
 using AskalePortal.Data.Functions;
@@ -25,18 +25,21 @@ namespace AskalePortal.API.Controllers
         private readonly IWebHostEnvironment _env;
         private readonly IMapper _mapper;
         private readonly ILogger<AdminUserController> _logger;
+        private readonly IAuthService _authService;
 
 
         public AdminUserController(
             IConfiguration configuration,
             IWebHostEnvironment env,
             IMapper mapper,
-            ILogger<AdminUserController> logger)
+            ILogger<AdminUserController> logger,
+            IAuthService authService)
         {
             _configuration = configuration;
             _env = env;
             _mapper = mapper;
             _logger = logger;
+            _authService = authService;
         }
 
 
@@ -64,15 +67,22 @@ namespace AskalePortal.API.Controllers
 
             try
             {
-                Token token = await TokenHandler.CreateToken(
-                    _configuration,
-                    _env,
-                    _mapper,
-                    username,
-                    password,
-                    clientIp);
+                // Eski endpoint'in cevap biçimini korurken tokenı ortak auth
+                // servisinden üret. Böylece JWT; sid, jti ve sunucu tarafındaki
+                // refresh oturumu ile yeni doğrulama zincirine uyumlu olur.
+                var token = await _authService.LoginAsync(
+                    new LoginRequest
+                    {
+                        Username = username,
+                        Password = password,
+                        Ip = clientIp,
+                        UseRefreshCookie = false
+                    },
+                    clientIp,
+                    Request.Headers.UserAgent.ToString(),
+                    HttpContext.RequestAborted);
 
-                if (token.AccessToken == "kullanıcı yok")
+                if (token is null)
                 {
                     _logger.LogWarning(
                         "Login failed because the credentials were invalid. Username: {Username}, IP: {Ip}, TraceId: {TraceId}",
@@ -462,6 +472,22 @@ namespace AskalePortal.API.Controllers
             AdminUser? saveUser = await bllAdminUsers.saveHRUser(user, userId);
             return Ok(saveUser);
 
+        }
+        [HttpPost("changeHRApprovedUser")]
+        public async Task<ActionResult<int>> changeHRApprovedUser([FromForm] ChangeApproverDto request)
+        {
+            int changedByUserId = 0;
+            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
+                changedByUserId = int.Parse(claimsIdentity.FindFirst("userId")?.Value ?? "0");
+
+            BLLActions.AdminUsers bllAdminUsers =
+                new BLLActions.AdminUsers(_configuration, _env, _mapper);
+            int result = await bllAdminUsers.ChangeHRApprovedUser(
+                request.userOld,
+                request.userNew,
+                request.listCompanyIds,
+                changedByUserId);
+            return Ok(result);
         }
         [HttpPost("listRoleId")]
         public ActionResult<List<AdminUserSaveDto>> listByRoleId([FromForm] int userId)

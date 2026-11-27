@@ -41,6 +41,37 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        [HttpPost("delete")]
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            BLLActions.MusteriSikayetAction bllMusteriSikayetAction =
+                new BLLActions.MusteriSikayetAction(_configuration, _env, _mapper);
+            if (bllMusteriSikayetAction.GetByID(id) == null)
+            {
+                return Ok(0);
+            }
+
+            bllMusteriSikayetAction.Delete(id);
+            return Ok(1);
+        }
+
+        [HttpPost("getById")]
+        public ActionResult<CustomerComplaintActionSaveDto?> getById([FromForm] int id)
+        {
+            BLLActions.MusteriSikayetAction bllMusteriSikayetAction =
+                new BLLActions.MusteriSikayetAction(_configuration, _env, _mapper);
+            MusteriSikayetAction? action = bllMusteriSikayetAction.GetByID(id);
+            return Ok(_mapper.Map<CustomerComplaintActionSaveDto?>(action));
+        }
+
+        [HttpPost("getAll")]
+        public ActionResult<List<CustomerComplaintActionSaveDto>> getAll()
+        {
+            BLLActions.MusteriSikayetAction bllMusteriSikayetAction =
+                new BLLActions.MusteriSikayetAction(_configuration, _env, _mapper);
+            return Ok(_mapper.Map<List<CustomerComplaintActionSaveDto>>(bllMusteriSikayetAction.GetAll()));
+        }
+
         #region upload
         [HttpPost]
         [Route("upload")]
@@ -64,6 +95,7 @@ namespace AskalePortal.API.Controllers
                     }
                     else
                     {
+                        System.IO.Directory.CreateDirectory(filePath);
                         string fileName = Path.GetFileNameWithoutExtension(formFile.FileName) + "-" + DateTimeOffset.Now.ToUnixTimeSeconds() + Path.GetExtension(formFile.FileName);
 
                         string fileFull = Path.Combine(filePath, fileName);
@@ -83,7 +115,8 @@ namespace AskalePortal.API.Controllers
                         f.moduleId = (int)CommonConstants.MODULES.MUSTERI_SIKAYET_AKSIYON;
                         f.enabled = true;
                         f.targetId = targetId;
-                        f.filePath = filePath;
+                        f.filePath = fileName;
+                        f.visitorCount = 0;
                         f.createdUserId = userId;
                         f.createdDate = DateTime.Now;
                         f.title = fileName;

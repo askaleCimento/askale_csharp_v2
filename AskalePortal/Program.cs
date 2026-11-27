@@ -19,6 +19,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Serialization;
+using AskalePortal.BLL;
+using AskalePortal.API.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,7 +34,9 @@ if (OperatingSystem.IsWindows())
 }
 
 // Optional local secret; environment and command-line settings take precedence.
-builder.Configuration.AddJsonFile("appsettings.OpenAI.local.json", optional: true, reloadOnChange: true)
+builder.Configuration
+    .AddJsonFile("appsettings.OpenAI.local.json", optional: true, reloadOnChange: true)
+    .AddJsonFile("appsettings.Jobs.local.json", optional: true, reloadOnChange: true)
     .AddEnvironmentVariables().AddCommandLine(args);
 builder.Services.Configure<AskalePortal.API.Services.ChatGpt.OpenAiChatOptions>(
     builder.Configuration.GetSection("OpenAI"));
@@ -43,6 +47,7 @@ builder.Services.AddEducationModule(
 
 // Ortak servisler
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ISftpServer, SftpServer>();
 builder.Services.AddProblemDetails();
 builder.Services.AddScoped<DetachedEntityResultFilter>();
 builder.Services.AddScoped<PaginationResultFilter>();
@@ -142,6 +147,27 @@ if (refreshTokenCleanupEnabled)
 {
     builder.Services.AddHostedService<RefreshTokenCleanupService>();
 }
+
+builder.Services
+    .AddOptions<HRAnnualLeaveSapIntegrationJobOptions>()
+    .Bind(builder.Configuration.GetSection(
+        HRAnnualLeaveSapIntegrationJobOptions.SectionName));
+builder.Services
+    .AddOptions<UserLogsDeletionJobOptions>()
+    .Bind(builder.Configuration.GetSection(
+        UserLogsDeletionJobOptions.SectionName));
+builder.Services
+    .AddOptions<EArsivFaturaJobOptions>()
+    .Bind(builder.Configuration.GetSection(
+        EArsivFaturaJobOptions.SectionName));
+
+builder.Services.AddHttpClient(
+    EArsivFaturaJob.HttpClientName,
+    httpClient => httpClient.Timeout = TimeSpan.FromMinutes(2));
+
+builder.Services.AddHostedService<HRAnnualLeaveSapIntegrationJob>();
+builder.Services.AddHostedService<UserLogsDeletionJob>();
+builder.Services.AddHostedService<EArsivFaturaJob>();
 
 // Controller ve JSON ayarları
 builder.Services
@@ -294,17 +320,33 @@ builder.Services
 
                 var db = context.HttpContext.RequestServices.GetRequiredService<DBDataContext>();
                 var now = DateTime.UtcNow;
-                var identityValid = await db.AdminUser
-                    .AsNoTracking()
-                    .AnyAsync(
-                        user => user.Id == userId &&
-                                user.enabled && db.AuthRefreshTokens.Any(token =>
-                                    token.UserId == userId &&
-                                    token.SessionId == sessionId &&
-                                    token.RevokedAtUtc == null &&
-                                    token.UsedAtUtc == null &&
-                                    token.ExpiresAtUtc > now),
-                        context.HttpContext.RequestAborted);
+                var requestAborted = context.HttpContext.RequestAborted;
+                bool identityValid;
+
+                try
+                {
+                    identityValid = await db.AdminUser
+                        .AsNoTracking()
+                        .AnyAsync(
+                            user => user.Id == userId &&
+                                    user.enabled && db.AuthRefreshTokens.Any(token =>
+                                        token.UserId == userId &&
+                                        token.SessionId == sessionId &&
+                                        token.RevokedAtUtc == null &&
+                                        token.UsedAtUtc == null &&
+                                        token.ExpiresAtUtc > now),
+                            requestAborted);
+                }
+                catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+                {
+                    var logger = context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("JwtAuthentication");
+                    logger.LogDebug(
+                        "JWT session validation stopped because the request was cancelled. Path: {Path}",
+                        context.HttpContext.Request.Path);
+                    return;
+                }
 
                 if (!identityValid)
                 {

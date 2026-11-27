@@ -156,6 +156,14 @@ namespace AskalePortal.BLL
         string categoryName, string createdUserName, List<AttachedFile> attachedFiles)
             {
                 string content = ReadTemplate(_configuration, env, "emailMusteriSikayet.html");
+                string attachedFilesHtml = attachedFiles != null && attachedFiles.Count > 0
+                    ? "<ul>" + string.Join(
+                        string.Empty,
+                        attachedFiles.Select(file =>
+                            $"<li>{WebUtility.HtmlEncode(file.title ?? file.filePath)}</li>")) + "</ul>"
+                    : "-";
+
+                content = content.Replace("{title}", "Müşteri Şikayet Talebi");
                 content = content.Replace("{Id}", entity.Id.ToString());
                 content = content.Replace("{FabrikaAdi}", companyName.ToString());
                 content = content.Replace("{CategoryName}", categoryName);
@@ -170,7 +178,7 @@ namespace AskalePortal.BLL
                 content = content.Replace("{name}", createdUserName);
                 content = content.Replace("{createdDate}", entity.createdDate.ToString("dd.MM.yyyy"));
                 content = content.Replace("{description}", entity.description.ToString());
-                content = content.Replace("{attachedFiles}", attachedFiles.ToString());
+                content = content.Replace("{attachedFiles}", attachedFilesHtml);
                 content = content.Replace("{footer}", "Copyright &copy; 2016 Aşkale Çimento");
                 content = content.Replace("{okLink}", CommonConstants.OkNoLinks.OK_LINK);
                 content = content.Replace("{noLink}", CommonConstants.OkNoLinks.NO_LINK);
@@ -234,12 +242,13 @@ namespace AskalePortal.BLL
 
             public static string ReplaceThymeleafText(string content, string key, string value)
             {
-                string pattern = $@"(?<open><(?<tag>[A-Za-z0-9]+)\b[^>]*?)\s+th:(?:u)?text=""\$\{{{Regex.Escape(key)}\}}""(?<openEnd>[^>]*>).*?(?<close></\k<tag>>)";
-                string encodedValue = WebUtility.HtmlEncode(value ?? string.Empty);
+                string pattern = $@"(?<open><(?<tag>[A-Za-z0-9]+)\b[^>]*?)\s+th:(?<unescaped>u)?text=""\$\{{{Regex.Escape(key)}\}}""(?<openEnd>[^>]*>).*?(?<close></\k<tag>>)";
                 return Regex.Replace(content, pattern, match =>
                     match.Groups["open"].Value
                     + match.Groups["openEnd"].Value
-                    + encodedValue
+                    + (match.Groups["unescaped"].Success
+                        ? value ?? string.Empty
+                        : WebUtility.HtmlEncode(value ?? string.Empty))
                     + match.Groups["close"].Value,
                     RegexOptions.Singleline);
             }

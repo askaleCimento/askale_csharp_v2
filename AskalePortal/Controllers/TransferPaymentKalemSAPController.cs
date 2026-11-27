@@ -36,6 +36,66 @@ namespace AskalePortal.API.Controllers
             return int.TryParse(claimValue, out int userId) ? userId : 0;
         }
 
+        [HttpPost("save")]
+        public async Task<ActionResult<TransferPaymentKalemSAPSaveDto?>> save(
+            [FromForm] TransferPaymentKalemSAPSaveDto request)
+        {
+            int userId = GetCurrentUserId();
+            AskalePortal.Data.Models.TransferPaymentKalemSAPTable entity =
+                _mapper.Map<AskalePortal.Data.Models.TransferPaymentKalemSAPTable>(request);
+            BLLActions.TransferPaymentKalemSAPTable bllTransferPaymentKalemSAPTable =
+                new BLLActions.TransferPaymentKalemSAPTable(_configuration, _env, _mapper, _server);
+
+            if (entity.Id == 0)
+            {
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                AskalePortal.Data.Models.TransferPaymentKalemSAPTable? created =
+                    await bllTransferPaymentKalemSAPTable.Add(entity);
+                return Ok(_mapper.Map<TransferPaymentKalemSAPSaveDto?>(created));
+            }
+
+            entity.updatedDate = DateTime.Now;
+            entity.updatedUserId = userId;
+            AskalePortal.Data.Models.TransferPaymentKalemSAPTable updated =
+                await bllTransferPaymentKalemSAPTable.Update(entity);
+            return Ok(_mapper.Map<TransferPaymentKalemSAPSaveDto>(updated));
+        }
+
+        [HttpPost("delete")]
+        public IActionResult delete([FromForm] int id)
+        {
+            BLLActions.TransferPaymentKalemSAPTable bllTransferPaymentKalemSAPTable =
+                new BLLActions.TransferPaymentKalemSAPTable(_configuration, _env, _mapper, _server);
+            if (bllTransferPaymentKalemSAPTable.GetByID(id) == null)
+            {
+                return Ok(0);
+            }
+
+            bllTransferPaymentKalemSAPTable.Delete(id);
+            return Ok(1);
+        }
+
+        [HttpPost("getById")]
+        public ActionResult<TransferPaymentKalemSAPSaveDto> getById([FromForm] int id)
+        {
+            BLLActions.TransferPaymentKalemSAPTable bllTransferPaymentKalemSAPTable =
+                new BLLActions.TransferPaymentKalemSAPTable(_configuration, _env, _mapper, _server);
+            AskalePortal.Data.Models.TransferPaymentKalemSAPTable? entity = bllTransferPaymentKalemSAPTable.GetByID(id);
+            return entity == null
+                ? NotFound()
+                : Ok(_mapper.Map<TransferPaymentKalemSAPSaveDto>(entity));
+        }
+
+        [HttpPost("getAll")]
+        public ActionResult<List<TransferPaymentKalemSAPSaveDto>> getAll()
+        {
+            BLLActions.TransferPaymentKalemSAPTable bllTransferPaymentKalemSAPTable =
+                new BLLActions.TransferPaymentKalemSAPTable(_configuration, _env, _mapper, _server);
+            return Ok(_mapper.Map<List<TransferPaymentKalemSAPSaveDto>>(
+                bllTransferPaymentKalemSAPTable.GetAll()));
+        }
+
         #region listFilterByName1 
         [HttpPost("listFilterByName1")]
         public ActionResult<List<TransferPaymentKalemActiveDto>> listFilterByCompanyIdAndVendorCode([FromForm] FilterParam<TransferPaymentKalemActiveDtoParameter> filterParam)

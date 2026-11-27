@@ -15,6 +15,7 @@ namespace AskalePortal.API.Controllers;
 public sealed class AuthController(
     IAuthService authService,
     IOptions<JwtOptions> options,
+    IWebHostEnvironment environment,
     ILogger<AuthController> logger) : ControllerBase
 {
     private readonly JwtOptions _options = options.Value;
@@ -86,7 +87,11 @@ public sealed class AuthController(
 
         if (result is null)
         {
-            if (cookieMode) DeleteRefreshCookie();
+            // Do not delete the cookie here. Two browser tabs can legitimately
+            // submit the same rotating refresh token at nearly the same time.
+            // The losing response must not erase the newer cookie written by
+            // the successful response. An invalid cookie is harmless and is
+            // overwritten on the next successful login.
             return Unauthorized(ApiErrorWriter.Create(HttpContext, StatusCodes.Status401Unauthorized,
                 "AUTH_INVALID_REFRESH_TOKEN", "Oturum yenilenemedi. Yeniden giriş yapın."));
         }
@@ -156,14 +161,15 @@ public sealed class AuthController(
 
     private void SetRefreshCookie(string refreshToken, DateTime expiresAtUtc)
     {
+        var secureCookie = environment.IsProduction() || Request.IsHttps;
         Response.Cookies.Append(
             _options.RefreshCookieName,
             refreshToken,
             new CookieOptions
             {
                 HttpOnly = true,
-                Secure = Request.IsHttps,
-                SameSite = Request.IsHttps ? SameSiteMode.None : SameSiteMode.Lax,
+                Secure = secureCookie,
+                SameSite = secureCookie ? SameSiteMode.None : SameSiteMode.Lax,
                 Expires = new DateTimeOffset(DateTime.SpecifyKind(expiresAtUtc, DateTimeKind.Utc)),
                 IsEssential = true,
                 Path = _options.RefreshCookiePath
@@ -172,13 +178,14 @@ public sealed class AuthController(
 
     private void DeleteRefreshCookie()
     {
+        var secureCookie = environment.IsProduction() || Request.IsHttps;
         Response.Cookies.Delete(
             _options.RefreshCookieName,
             new CookieOptions
             {
                 HttpOnly = true,
-                Secure = Request.IsHttps,
-                SameSite = Request.IsHttps ? SameSiteMode.None : SameSiteMode.Lax,
+                Secure = secureCookie,
+                SameSite = secureCookie ? SameSiteMode.None : SameSiteMode.Lax,
                 Path = _options.RefreshCookiePath
             });
     }

@@ -74,6 +74,61 @@ namespace AskalePortal.BLL
                     $"Geçersiz tarih değeri: '{value}'.",
                     parameterName);
             }
+
+            public async Task<Data.Models.HRExpenseWithOutTripTable> Save(
+                HRExpenseWithOutTripTableSaveDto entity,
+                int userId)
+            {
+                ArgumentNullException.ThrowIfNull(entity);
+
+                DateTime? gidisTarihi = ParseOptionalDate(entity.gidisTarihi, nameof(entity.gidisTarihi));
+                DateTime? donusTarihi = ParseOptionalDate(entity.donusTarihi, nameof(entity.donusTarihi));
+
+                if (entity.id is null)
+                {
+                    if (userId <= 0)
+                        throw new InvalidOperationException("Kayıt oluşturan kullanıcı bulunamadı.");
+
+                    var model = new Data.Models.HRExpenseWithOutTripTable
+                    {
+                        userId = entity.userId
+                            ?? throw new ArgumentException("Kullanıcı zorunludur.", nameof(entity.userId)),
+                        gidisTarihi = gidisTarihi,
+                        donusTarihi = donusTarihi,
+                        destinationLocationId = entity.destinationLocationId
+                            ?? throw new ArgumentException("Gidiş yeri zorunludur.", nameof(entity.destinationLocationId)),
+                        digerDestination = entity.digerDestination,
+                        tripDescriptionId = entity.tripDescriptionId
+                            ?? throw new ArgumentException("Seyahat açıklama türü zorunludur.", nameof(entity.tripDescriptionId)),
+                        tripDescription = entity.tripDescription,
+                        onaySirasi = entity.onaySirasi,
+                        approval = entity.approval,
+                        lastApproved = entity.lastApproved,
+                        createdDate = DateTime.Now,
+                        createdUserId = userId,
+                        enabled = true
+                    };
+
+                    return await Add(model)
+                        ?? throw new InvalidOperationException("Bölgesel harcama kaydı oluşturulamadı.");
+                }
+
+                Data.Models.HRExpenseWithOutTripTable current = GetByID(entity.id.Value)
+                    ?? throw new KeyNotFoundException($"{entity.id.Value} numaralı bölgesel harcama kaydı bulunamadı.");
+
+                current.userId = entity.userId ?? current.userId;
+                current.gidisTarihi = gidisTarihi;
+                current.donusTarihi = donusTarihi;
+                current.destinationLocationId = entity.destinationLocationId ?? current.destinationLocationId;
+                current.digerDestination = entity.digerDestination;
+                current.tripDescriptionId = entity.tripDescriptionId ?? current.tripDescriptionId;
+                current.tripDescription = entity.tripDescription;
+                current.updatedDate = DateTime.Now;
+                current.updatedUserId = userId > 0 ? userId : null;
+                current.enabled = true;
+
+                return await Update(current);
+            }
             public List<AskalePortal.Data.Models.HRExpenseWithOutTripTable> GetUserTrip(int userId, int activePage, int pageSize)
             {
                 (activePage, pageSize) = GetPaging(activePage, pageSize);
@@ -338,23 +393,23 @@ namespace AskalePortal.BLL
                 result.totalElements = query.Count();
 
                 // SAYFALAMA
-                result.content = query.Select(u=> new HRExpenseWithOutTripTableSaveDto
+                result.content = query.Select(u => new HRExpenseWithOutTripTableSaveDto
                 {
-                    approval=u.approval,
-                    createdDate=u.createdDate.ToString(),
-                    createdUserId=u.createdUserId,
-                    destinationLocationId=u.destinationLocationId,
-                    digerDestination=u.digerDestination,
-                    donusTarihi= u.donusTarihi.HasValue ? u.donusTarihi.Value.ToString("dd.MM.yyyy") : null,
-                    enabled =u.enabled,
+                    approval = u.approval,
+                    createdDate = u.createdDate.ToString("dd.MM.yyyy"),
+                    createdUserId = u.createdUserId,
+                    destinationLocationId = u.destinationLocationId,
+                    digerDestination = u.digerDestination,
+                    donusTarihi = u.donusTarihi.HasValue ? u.donusTarihi.Value.ToString("dd.MM.yyyy") : null,
+                    enabled = u.enabled,
                     gidisTarihi = u.gidisTarihi.HasValue ? u.gidisTarihi.Value.ToString("dd.MM.yyyy") : null,
-                    id=u.Id,
-                    lastApproved=u.lastApproved,
-                    onaySirasi=u.onaySirasi,
-                    tripDescription=u.tripDescription,
-                    tripDescriptionId=u.tripDescriptionId,
-                    updateDate=u.updatedDate.ToString(),
-                    updatedUserId=u.updatedUserId,
+                    id = u.Id,
+                    lastApproved = u.lastApproved,
+                    onaySirasi = u.onaySirasi,
+                    tripDescription = u.tripDescription,
+                    tripDescriptionId = u.tripDescriptionId,
+                    updateDate = u.updatedDate.HasValue ? u.updatedDate.Value.ToString("dd.MM.yyyy") : null,
+                    updatedUserId = u.updatedUserId,
                     userId = u.userId
                 })
                     .OrderByDescending(x => x.id)
@@ -398,7 +453,7 @@ namespace AskalePortal.BLL
                     .Select(a => new HRExpenseTripDto
                     {
                         id = a.Id,
-                        description = a.tripDesciption,
+                        description = a.tripDescription ?? a.tripDesciption,
                         destination = a.destinationLocation.destinationLocation,
                         donusTarihi = a.donusTarihi.HasValue
                             ? a.donusTarihi.Value.ToString("dd.MM.yyyy")
@@ -428,27 +483,15 @@ namespace AskalePortal.BLL
                     filterPageParam.userId,
                     filters?.userId);
 
-                var bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
-                AdminUser? user = bllAdminUsers.GetByID(requestUserId);
-                if (user == null)
+                if (requestUserId == 0)
                     return result;
-
-                var bllRoleDetails = new BLLActions.RoleDetails(_configuration, _env, _mapper);
-                RoleDetail? roleDetail = bllRoleDetails.GetByRoleIDAndModuleID(
-                    user.roleId,
-                    (int)CommonConstants.MODULES.HR_EXPENSE_CONTROL);
-                bool canSeeAll = user.roleId == 1 || roleDetail?.canSeeLogs == true;
 
                 IQueryable<Data.Models.HRExpenseWithOutTripTable> query = dal.Get(a =>
                         a.enabled &&
+                        a.userId == requestUserId &&
                         a.HRExpenseWithOutTable.Any(b =>
-                            b.currentStateId == 1 &&
-                            b.enabled &&
-                            (canSeeAll || b.createdUserId == requestUserId)))
+                            b.enabled))
                     .AsNoTracking();
-
-                if (filters?.filterUserId is > 0)
-                    query = query.Where(a => a.userId == filters.filterUserId.Value);
 
                 if (filters?.filterDestination is > 0)
                     query = query.Where(a => a.destinationLocationId == filters.filterDestination.Value);
@@ -467,7 +510,7 @@ namespace AskalePortal.BLL
                     .Take(pageSize)
                     .Select(u => new HRExpenseTripDto
                     {
-                        description = u.tripDesciption,
+                        description = u.tripDescription ?? u.tripDesciption,
                         destination = u.destinationLocation.destinationLocation,
                         donusTarihi = u.donusTarihi.HasValue
                             ? u.donusTarihi.Value.ToString("dd.MM.yyyy")
@@ -535,7 +578,7 @@ namespace AskalePortal.BLL
                     {
                         approval = u.approval,
                         enabled = u.enabled,
-                        createdDate = u.createdDate.ToString(),
+                        createdDate = u.createdDate.ToString("dd.MM.yyyy"),
                         createdUserId = u.createdUserId,
                         destinationLocationId = u.destinationLocationId,
                         digerDestination = u.digerDestination,
@@ -550,7 +593,7 @@ namespace AskalePortal.BLL
                         onaySirasi = u.onaySirasi,
                         tripDescription = u.tripDescription,
                         tripDescriptionId = u.tripDescriptionId,
-                        updateDate = u.updatedDate.ToString(),
+                        updateDate = u.updatedDate.HasValue ? u.updatedDate.Value.ToString("dd.MM.yyyy") : null,
                         updatedUserId = u.updatedUserId,
                         userId = u.userId
 
@@ -617,7 +660,7 @@ namespace AskalePortal.BLL
                     .Take(pageSize)
                     .Select(a => new HRExpenseTripDto
                     {
-                        description = a.tripDesciption,
+                        description = a.tripDescription ?? a.tripDesciption,
                         destination = a.destinationLocation.destinationLocation,
                         donusTarihi = a.donusTarihi.HasValue
                             ? a.donusTarihi.Value.ToString("dd.MM.yyyy")

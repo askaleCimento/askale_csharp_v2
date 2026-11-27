@@ -28,8 +28,20 @@ public sealed class AuthService(
 
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.password))
         {
+            AddLoginLog(
+                request.Username,
+                createdUserId: 0,
+                isSuccess: false,
+                ipAddress);
+            await db.SaveChangesAsync(cancellationToken);
             return null;
         }
+
+        AddLoginLog(
+            user.username,
+            createdUserId: user.Id,
+            isSuccess: true,
+            ipAddress);
 
         return await IssueTokenPairAsync(
             user,
@@ -272,4 +284,24 @@ public sealed class AuthService(
 
     private static string? Truncate(string? value, int maxLength) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Length <= maxLength ? value : value[..maxLength];
+
+    private void AddLoginLog(
+        string? username,
+        int createdUserId,
+        bool isSuccess,
+        string? ipAddress)
+    {
+        db.LoginLog.Add(new LoginLog
+        {
+            username = Truncate(username?.Trim(), 150) ?? string.Empty,
+            // The legacy LoginLog schema requires this column. Never persist
+            // the submitted password; an empty value satisfies the schema.
+            password = string.Empty,
+            isSuccess = isSuccess,
+            iP = Truncate(ipAddress?.Trim(), 50) ?? "unknown",
+            createdDate = timeProvider.GetLocalNow().DateTime,
+            createdUserId = createdUserId,
+            enabled = true
+        });
+    }
 }

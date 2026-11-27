@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Claims;
 using System.Text;
@@ -36,9 +37,9 @@ namespace AskalePortal.BLL
 
             public async Task<bool> saveActiveProcessInvoice(List<CustomerDocumentDto> listCustomerDocumentSap, int activeProcessId, int userId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
                 try
                 {
-
                     foreach (CustomerDocumentDto customerDocumentDto in listCustomerDocumentSap)
                     {
                         ActiveProcessInvoice activeProcessInvoice = new ActiveProcessInvoice();
@@ -48,23 +49,50 @@ namespace AskalePortal.BLL
                         activeProcessInvoice.bukrs = customerDocumentDto.BUKRS;
                         activeProcessInvoice.createdDate = DateTime.Now;
                         activeProcessInvoice.createdUserId = userId;
-                        //buna bak
-                        //activeProcessInvoice.dagitimkanali = customerDocumentDto.vtweg;
-                        activeProcessInvoice.dmshb = 0;
+                        activeProcessInvoice.dagitimkanali = "";
+                        activeProcessInvoice.dmshb = ParseNullableSapDouble(customerDocumentDto.DMSHB);
                         activeProcessInvoice.enabled = true;
                         activeProcessInvoice.faedt = customerDocumentDto.FAEDT;
-                        activeProcessInvoice.gjahr = int.Parse(customerDocumentDto.GJAHR??"0");
+                        activeProcessInvoice.gjahr = int.TryParse(
+                            customerDocumentDto.GJAHR,
+                            NumberStyles.Integer,
+                            CultureInfo.InvariantCulture,
+                            out int fiscalYear)
+                            ? fiscalYear
+                            : null;
                         activeProcessInvoice.zterm = customerDocumentDto.ZTERM;
                         await Add(activeProcessInvoice);
 
                     }
+                    await transaction.CommitAsync();
                     return true;
                 }
                 catch
                 {
+                    await transaction.RollbackAsync();
                     return false;
                 }
 
+            }
+
+            private static double? ParseNullableSapDouble(string? value)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    return null;
+                }
+
+                if (double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out double invariantValue))
+                {
+                    return invariantValue;
+                }
+
+                if (double.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out double currentValue))
+                {
+                    return currentValue;
+                }
+
+                throw new FormatException($"SAP fatura tutarı sayısal değil: '{value}'.");
             }
 
         }

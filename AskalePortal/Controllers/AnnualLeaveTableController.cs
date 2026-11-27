@@ -36,6 +36,15 @@ namespace AskalePortal.API.Controllers
             return Ok(bllAnnualLeaveTable.GetByID(id));
         }
 
+        [HttpPost("getAll")]
+        public ActionResult<List<AnnualLeaveTableSaveDto>> getAll()
+        {
+            BLLActions.AnnualLeaveTable bllAnnualLeaveTable =
+                new BLLActions.AnnualLeaveTable(_configuration, _env, _mapper);
+            return Ok(_mapper.Map<List<AnnualLeaveTableSaveDto>>(
+                bllAnnualLeaveTable.GetAll()));
+        }
+
         [HttpPost("getbyannualleaveId")]
         public ActionResult getbyannualleaveId([FromForm] int annualId)
         {
@@ -64,6 +73,10 @@ namespace AskalePortal.API.Controllers
             BLLActions.AnnualLeaveTable bllAnnualLeaveTable = new BLLActions.AnnualLeaveTable(_configuration, _env, _mapper);
             try
             {
+                if (bllAnnualLeaveTable.GetByID(id) == null)
+                {
+                    return Ok(0);
+                }
                 bllAnnualLeaveTable.Delete(id);
                 return Ok(1);
             }

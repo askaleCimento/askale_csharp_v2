@@ -9,6 +9,7 @@ using AutoMapper;
 using Azure;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System;
@@ -35,6 +36,28 @@ namespace AskalePortal.BLL
                 _configuration = configuration;
                 _env = env;
                 _mapper = mapper;
+            }
+
+            private TBll ShareContext<TBll>(TBll bll) where TBll : ISharedDbContextBLL
+            {
+                bll.UseDbContext(dal.dB);
+                return bll;
+            }
+
+            private async Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> action)
+            {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    TResult result = await action();
+                    await transaction.CommitAsync();
+                    return result;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
             }
 
             #region GetAll
@@ -99,89 +122,128 @@ namespace AskalePortal.BLL
 
             public async Task<CustomerComplaintSaveDto> save(CustomerComplaintSaveDto entity, int userId)
             {
-
-                BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
-                AdminUser createdUser = bllAdminUsers.GetByID(userId);
-                BLLActions.Companies bllCompanies = new BLLActions.Companies(_configuration, _env, _mapper);
-                Company company = bllCompanies.getById(entity.companyId ?? 0);
-                BLLActions.MusteriSikayetEmail bllMusteriSikayetEmail = new BLLActions.MusteriSikayetEmail(_configuration, _env,_mapper);
-                List<int> listEmails = bllMusteriSikayetEmail.findUserIdByCategoryIdAndEnabled(entity.categoryId, true);
-                List<AdminUser> listEmail = bllAdminUsers.getUserByCompanyVkorg(listEmails, company.vkorg, true);
-
-                BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
-                Data.Models.MusteriSikayetTipi musteriSikayetTipi = bllMusteriSikayetTipi.GetByID(entity.sikayetTipiId ?? 0);
-
-                BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
-                Data.Models.MusteriSikayetCategory musteriSikayetCategory = bllMusteriSikayetCategory.GetByID(entity.categoryId ?? 0);
-
-                Data.Models.MusteriSikayetForm musteriSikayetForm;
-                if (entity.id == null)
+                return await ExecuteInTransactionAsync(async () =>
                 {
-                    entity.createdDate = DateTime.Now.ToString();
-                    entity.createdUserId = userId;
-                    entity.enabled = true;
-                    musteriSikayetForm = await Add(_mapper.Map<Data.Models.MusteriSikayetForm>(entity));
-                }
-                else
-                {
-                    entity.updateDate = DateTime.Now.ToString();
-                    entity.updatedUserId = userId;
-                    musteriSikayetForm = await Update(_mapper.Map<Data.Models.MusteriSikayetForm>(entity));
-                }
+                    BLLActions.AdminUsers bllAdminUsers = ShareContext(
+                        new BLLActions.AdminUsers(_configuration, _env, _mapper));
+                    BLLActions.Companies bllCompanies = ShareContext(
+                        new BLLActions.Companies(_configuration, _env, _mapper));
+                    BLLActions.MusteriSikayetEmail bllMusteriSikayetEmail = ShareContext(
+                        new BLLActions.MusteriSikayetEmail(_configuration, _env, _mapper));
+                    BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = ShareContext(
+                        new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper));
+                    BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = ShareContext(
+                        new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper));
+                    BLLActions.AttachedFiles bllAttachedFiles = ShareContext(
+                        new BLLActions.AttachedFiles(_configuration, _env));
+                    BLLActions.RoleDetails bllRoleDetails = ShareContext(
+                        new BLLActions.RoleDetails(_configuration, _env, _mapper));
+                    BLLActions.EmailMessages bllEmailMessages = ShareContext(
+                        new BLLActions.EmailMessages(_configuration, _env));
 
-
-
-                BLLActions.AttachedFiles bllAttachedFiles = new BLLActions.AttachedFiles(_configuration, _env);
-                List<AttachedFile> attachedFiles = bllAttachedFiles.getByModuleIdAndTargetId((int)CommonConstants.MODULES.MUSTERI_SIKAYET_FORM, musteriSikayetForm.Id);
-                foreach (AdminUser user in listEmail)
-                {
-                    EmailMessage emailMessage = new EmailMessage();
-
-                    emailMessage.mailTuru = 5;
-                    emailMessage.toAddress = user.email;
-                    emailMessage.plannedDate = DateTime.Now;
-                    emailMessage.isSent = false;
-                    emailMessage.subject = "Müşteri Şikayet Talebi (" + musteriSikayetForm.Id + ")";
-
-                    BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
-
-                    emailMessage.emailText =
-                             bllEmailReaderFile.getMusteriEmailText(_configuration, _env, musteriSikayetForm, company.vtext, musteriSikayetTipi.sikayetTipi,
-                                    musteriSikayetCategory.categoryName, createdUser.name, attachedFiles);
-                    BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                    await bllEmailMessages.Add(emailMessage);
-                }
-                BLLActions.RoleDetails bllRoleDetails = new BLLActions.RoleDetails(_configuration, _env, _mapper);
-                HashSet<RoleDetail> listRoleDetail = bllRoleDetails.getByModuleId((int)CommonConstants.MODULES.MUSTERI_SIKAYET_FORM);
-
-                HashSet<int> listRoleId = new HashSet<int>();
-                foreach (RoleDetail roleDetail in listRoleDetail)
-                {
-                    if (roleDetail.canSeeLogs)
+                    Data.Models.MusteriSikayetForm musteriSikayetForm;
+                    if (!entity.id.HasValue)
                     {
-                        listRoleId.Add(roleDetail.roleId);
+                        musteriSikayetForm = _mapper.Map<Data.Models.MusteriSikayetForm>(entity);
+                        musteriSikayetForm.createdDate = DateTime.Now;
+                        musteriSikayetForm.createdUserId = userId;
+                        musteriSikayetForm.enabled = true;
+                        musteriSikayetForm = await Add(musteriSikayetForm);
+                    }
+                    else
+                    {
+                        Data.Models.MusteriSikayetForm existing = dal
+                            .Get(x => x.Id == entity.id.Value)
+                            .AsNoTracking()
+                            .FirstOrDefault()
+                            ?? throw new InvalidOperationException($"{entity.id.Value} id'li müşteri şikayeti bulunamadı.");
+
+                        musteriSikayetForm = _mapper.Map<Data.Models.MusteriSikayetForm>(entity);
+                        musteriSikayetForm.createdDate = existing.createdDate;
+                        musteriSikayetForm.createdUserId = existing.createdUserId;
+                        musteriSikayetForm.enabled = existing.enabled;
+                        musteriSikayetForm.updatedDate = DateTime.Now;
+                        musteriSikayetForm.updatedUserId = userId;
+                        musteriSikayetForm = await Update(musteriSikayetForm);
                     }
 
-                }
-                List<AdminUser> listUser = bllAdminUsers.getRoleIdList(listRoleId);
-                foreach (AdminUser user in listUser)
+                    AdminUser createdUser = bllAdminUsers.GetByID(musteriSikayetForm.createdUserId ?? userId);
+                    Company company = bllCompanies.getById(musteriSikayetForm.companyId);
+                    List<int> listEmails = bllMusteriSikayetEmail.findUserIdByCategoryIdAndEnabled(
+                        musteriSikayetForm.categoryId, true);
+                    List<AdminUser> listEmail = bllAdminUsers.getUserByCompanyVkorg(
+                        listEmails, company.vkorg, true);
+                    Data.Models.MusteriSikayetTipi musteriSikayetTipi =
+                        bllMusteriSikayetTipi.GetByID(musteriSikayetForm.sikayetTipiId);
+                    Data.Models.MusteriSikayetCategory musteriSikayetCategory =
+                        bllMusteriSikayetCategory.GetByID(musteriSikayetForm.categoryId);
+                    List<AttachedFile> attachedFiles = bllAttachedFiles.getByModuleIdAndTargetId(
+                        (int)CommonConstants.MODULES.MUSTERI_SIKAYET_FORM,
+                        musteriSikayetForm.Id);
+
+                    foreach (AdminUser user in listEmail)
+                    {
+                        EmailMessage emailMessage = BuildComplaintEmail(
+                            user.email,
+                            musteriSikayetForm,
+                            company,
+                            musteriSikayetTipi,
+                            musteriSikayetCategory,
+                            createdUser,
+                            attachedFiles);
+                        await bllEmailMessages.Add(emailMessage, userId);
+                    }
+
+                    HashSet<int> listRoleId = bllRoleDetails
+                        .getByModuleId((int)CommonConstants.MODULES.MUSTERI_SIKAYET_FORM)
+                        .Where(roleDetail => roleDetail.canSeeLogs)
+                        .Select(roleDetail => roleDetail.roleId)
+                        .ToHashSet();
+
+                    foreach (AdminUser user in bllAdminUsers.getRoleIdList(listRoleId))
+                    {
+                        EmailMessage emailMessage = BuildComplaintEmail(
+                            user.email,
+                            musteriSikayetForm,
+                            company,
+                            musteriSikayetTipi,
+                            musteriSikayetCategory,
+                            createdUser,
+                            attachedFiles);
+                        await bllEmailMessages.Add(emailMessage, userId);
+                    }
+
+                    return _mapper.Map<CustomerComplaintSaveDto>(musteriSikayetForm);
+                });
+            }
+
+            private EmailMessage BuildComplaintEmail(
+                string toAddress,
+                Data.Models.MusteriSikayetForm complaint,
+                Company company,
+                Data.Models.MusteriSikayetTipi complaintType,
+                Data.Models.MusteriSikayetCategory category,
+                AdminUser createdUser,
+                List<AttachedFile> attachedFiles)
+            {
+                BLLActions.EmailReaderFile emailReader = new BLLActions.EmailReaderFile();
+                return new EmailMessage
                 {
-                    EmailMessage emailMessage = new EmailMessage();
-
-                    emailMessage.mailTuru = 5;
-                    emailMessage.toAddress = user.email;
-                    emailMessage.plannedDate = DateTime.Now;
-                    emailMessage.isSent = false;
-                    emailMessage.subject = "Müşteri Şikayet Talebi (" + musteriSikayetForm.Id + ")";
-                    BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
-
-                    emailMessage.emailText =
-                             bllEmailReaderFile.getMusteriEmailText(_configuration, _env, musteriSikayetForm, company.vtext, musteriSikayetTipi.sikayetTipi,
-                                    musteriSikayetCategory.categoryName, createdUser.name, attachedFiles);
-                    BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                    await bllEmailMessages.Add(emailMessage);
-                }
-                return _mapper.Map<Data.ResponseModels.CustomerComplaintSaveDto>(musteriSikayetForm);
+                    mailTuru = 5,
+                    toAddress = toAddress,
+                    plannedDate = DateTime.Now,
+                    isSent = false,
+                    subject = $"Müşteri Şikayet Talebi ({complaint.Id})",
+                    emailText = emailReader.getMusteriEmailText(
+                        _configuration,
+                        _env,
+                        complaint,
+                        company.vtext,
+                        complaintType.sikayetTipi,
+                        category.categoryName,
+                        createdUser.name,
+                        attachedFiles)
+                };
             }
 
             public PageReturn<CustomerComplaintDto> listByPageable(FilterPageParam<CustomerComplaintListDtoParameter> filterPageParam)
@@ -260,7 +322,8 @@ namespace AskalePortal.BLL
         (string.IsNullOrEmpty(malzemeName) || a.malzemeTuru == malzemeName) &&
         (!categoryId.HasValue || a.categoryId == categoryId.Value) &&
         (!sikayetId.HasValue || a.sikayetTipiId == sikayetId.Value) &&
-        (listCompanyIds == null || !listCompanyIds.Any() || listCompanyIds.Contains(a.companyId)));
+        listCompanyIds.Contains(a.companyId))
+                        .OrderByDescending(a => a.Id);
 
                     result.totalElements = query.Count();
 
@@ -302,7 +365,8 @@ namespace AskalePortal.BLL
         (!companyId.HasValue || a.companyId == companyId.Value) &&
         (!categoryId.HasValue || a.categoryId == categoryId.Value) &&
         (!sikayetId.HasValue || a.sikayetTipiId == sikayetId.Value) &&
-        (!userId.HasValue || a.userId == userId.Value));
+        (!userId.HasValue || a.userId == userId.Value))
+                        .OrderByDescending(a => a.Id);
 
                     result.totalElements = query.Count();
 
@@ -349,7 +413,7 @@ namespace AskalePortal.BLL
                     List<string> listFileNames = new List<string>();
                     foreach (AttachedFile attachedFile in listAttachFile)
                     {
-                        listFileNames.Add(attachedFile.title);
+                        listFileNames.Add(attachedFile.filePath);
                     }
                     complaintActionDto.fileNames=listFileNames;
 

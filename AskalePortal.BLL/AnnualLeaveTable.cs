@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.CodeAnalysis.VisualBasic.Syntax;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Identity.Client;
@@ -48,6 +49,55 @@ namespace AskalePortal.BLL
                 _configuration = configuration;
                 _env = env;
                 _mapper = mapper;
+            }
+
+            private TBll ShareContext<TBll>(TBll bll) where TBll : ISharedDbContextBLL
+            {
+                bll.UseDbContext(dal.dB);
+                return bll;
+            }
+
+            private async Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> action)
+            {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    TResult result = await action();
+                    await transaction.CommitAsync();
+                    return result;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            }
+
+            private async Task<int> ExecuteActionInTransactionAsync(
+                Func<Task<int>> action,
+                int failureCode)
+            {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    int result = await action();
+                    if (result == 1)
+                    {
+                        await transaction.CommitAsync();
+                    }
+                    else
+                    {
+                        await transaction.RollbackAsync();
+                    }
+
+                    return result;
+                }
+                catch (Exception exception)
+                {
+                    await transaction.RollbackAsync();
+                    Console.WriteLine(exception.Message);
+                    return failureCode;
+                }
             }
             public List<AskalePortal.Data.Models.AnnualLeaveTable> GetAllActive(int activePage, int pageSize)
             {
@@ -129,16 +179,7 @@ namespace AskalePortal.BLL
 
                 if (sapConn == null)
                 {
-                    return new AnnualLeaveSapModel
-                    {
-                        pernr = perNo,
-                        quabs = "0",
-                        reabs = "0",
-                        usabs = "0",
-                        tcabs = "0",
-                        ecabs = "0",
-                        ucabs = "0"
-                    };
+                    return EmptyAnnualLeaveSap(perNo);
                 }
 
                 try
@@ -153,16 +194,12 @@ namespace AskalePortal.BLL
                         });
 
                     return result?.listAnualLeaveSap?.FirstOrDefault()
-                        ?? new AnnualLeaveSapModel
-                        {
-                            pernr = perNo,
-                            quabs = "0",
-                            reabs = "0",
-                            usabs = "0",
-                            tcabs = "0",
-                            ecabs = "0",
-                            ucabs = "0"
-                        };
+                        ?? EmptyAnnualLeaveSap(perNo);
+                }
+                catch (Exception exception)
+                {
+                    Console.WriteLine(exception.Message);
+                    return EmptyAnnualLeaveSap(perNo);
                 }
                 finally
                 {
@@ -177,14 +214,41 @@ namespace AskalePortal.BLL
                 }
             }
 
+            private static AnnualLeaveSapModel EmptyAnnualLeaveSap(string perNo)
+            {
+                return new AnnualLeaveSapModel
+                {
+                    pernr = perNo,
+                    quabs = "0",
+                    reabs = "0",
+                    usabs = "0",
+                    tcabs = "0",
+                    ecabs = "0",
+                    ucabs = "0"
+                };
+            }
+
             public async Task<AnnualLeaveTableSaveDto> save(AnnualLeaveTableSaveDto entity, int userId)
             {
                 try
                 {
+                    return await ExecuteInTransactionAsync(() => saveCore(entity, userId));
+                }
+                catch (Exception exception)
+                {
+                    Console.WriteLine(exception.Message);
+                    return new AnnualLeaveTableSaveDto();
+                }
+            }
+
+            private async Task<AnnualLeaveTableSaveDto> saveCore(
+                AnnualLeaveTableSaveDto entity,
+                int userId)
+            {
 
                     if (entity.id == null)
                     {
-                        BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                        BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                         AdminUser? loggedUser = bllAdminUsers.GetByID(userId);
                         if (loggedUser == null)
                         {
@@ -207,7 +271,7 @@ namespace AskalePortal.BLL
                         annualLeaveDetail.guid = Guid.NewGuid();
                         annualLeaveDetail.siraNo = 1;
                         annualLeaveDetail.enabled = true;
-                        BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = new BLLActions.AnnualLeaveDetail(_configuration, _env);
+                        BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = ShareContext(new BLLActions.AnnualLeaveDetail(_configuration, _env));
                         await bllAnnualLeaveDetail.Add(annualLeaveDetail);
 
                         EmailMessage emailMessage = new EmailMessage();
@@ -224,8 +288,8 @@ namespace AskalePortal.BLL
                         emailMessage.emailText = mailString;
                         emailMessage.plannedDate = DateTime.Now;
                         emailMessage.enabled = true;
-                        BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                        await bllEmailMessages.Add(emailMessage);
+                        BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                        await bllEmailMessages.Add(emailMessage, userId);
                         return _mapper.Map<AnnualLeaveTableSaveDto>(annualLeaveTable);
                     }
                     else
@@ -237,12 +301,6 @@ namespace AskalePortal.BLL
                         await Update(_mapper.Map<Data.Models.AnnualLeaveTable>(entity));
                         return (entity);
                     }
-                }
-                catch
-                {
-                    throw;
-                }
-
             }
 
             public PageReturn<AnnualLeaveTableResponseDto>? mylist(FilterPageParam<AnnualTableFilterDtoRequest> filterPageParam)
@@ -270,10 +328,10 @@ namespace AskalePortal.BLL
                     {
                         id = u.Id,
                         currentStateId = u.currentStateId,
-                        endDate = u.endDate.ToString("dd.MM.yyyy HH:ss"),
+                        endDate = u.endDate.ToString("dd.MM.yyyy HH:mm"),
                         istenenIzin = u.dayRequested,
                         kalanIzin = u.dayleft,
-                        startDate = u.startDate.ToString("dd.MM.yyyy HH:ss"),
+                        startDate = u.startDate.ToString("dd.MM.yyyy HH:mm"),
                         username = u.user.name,
 
                     }).OrderByDescending(u => u.id).ToList();
@@ -299,7 +357,10 @@ namespace AskalePortal.BLL
 
             public List<Data.Models.AnnualLeaveTable>? getAllByUserId(int userId)
             {
-                return dal.Get(u => u.userId == userId && u.enabled).ToList();
+                return dal.Get(u =>
+                    u.userId == userId &&
+                    u.enabled &&
+                    (u.currentStateId == 1 || u.currentStateId == 4)).ToList();
             }
 
 
@@ -342,13 +403,6 @@ namespace AskalePortal.BLL
                  * Başka bir modüldeki canSeeLogs yetkisi yıllık izin
                  * kayıtlarının tamamını görme hakkı vermez.
                  */
-                bool canSeeLogs =
-                    adminUser.roleId == 1 ||
-                    (adminUser.role?.RoleDetail?.Any(roleDetail =>
-                        roleDetail.moduleId ==
-                            (int)CommonConstants.MODULES.ANNUALLEAVE &&
-                        roleDetail.canSeeLogs) ?? false);
-
                 /*
                  * Java AnnualLeaveTableServiceImpl.list akışında:
                  *
@@ -378,7 +432,7 @@ namespace AskalePortal.BLL
                          searchUserId.Value <= 0 ||
                          annualLeave.userId == searchUserId.Value));
 
-                if (!canSeeLogs)
+                if (adminUser.roleId != 1)
                 {
                     query = query.Where(
                         annualLeave =>
@@ -632,7 +686,12 @@ namespace AskalePortal.BLL
                 annualLeaveDetailDto.besinciOnaylayiciFile = getFile(listAnnualLeaveDetails, 5);
                 annualLeaveDetailDto.altinciOnaylayiciFile = getFile(listAnnualLeaveDetails, 6);
 
-
+                ApplyExpectedApprovers(
+                    annualLeaveDetailDto,
+                    annualLeaveTable,
+                    user,
+                    listAnnualLeaveDetails,
+                    bllAdminUser);
 
                 return annualLeaveDetailDto;
 
@@ -640,37 +699,200 @@ namespace AskalePortal.BLL
             private List<int>? getFile(List<Data.Models.AnnualLeaveDetail>? listAnnualLeaveDetails, int siraNo)
             {
                 Data.Models.AnnualLeaveDetail? annualLeaveDetail = listAnnualLeaveDetails?.FirstOrDefault(u => u.siraNo == siraNo);
-                string? filePath = Path.Combine(_env.IsDevelopment() ? _configuration["FilePath:local"]! : _env.IsProduction() ?
-                       _configuration["FilePath:server"]! : _configuration["FilePath:test"]!, "adminusers\\images\\");
-
                 if (annualLeaveDetail == null)
                 {
                     return null;
                 }
                 AdminUsers bllAdminUser = new AdminUsers(_configuration, _env, _mapper);
                 Data.Models.AdminUser? user = bllAdminUser.GetByIDAll(annualLeaveDetail.userId);
-                if (user == null) { return null; }
-                string? fileName = Path.Combine(filePath, user.imageUrl);
-                FileStream fs = new FileStream(fileName,
-                                   FileMode.Open,
-                                   FileAccess.Read);
-                BinaryReader br = new BinaryReader(fs);
-                long numBytes = new FileInfo(fileName).Length;
+                return getUserFile(user);
 
+            }
 
-                List<int> listInt = new List<int>();
-
-                byte[] contentInBytes = br.ReadBytes((int)numBytes);
-
-                foreach (byte bite in contentInBytes)
+            private List<int> getUserFile(Data.Models.AdminUser? user)
+            {
+                if (user == null || string.IsNullOrWhiteSpace(user.imageUrl))
                 {
-                    int byteSayi = (int)bite;
-                    listInt.Add(byteSayi);
+                    return new List<int>();
                 }
 
-                return listInt;
+                string basePath = _env.IsDevelopment()
+                    ? _configuration["FilePath:local"] ?? string.Empty
+                    : _env.IsProduction()
+                        ? _configuration["FilePath:server"] ?? string.Empty
+                        : _configuration["FilePath:test"] ?? string.Empty;
+                string fullPath = Path.Combine(
+                    basePath,
+                    "adminusers",
+                    "images",
+                    Path.GetFileName(user.imageUrl));
 
+                try
+                {
+                    return File.Exists(fullPath)
+                        ? File.ReadAllBytes(fullPath).Select(value => (int)value).ToList()
+                        : new List<int>();
+                }
+                catch (IOException)
+                {
+                    return new List<int>();
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return new List<int>();
+                }
+            }
 
+            private void ApplyExpectedApprovers(
+                AnnualLeaveDetailDto dto,
+                Data.Models.AnnualLeaveTable annualLeave,
+                Data.Models.AdminUser? owner,
+                List<Data.Models.AnnualLeaveDetail> details,
+                AdminUsers bllAdminUsers)
+            {
+                if (owner == null)
+                {
+                    return;
+                }
+
+                HashSet<int> usedUserIds = details
+                    .Where(detail => detail.enabled)
+                    .Select(detail => detail.userId)
+                    .ToHashSet();
+
+                int? hrManager = owner.hrmanager;
+                int? hrGeneralManager = owner.hrmanager1;
+
+                if (string.IsNullOrWhiteSpace(dto.birinciOnaylayici))
+                {
+                    int? firstUserId = annualLeave.typeId == 4 && owner.manager1 != hrManager
+                        ? hrManager
+                        : annualLeave.typeId == 4 && annualLeave.dayRequested >= 10m && owner.manager1 != hrGeneralManager
+                            ? hrGeneralManager
+                            : owner.izinOnayId;
+                    SetExpectedApprover(dto, 1, firstUserId, usedUserIds, bllAdminUsers);
+                }
+
+                if (string.IsNullOrWhiteSpace(dto.ikinciOnaylayici))
+                {
+                    int? secondUserId = owner.manager1;
+                    if (!secondUserId.HasValue && annualLeave.typeId == 4)
+                    {
+                        secondUserId = annualLeave.currentUserId == hrManager
+                            ? hrManager
+                            : annualLeave.currentUserId == hrGeneralManager && annualLeave.dayRequested >= 10m
+                                ? hrGeneralManager
+                                : null;
+                    }
+                    SetExpectedApprover(dto, 2, secondUserId, usedUserIds, bllAdminUsers);
+                }
+
+                if (string.IsNullOrWhiteSpace(dto.ucuncuOnaylayici))
+                {
+                    int? thirdUserId = owner.manager2;
+                    if (!thirdUserId.HasValue && annualLeave.typeId == 4)
+                    {
+                        thirdUserId = !usedUserIds.Contains(hrManager ?? 0)
+                            ? hrManager
+                            : annualLeave.dayRequested >= 10m && !usedUserIds.Contains(hrGeneralManager ?? 0)
+                                ? hrGeneralManager
+                                : null;
+                    }
+                    SetExpectedApprover(dto, 3, thirdUserId, usedUserIds, bllAdminUsers);
+                }
+
+                if (string.IsNullOrWhiteSpace(dto.dorduncuOnaylayici) && annualLeave.typeId == 4)
+                {
+                    int? fourthUserId = !usedUserIds.Contains(hrManager ?? 0)
+                        ? hrManager
+                        : annualLeave.dayRequested >= 10m && !usedUserIds.Contains(hrGeneralManager ?? 0)
+                            ? hrGeneralManager
+                            : null;
+                    SetExpectedApprover(dto, 4, fourthUserId, usedUserIds, bllAdminUsers);
+                }
+
+                if (string.IsNullOrWhiteSpace(dto.besinciOnaylayici) &&
+                    annualLeave.typeId == 4 &&
+                    annualLeave.dayRequested >= 10m)
+                {
+                    SetExpectedApprover(dto, 5, hrGeneralManager, usedUserIds, bllAdminUsers);
+                }
+
+                if (string.IsNullOrWhiteSpace(dto.altinciOnaylayici))
+                {
+                    SetExpectedApprover(
+                        dto,
+                        6,
+                        owner.izinOnayId,
+                        usedUserIds,
+                        bllAdminUsers,
+                        allowDuplicate: true);
+                }
+            }
+
+            private void SetExpectedApprover(
+                AnnualLeaveDetailDto dto,
+                int sequence,
+                int? userId,
+                ISet<int> usedUserIds,
+                AdminUsers bllAdminUsers,
+                bool allowDuplicate = false)
+            {
+                if (!userId.HasValue ||
+                    userId.Value <= 0 ||
+                    (!allowDuplicate && usedUserIds.Contains(userId.Value)))
+                {
+                    return;
+                }
+
+                Data.Models.AdminUser? approver = bllAdminUsers.GetByIDAll(userId.Value);
+                if (approver == null)
+                {
+                    return;
+                }
+
+                List<int> image = getUserFile(approver);
+                switch (sequence)
+                {
+                    case 1:
+                        dto.birinciOnaylayici = approver.name;
+                        dto.birinciOnaylayiciFile = image;
+                        dto.birinciDurum = 4;
+                        dto.birinciOnayTarihi = string.Empty;
+                        break;
+                    case 2:
+                        dto.ikinciOnaylayici = approver.name;
+                        dto.ikinciOnaylayiciFile = image;
+                        dto.ikinciDurum = 4;
+                        dto.ikinciOnayTarihi = string.Empty;
+                        break;
+                    case 3:
+                        dto.ucuncuOnaylayici = approver.name;
+                        dto.ucuncuOnaylayiciFile = image;
+                        dto.ucuncuDurum = 4;
+                        dto.ucuncuOnayTarihi = string.Empty;
+                        break;
+                    case 4:
+                        dto.dorduncuOnaylayici = approver.name;
+                        dto.dorduncuOnaylayiciFile = image;
+                        dto.dorduncuDurum = 4;
+                        dto.dorduncuOnayTarihi = string.Empty;
+                        break;
+                    case 5:
+                        dto.besinciOnaylayici = approver.name;
+                        dto.besinciOnaylayiciFile = image;
+                        dto.besinciDurum = 4;
+                        dto.besinciOnayTarihi = string.Empty;
+                        break;
+                    case 6:
+                        dto.altinciOnaylayici = approver.name;
+                        dto.altinciOnaylayiciFile = image;
+                        dto.altinciDurum = 4;
+                        dto.altinciOnayTarihi = string.Empty;
+                        break;
+                }
+
+                usedUserIds.Add(userId.Value);
             }
             public string getTarih(List<Data.Models.AnnualLeaveDetail> listAnnualLeaveDetails, int siraNo)
             {
@@ -724,15 +946,22 @@ namespace AskalePortal.BLL
                 return liste;
             }
 
-            public async Task<int> approve(int id, int loggedUserId)
+            public Task<int> approve(int id, int loggedUserId)
+            {
+                return ExecuteActionInTransactionAsync(
+                    () => approveCore(id, loggedUserId),
+                    4);
+            }
+
+            private async Task<int> approveCore(int id, int loggedUserId)
             {
 
-                BLLActions.CeoTable bllCeoTable = new BLLActions.CeoTable(_configuration, _env);
+                BLLActions.CeoTable bllCeoTable = ShareContext(new BLLActions.CeoTable(_configuration, _env));
                 Data.Models.CeoTable? ceoTable = bllCeoTable.GetByID(1);
-                BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                 AdminUser? ceoUser = bllAdminUsers.GetByID(ceoTable?.userId ?? 0);
 
-                BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = new BLLActions.AnnualLeaveDetail(_configuration, _env);
+                BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = ShareContext(new BLLActions.AnnualLeaveDetail(_configuration, _env));
                 try
                 {
 
@@ -803,7 +1032,7 @@ namespace AskalePortal.BLL
 
                                                 if (nextUser.Equals(ceoUser?.Id))
                                                 {
-                                                    BLLActions.SMSMessages bllSMSMessages = new BLLActions.SMSMessages(_configuration, _env);
+                                                    BLLActions.SMSMessages bllSMSMessages = ShareContext(new BLLActions.SMSMessages(_configuration, _env));
                                                     SMSMessage smsMessage = new SMSMessage();
                                                     smsMessage.plannedDate = DateTime.Now;
                                                     smsMessage.isSent = false;
@@ -812,14 +1041,14 @@ namespace AskalePortal.BLL
                                                     smsMessage.toNumbers = ceoUser?.mobile;
                                                     smsMessage.createdUserId = loggedUserId;
                                                     smsMessage.createdDate = DateTime.Now;
-                                                    await bllSMSMessages.Add(smsMessage);
+                                                    await bllSMSMessages.Add(smsMessage, loggedUserId);
 
                                                 }
                                                 else
                                                 {
                                                     UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser ?? 0);
 
-                                                    BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                                    BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                                                     EmailMessage emailMessage = new EmailMessage();
                                                     emailMessage.isSent = false;
                                                     emailMessage.toAddress = nextUserEmail.email;
@@ -834,7 +1063,7 @@ namespace AskalePortal.BLL
                                                     emailMessage.plannedDate = DateTime.Now;
                                                     emailMessage.enabled = true;
 
-                                                    await bllEmailMessages.Add(emailMessage);
+                                                    await bllEmailMessages.Add(emailMessage, loggedUserId);
                                                 }
                                                 return 1;
                                             }
@@ -875,7 +1104,7 @@ namespace AskalePortal.BLL
                                             await bllAnnualLeaveDetail.Add(annualLeaveDetailNext);
                                             if (nextUser.Equals(ceoUser.Id))
                                             {
-                                                BLLActions.SMSMessages bllSMSMessages = new BLLActions.SMSMessages(_configuration, _env);
+                                                BLLActions.SMSMessages bllSMSMessages = ShareContext(new BLLActions.SMSMessages(_configuration, _env));
                                                 SMSMessage smsMessage = new SMSMessage();
                                                 smsMessage.plannedDate = DateTime.Now;
                                                 smsMessage.isSent = false;
@@ -884,12 +1113,12 @@ namespace AskalePortal.BLL
                                                 smsMessage.toNumbers = ceoUser.mobile;
                                                 smsMessage.createdDate = DateTime.Now;
                                                 smsMessage.createdUserId = loggedUserId;
-                                                await bllSMSMessages.Add(smsMessage);
+                                                await bllSMSMessages.Add(smsMessage, loggedUserId);
 
                                             }
                                             else
                                             {
-                                                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                                                 UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser ?? 0);
                                                 EmailMessage emailMessage = new EmailMessage();
                                                 emailMessage.isSent = false;
@@ -905,7 +1134,7 @@ namespace AskalePortal.BLL
                                                 emailMessage.plannedDate = DateTime.Now;
                                                 emailMessage.enabled = true;
 
-                                                await bllEmailMessages.Add(emailMessage);
+                                                await bllEmailMessages.Add(emailMessage, loggedUserId);
                                             }
                                             return 1;
                                         }
@@ -970,7 +1199,7 @@ namespace AskalePortal.BLL
                                             await bllAnnualLeaveDetail.Add(annualLeaveDetailNext);
                                             if (nextUser.Equals(ceoUser?.Id))
                                             {
-                                                BLLActions.SMSMessages bllSMSMessages = new BLLActions.SMSMessages(_configuration, _env);
+                                                BLLActions.SMSMessages bllSMSMessages = ShareContext(new BLLActions.SMSMessages(_configuration, _env));
                                                 SMSMessage smsMessage = new SMSMessage();
                                                 smsMessage.plannedDate = DateTime.Now;
                                                 smsMessage.isSent = false;
@@ -978,12 +1207,12 @@ namespace AskalePortal.BLL
                                                         + "Id'li  yıllık izin onayınızı beklemektedir.";
                                                 smsMessage.toNumbers = ceoUser?.mobile;
 
-                                                await bllSMSMessages.Add(smsMessage);
+                                                await bllSMSMessages.Add(smsMessage, loggedUserId);
 
                                             }
                                             else
                                             {
-                                                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                                                 UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser ?? 0);
                                                 EmailMessage emailMessage = new EmailMessage();
                                                 emailMessage.isSent = false;
@@ -998,7 +1227,7 @@ namespace AskalePortal.BLL
                                                 emailMessage.emailText = mailString;
                                                 emailMessage.plannedDate = DateTime.Now;
                                                 emailMessage.enabled = true;
-                                                await bllEmailMessages.Add(emailMessage);
+                                                await bllEmailMessages.Add(emailMessage, loggedUserId);
                                             }
                                             return 1;
                                         }
@@ -1058,7 +1287,7 @@ namespace AskalePortal.BLL
 
                                         if (nextUser.Equals(ceoUser?.Id))
                                         {
-                                            BLLActions.SMSMessages bllSMSMessages = new BLLActions.SMSMessages(_configuration, _env);
+                                            BLLActions.SMSMessages bllSMSMessages = ShareContext(new BLLActions.SMSMessages(_configuration, _env));
                                             SMSMessage smsMessage = new SMSMessage();
                                             smsMessage.plannedDate = DateTime.Now;
                                             smsMessage.isSent = false;
@@ -1066,12 +1295,12 @@ namespace AskalePortal.BLL
                                                     annualLeaveTable.Id.ToString() + "Id'li  yıllık izin onayınızı beklemektedir.";
                                             smsMessage.toNumbers = ceoUser?.mobile;
 
-                                            await bllSMSMessages.Add(smsMessage);
+                                            await bllSMSMessages.Add(smsMessage, loggedUserId);
 
                                         }
                                         else
                                         {
-                                            BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                                             UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser ?? 0);
                                             EmailMessage emailMessage = new EmailMessage();
                                             emailMessage.isSent = false;
@@ -1086,7 +1315,7 @@ namespace AskalePortal.BLL
                                             emailMessage.emailText = mailString;
                                             emailMessage.plannedDate = DateTime.Now;
                                             emailMessage.enabled = true;
-                                            await bllEmailMessages.Add(emailMessage);
+                                            await bllEmailMessages.Add(emailMessage, loggedUserId);
                                         }
                                         return 1;
                                     }
@@ -1155,7 +1384,7 @@ namespace AskalePortal.BLL
                                             annualLeaveDetailNext.enabled = true;
                                             await bllAnnualLeaveDetail.Add(annualLeaveDetailNext);
 
-                                            BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                                             UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser ?? 0);
                                             EmailMessage emailMessage = new EmailMessage();
                                             emailMessage.isSent = false;
@@ -1169,7 +1398,7 @@ namespace AskalePortal.BLL
                                             emailMessage.emailText = mailString;
                                             emailMessage.plannedDate = DateTime.Now;
                                             emailMessage.enabled = true;
-                                            await bllEmailMessages.Add(emailMessage);
+                                            await bllEmailMessages.Add(emailMessage, loggedUserId);
 
                                             AdminUser? nextUserEmailOwner = bllAdminUsers.GetByID(annualLeaveTable.userId);
                                             EmailMessage emailMessageOwner = new EmailMessage();
@@ -1186,7 +1415,7 @@ namespace AskalePortal.BLL
                                             emailMessageOwner.emailText = mailStringOwner;
                                             emailMessageOwner.plannedDate = DateTime.Now;
                                             emailMessageOwner.enabled = true;
-                                            await bllEmailMessages.Add(emailMessageOwner);
+                                            await bllEmailMessages.Add(emailMessageOwner, loggedUserId);
                                             return 1;
                                         }
 
@@ -1249,7 +1478,7 @@ namespace AskalePortal.BLL
                                             await bllAnnualLeaveDetail.Add(annualLeaveDetailNext);
 
                                             UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser ?? 0);
-                                            BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                                             EmailMessage emailMessage = new EmailMessage();
                                             emailMessage.isSent = false;
                                             emailMessage.toAddress = nextUserEmail.email;
@@ -1262,7 +1491,7 @@ namespace AskalePortal.BLL
                                             emailMessage.emailText = mailString;
                                             emailMessage.plannedDate = DateTime.Now;
                                             emailMessage.enabled = true;
-                                            await bllEmailMessages.Add(emailMessage);
+                                            await bllEmailMessages.Add(emailMessage, loggedUserId);
 
                                             AdminUser? nextUserEmailOwner = bllAdminUsers.GetByID(annualLeaveTable.userId);
                                             EmailMessage emailMessageOwner = new EmailMessage();
@@ -1279,7 +1508,7 @@ namespace AskalePortal.BLL
                                             emailMessageOwner.emailText = mailStringOwner;
                                             emailMessageOwner.plannedDate = DateTime.Now;
                                             emailMessageOwner.enabled = true;
-                                            await bllEmailMessages.Add(emailMessageOwner);
+                                            await bllEmailMessages.Add(emailMessageOwner, loggedUserId);
                                             return 1;
                                         }
                                     }
@@ -1339,7 +1568,7 @@ namespace AskalePortal.BLL
                 }
 
                 int nextUser = nextUserId.Value;
-                BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                 AdminUser user = bllAdminUsers.GetByID(loggedUserId);
                 annualLeaveTable.currentUserId = nextUser;
                 annualLeaveTable.siraNo = siraNo + 1;
@@ -1347,7 +1576,7 @@ namespace AskalePortal.BLL
                 annualLeaveTable.updatedUserId = loggedUserId;
                 await Update(annualLeaveTable);
 
-                BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = new BLLActions.AnnualLeaveDetail(_configuration, _env);
+                BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = ShareContext(new BLLActions.AnnualLeaveDetail(_configuration, _env));
                 Data.Models.AnnualLeaveDetail annualLeaveDetail = bllAnnualLeaveDetail.findByAnuIdAndUserIdAndSiraNoAndEnabled(anuId,
                         user.Id, siraNo, true);
                 if (annualLeaveDetail != null)
@@ -1375,7 +1604,7 @@ namespace AskalePortal.BLL
                 await bllAnnualLeaveDetail.Add(annualLeaveDetailNext);
 
                 UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser);
-                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                 EmailMessage emailMessage = new EmailMessage();
                 emailMessage.isSent = false;
                 emailMessage.toAddress = nextUserEmail.email;
@@ -1388,7 +1617,7 @@ namespace AskalePortal.BLL
                 emailMessage.emailText = mailString;
                 emailMessage.plannedDate = DateTime.Now;
                 emailMessage.enabled = true;
-                await bllEmailMessages.Add(emailMessage);
+                await bllEmailMessages.Add(emailMessage, loggedUserId);
                 return 1;
             }
 
@@ -1407,14 +1636,14 @@ namespace AskalePortal.BLL
                 }
 
                 int nextUser = nextUserId.Value;
-                BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                 AdminUser user = bllAdminUsers.GetByID(loggedUserId);
                 annualLeaveTable.currentUserId = nextUser;
                 annualLeaveTable.siraNo = siraNo + 1;
                 annualLeaveTable.updatedDate = DateTime.Now;
                 annualLeaveTable.updatedUserId = loggedUserId;
                 await Update(annualLeaveTable);
-                BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = new BLLActions.AnnualLeaveDetail(_configuration, _env);
+                BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = ShareContext(new BLLActions.AnnualLeaveDetail(_configuration, _env));
                 Data.Models.AnnualLeaveDetail annualLeaveDetail = bllAnnualLeaveDetail.findByAnuIdAndUserIdAndSiraNoAndEnabled(anuId,
                         user.Id, siraNo, true);
                 if (annualLeaveDetail != null)
@@ -1442,7 +1671,7 @@ namespace AskalePortal.BLL
                 await bllAnnualLeaveDetail.Add(annualLeaveDetailNext);
 
                 UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser);
-                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                 EmailMessage emailMessage = new EmailMessage();
                 emailMessage.isSent = false;
                 emailMessage.toAddress = nextUserEmail.email;
@@ -1455,7 +1684,7 @@ namespace AskalePortal.BLL
                 emailMessage.emailText = mailString;
                 emailMessage.plannedDate = DateTime.Now;
                 emailMessage.enabled = true;
-                await bllEmailMessages.Add(emailMessage);
+                await bllEmailMessages.Add(emailMessage, loggedUserId);
                 return 1;
             }
 
@@ -1472,7 +1701,7 @@ namespace AskalePortal.BLL
                 }
 
                 int nextUser = izinOnayId.Value;
-                BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                 AdminUser user = bllAdminUsers.GetByID(loggedUserId);
                 //DateTimeFormatter dtFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
                 annualLeaveTable.currentUserId = nextUser;
@@ -1481,7 +1710,7 @@ namespace AskalePortal.BLL
                 annualLeaveTable.updatedUserId = loggedUserId;
                 await Update(annualLeaveTable);
 
-                BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = new BLLActions.AnnualLeaveDetail(_configuration, _env);
+                BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = ShareContext(new BLLActions.AnnualLeaveDetail(_configuration, _env));
 
                 Data.Models.AnnualLeaveDetail annualLeaveDetail = bllAnnualLeaveDetail.findByAnuIdAndUserIdAndSiraNoAndEnabled(anuId,
                         user.Id, siraNo, true);
@@ -1510,7 +1739,7 @@ namespace AskalePortal.BLL
                 await bllAnnualLeaveDetail.Add(annualLeaveDetailNext);
 
                 UserByNameEMailDto nextUserEmail = bllAdminUsers.getUserByNameAndEmail(nextUser);
-                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                 EmailMessage emailMessage = new EmailMessage();
                 emailMessage.isSent = false;
                 emailMessage.toAddress = nextUserEmail.email;
@@ -1523,7 +1752,7 @@ namespace AskalePortal.BLL
                 emailMessage.emailText = mailString;
                 emailMessage.plannedDate = DateTime.Now;
                 emailMessage.enabled = true;
-                await bllEmailMessages.Add(emailMessage);
+                await bllEmailMessages.Add(emailMessage, loggedUserId);
 
                 AdminUser? nextUserEmailOwner = bllAdminUsers.GetByID(annualLeaveTable.userId);
                 EmailMessage emailMessageOwner = new EmailMessage();
@@ -1540,7 +1769,7 @@ namespace AskalePortal.BLL
                 emailMessageOwner.emailText = mailStringOwner;
                 emailMessageOwner.plannedDate = DateTime.Now;
                 emailMessageOwner.enabled = true;
-                await bllEmailMessages.Add(emailMessageOwner);
+                await bllEmailMessages.Add(emailMessageOwner, loggedUserId);
                 return 1;
 
             }
@@ -1614,15 +1843,21 @@ namespace AskalePortal.BLL
 
                 IQueryable<Data.Models.AnnualLeaveTable> query;
 
-                bool annualLeaveCanSeeLogs =
-                    adminUser.role?.RoleDetail?.Any(x =>
+                bool annualLeaveCanSeeLogs = dal.dB.RoleDetail
+                    .AsNoTracking()
+                    .Any(x =>
+                        x.enabled &&
+                        x.roleId == adminUser.roleId &&
                         x.moduleId == (int)CommonConstants.MODULES.ANNUALLEAVE &&
-                        x.canSeeLogs) ?? false;
+                        x.canSeeLogs);
 
-                bool annualCalendarCanSeeLogs =
-                    adminUser.role?.RoleDetail?.Any(x =>
+                bool annualCalendarCanSeeLogs = dal.dB.RoleDetail
+                    .AsNoTracking()
+                    .Any(x =>
+                        x.enabled &&
+                        x.roleId == adminUser.roleId &&
                         x.moduleId == (int)CommonConstants.MODULES.ANNUALCALENDAR &&
-                        x.canSeeLogs) ?? false;
+                        x.canSeeLogs);
 
                 if (adminUser.roleId == 1)
                 {
@@ -1634,11 +1869,25 @@ namespace AskalePortal.BLL
                 }
                 else if (annualLeaveCanSeeLogs)
                 {
-                    List<int> companyIds = adminUser.role.companies
+                    string? roleCompanies = dal.dB.Role
+                        .AsNoTracking()
+                        .Where(role => role.Id == adminUser.roleId && role.enabled)
+                        .Select(role => role.companies)
+                        .FirstOrDefault();
+
+                    List<string> companyVkorgs = (roleCompanies ?? string.Empty)
                         .Replace("[", "")
                         .Replace("]", "")
                         .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                        .Select(int.Parse)
+                        .Select(value => value.Trim())
+                        .ToList();
+
+                    List<int> companyIds = dal.dB.Company
+                        .AsNoTracking()
+                        .Where(company =>
+                            company.enabled &&
+                            companyVkorgs.Contains(company.vkorg))
+                        .Select(company => company.Id)
                         .ToList();
 
                     query = dal.Get(x =>
@@ -1707,7 +1956,14 @@ namespace AskalePortal.BLL
                 return result;
             }
 
-            public async Task<int> reject(int id, int loggedUserId)
+            public Task<int> reject(int id, int loggedUserId)
+            {
+                return ExecuteActionInTransactionAsync(
+                    () => rejectCore(id, loggedUserId),
+                    2);
+            }
+
+            private async Task<int> rejectCore(int id, int loggedUserId)
             {
                 try
                 {
@@ -1715,11 +1971,11 @@ namespace AskalePortal.BLL
                     Data.Models.AnnualLeaveTable? annualLeaveTable = GetByID(id);
                     if (annualLeaveTable != null)
                     {
-                        BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                        BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                         AdminUser user = bllAdminUsers.GetByID(loggedUserId);
                         annualLeaveTable.currentStateId = 2;
                         await Update(annualLeaveTable);
-                        BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = new BLLActions.AnnualLeaveDetail(_configuration, _env);
+                        BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = ShareContext(new BLLActions.AnnualLeaveDetail(_configuration, _env));
                         Data.Models.AnnualLeaveDetail annualLeaveDetail = bllAnnualLeaveDetail
                                 .findByAnuIdAndUserIdAndSiraNoAndEnabled(id, user.Id, annualLeaveTable.siraNo, true);
                         if (annualLeaveDetail != null)
@@ -1748,8 +2004,8 @@ namespace AskalePortal.BLL
                         emailMessage.emailText = mailString;
                         emailMessage.plannedDate = DateTime.Now;
                         emailMessage.enabled = true;
-                        BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                        await bllEmailMessages.Add(emailMessage);
+                        BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                        await bllEmailMessages.Add(emailMessage, loggedUserId);
 
                         return 1;
                     }
@@ -1768,7 +2024,14 @@ namespace AskalePortal.BLL
 
             }
 
-            public async Task<int> onaylaIK(int id, int loggedUserId)
+            public Task<int> onaylaIK(int id, int loggedUserId)
+            {
+                return ExecuteActionInTransactionAsync(
+                    () => onaylaIKCore(id, loggedUserId),
+                    4);
+            }
+
+            private async Task<int> onaylaIKCore(int id, int loggedUserId)
             {
 
                 try
@@ -1777,14 +2040,14 @@ namespace AskalePortal.BLL
                     Data.Models.AnnualLeaveTable? annualLeaveTable = GetByID(id);
                     if (annualLeaveTable != null)
                     {
-                        BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                        BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                         AdminUser user = bllAdminUsers.GetByID(loggedUserId);
                         if (annualLeaveTable.siraNo == 6 && annualLeaveTable.currentUserId.Equals(user.Id))
                         {
                             annualLeaveTable.currentStateId = 4;
                             annualLeaveTable.siraNo = 10;
                             await Update(annualLeaveTable);
-                            BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = new BLLActions.AnnualLeaveDetail(_configuration, _env);
+                            BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail = ShareContext(new BLLActions.AnnualLeaveDetail(_configuration, _env));
                             Data.Models.AnnualLeaveDetail annualLeaveDetail = bllAnnualLeaveDetail
                                     .findByAnuIdAndUserIdAndSiraNoAndEnabled(id, user.Id, 6, true);
                             if (annualLeaveDetail != null)
@@ -1804,7 +2067,7 @@ namespace AskalePortal.BLL
 
                             decimal bigDecimal = new decimal(7.5);
                             string saat = (annualLeaveTable.dayRequested * bigDecimal).ToString();
-                            BLLActions.AnnualLeaveType bllAnnualLeaveType = new BLLActions.AnnualLeaveType(_configuration, _env);
+                            BLLActions.AnnualLeaveType bllAnnualLeaveType = ShareContext(new BLLActions.AnnualLeaveType(_configuration, _env));
                             Data.Models.AnnualLeaveType? annualLeaveType = bllAnnualLeaveType.GetByID(annualLeaveTable.typeId);
                             string? izinTuru = annualLeaveType?.sapCode;
                             if (izinTuru != null)
@@ -1854,7 +2117,7 @@ namespace AskalePortal.BLL
                                 annualSapIntegration.yillikIzinId = annualLeaveTable.Id;
                                 annualSapIntegration.perno = nextUserEmail?.perNo;
                                 annualSapIntegration.enabled = true;
-                                BLLActions.HRAnnualSapIntegration bllHRAnnualSapIntegration = new BLLActions.HRAnnualSapIntegration(_configuration, _env);
+                                BLLActions.HRAnnualSapIntegration bllHRAnnualSapIntegration = ShareContext(new BLLActions.HRAnnualSapIntegration(_configuration, _env));
                                 await bllHRAnnualSapIntegration.Add(annualSapIntegration);
                             }
 

@@ -67,7 +67,7 @@ namespace AskalePortal.API.Controllers
                     entity.createdUserId = userId == 0 ? null : userId; ;
                     entity.enabled = true;
                     var saveData = await bllMusteriSikayetKapatma.Add(_mapper.Map<MusteriSikayetKapatma>(entity));
-                    return Ok(saveData);
+                    return Ok(_mapper.Map<MusteriSikayetCloseSaveDto>(saveData));
                 }
             }
             return Ok(null);
@@ -96,7 +96,7 @@ namespace AskalePortal.API.Controllers
         #region getById
         [HttpPost("getById")]
 
-        public ActionResult<object> getById([FromForm] int id)
+        public ActionResult<MusteriSikayetCloseSaveDto?> getById([FromForm] int id)
         {
             BLLActions.MusteriSikayetKapatma bllMusteriSikayetKapatma = new BLLActions.MusteriSikayetKapatma(_configuration, _env, _mapper);
 
@@ -105,7 +105,7 @@ namespace AskalePortal.API.Controllers
             {
                 return NotFound();
             }
-            return Ok(aksiyon);
+            return Ok(_mapper.Map<MusteriSikayetCloseSaveDto?>(aksiyon));
 
 
         }
@@ -113,12 +113,12 @@ namespace AskalePortal.API.Controllers
         #region getAll
         [HttpPost("getAll")]
 
-        public ActionResult<object> getAll()
+        public ActionResult<List<MusteriSikayetCloseSaveDto>> getAll()
         {
             BLLActions.MusteriSikayetKapatma bllMusteriSikayetKapatma = new BLLActions.MusteriSikayetKapatma(_configuration, _env, _mapper);
 
             List<MusteriSikayetKapatma>? listCustomerComplaintKapatma = bllMusteriSikayetKapatma.GetAll();
-            return Ok(listCustomerComplaintKapatma);
+            return Ok(_mapper.Map<List<MusteriSikayetCloseSaveDto>>(listCustomerComplaintKapatma));
 
         }
         #endregion

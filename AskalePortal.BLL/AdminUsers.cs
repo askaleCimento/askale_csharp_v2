@@ -40,6 +40,12 @@ namespace AskalePortal.BLL
                 _mapper = mapper;
             }
 
+            private TBll ShareContext<TBll>(TBll bll) where TBll : ISharedDbContextBLL
+            {
+                bll.UseDbContext(dal.dB);
+                return bll;
+            }
+
             public override async Task<AdminUser> Update(AdminUser entity)
             {
                 var currentPassword = await dal.dB.AdminUser
@@ -50,7 +56,10 @@ namespace AskalePortal.BLL
                 var passwordChanged = currentPassword is not null &&
                     !string.Equals(currentPassword, entity.password, StringComparison.Ordinal);
 
-                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                bool ownsTransaction = dal.dB.Database.CurrentTransaction == null;
+                await using var transaction = ownsTransaction
+                    ? await dal.dB.Database.BeginTransactionAsync()
+                    : null;
                 var updated = await base.Update(entity);
 
                 if (passwordChanged)
@@ -65,7 +74,10 @@ namespace AskalePortal.BLL
                             .SetProperty(x => x.RevokedReason, "password-changed"));
                 }
 
-                await transaction.CommitAsync();
+                if (transaction != null)
+                {
+                    await transaction.CommitAsync();
+                }
                 return updated;
             }
 
@@ -538,6 +550,125 @@ namespace AskalePortal.BLL
                 AdminUserSaveDto newUserGelen,
                 int userId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    AdminUser result = await saveHRUserCore(newUserGelen, userId);
+                    await transaction.CommitAsync();
+                    return result;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            }
+
+            public async Task<int> ChangeHRApprovedUser(
+                int oldApproverId,
+                int newApproverId,
+                IReadOnlyCollection<int> companyIds,
+                int changedByUserId)
+            {
+                if (oldApproverId <= 0 || newApproverId <= 0 || oldApproverId == newApproverId)
+                    return 2;
+
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    _ = GetByID(oldApproverId)
+                        ?? throw new InvalidOperationException("Eski onaycı kullanıcı bulunamadı.");
+                    _ = GetByID(newApproverId)
+                        ?? throw new InvalidOperationException("Yeni onaycı kullanıcı bulunamadı.");
+
+                    IQueryable<AdminUser> affectedQuery = dal.dB.AdminUser.Where(user =>
+                        user.enabled &&
+                        (user.manager1 == oldApproverId ||
+                         user.manager2 == oldApproverId ||
+                         user.manager3 == oldApproverId ||
+                         user.manager4 == oldApproverId ||
+                         user.hremployer1 == oldApproverId ||
+                         user.hremployer2 == oldApproverId ||
+                         user.izinOnayId == oldApproverId ||
+                         user.aracOnayId == oldApproverId));
+
+                    if (companyIds.Count > 0)
+                        affectedQuery = affectedQuery.Where(user => companyIds.Contains(user.companyId));
+
+                    List<AdminUser> affectedUsers = await affectedQuery.ToListAsync();
+                    foreach (AdminUser employee in affectedUsers)
+                    {
+                        if (employee.hremployer1 == oldApproverId)
+                        {
+                            await UpdateCommonApprovalUserAsync(
+                                employee.Id, oldApproverId, newApproverId, false, changedByUserId);
+                            employee.hremployer1 = newApproverId;
+                        }
+
+                        // hremployer2 Java tarafında kullanıcı hiyerarşisinde değiştirilir;
+                        // mevcut aktif ortak akışların yönlendirmesi hremployer1/manager alanlarıyla yapılır.
+                        if (employee.hremployer2 == oldApproverId)
+                            employee.hremployer2 = newApproverId;
+
+                        if (employee.manager1 == oldApproverId)
+                        {
+                            await UpdateCommonApprovalUserAsync(
+                                employee.Id, oldApproverId, newApproverId, false, changedByUserId);
+                            employee.manager1 = newApproverId;
+                        }
+
+                        if (employee.manager2 == oldApproverId)
+                        {
+                            await UpdateCommonApprovalUserAsync(
+                                employee.Id, oldApproverId, newApproverId, true, changedByUserId);
+                            employee.manager2 = newApproverId;
+                        }
+
+                        if (employee.manager3 == oldApproverId)
+                        {
+                            await UpdateCommonApprovalUserAsync(
+                                employee.Id, oldApproverId, newApproverId, true, changedByUserId);
+                            employee.manager3 = newApproverId;
+                        }
+
+                        if (employee.manager4 == oldApproverId)
+                        {
+                            await UpdateCommonApprovalUserAsync(
+                                employee.Id, oldApproverId, newApproverId, true, changedByUserId);
+                            employee.manager4 = newApproverId;
+                        }
+
+                        if (employee.izinOnayId == oldApproverId)
+                        {
+                            await UpdateAnnualLeaveApproverAsync(employee.Id, oldApproverId, newApproverId);
+                            employee.izinOnayId = newApproverId;
+                        }
+
+                        if (employee.aracOnayId == oldApproverId)
+                        {
+                            await UpdateVehicleApproverAsync(employee.Id, oldApproverId, newApproverId);
+                            employee.aracOnayId = newApproverId;
+                        }
+
+                        employee.updatedDate = DateTime.Now;
+                        employee.updatedUserId = changedByUserId;
+                    }
+
+                    await dal.dB.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    return 1;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            }
+
+            private async Task<AdminUser> saveHRUserCore(
+                AdminUserSaveDto newUserGelen,
+                int userId)
+            {
                 AdminUser newUser =
                     _mapper.Map<AdminUser>(newUserGelen);
 
@@ -582,7 +713,8 @@ namespace AskalePortal.BLL
                         oldUser.Id,
                         oldUser.hremployer1!.Value,
                         newUser.hremployer1,
-                        finishFlowWhenRemoved: false);
+                        finishFlowWhenRemoved: false,
+                        changedByUserId: userId);
                 }
 
 
@@ -598,7 +730,8 @@ namespace AskalePortal.BLL
                         oldUser.Id,
                         oldUser.manager1!.Value,
                         newUser.manager1,
-                        finishFlowWhenRemoved: false);
+                        finishFlowWhenRemoved: false,
+                        changedByUserId: userId);
                 }
 
 
@@ -614,7 +747,8 @@ namespace AskalePortal.BLL
                         oldUser.Id,
                         oldUser.manager2!.Value,
                         newUser.manager2,
-                        finishFlowWhenRemoved: true);
+                        finishFlowWhenRemoved: true,
+                        changedByUserId: userId);
                 }
 
 
@@ -630,7 +764,8 @@ namespace AskalePortal.BLL
                         oldUser.Id,
                         oldUser.manager3!.Value,
                         newUser.manager3,
-                        finishFlowWhenRemoved: true);
+                        finishFlowWhenRemoved: true,
+                        changedByUserId: userId);
                 }
 
 
@@ -646,7 +781,8 @@ namespace AskalePortal.BLL
                         oldUser.Id,
                         oldUser.manager4!.Value,
                         newUser.manager4,
-                        finishFlowWhenRemoved: true);
+                        finishFlowWhenRemoved: true,
+                        changedByUserId: userId);
                 }
 
 
@@ -738,64 +874,65 @@ namespace AskalePortal.BLL
                 int employeeId,
                 int oldApproverId,
                 int? newApproverId,
-                bool finishFlowWhenRemoved)
+                bool finishFlowWhenRemoved,
+                int changedByUserId)
             {
                 BLLActions.HRExpenseTripTable bllHRExpenseTripTable =
-                    new BLLActions.HRExpenseTripTable(
+                    ShareContext(new BLLActions.HRExpenseTripTable(
                         _configuration,
                         _env,
-                        _mapper);
+                        _mapper));
 
                 BLLActions.HRExpenseTable bllHRExpenseTable =
-                    new BLLActions.HRExpenseTable(
+                    ShareContext(new BLLActions.HRExpenseTable(
                         _configuration,
                         _env,
-                        _mapper);
+                        _mapper));
 
                 BLLActions.HRExpenseDetail bllHRExpenseDetail =
-                    new BLLActions.HRExpenseDetail(
+                    ShareContext(new BLLActions.HRExpenseDetail(
                         _configuration,
-                        _env);
+                        _env));
 
                 BLLActions.HRExpenseTripDetail bllHRExpenseTripDetail =
-                    new BLLActions.HRExpenseTripDetail(
+                    ShareContext(new BLLActions.HRExpenseTripDetail(
                         _configuration,
-                        _env);
+                        _env));
 
                 BLLActions.HRExpenseWithOutTable bllHRExpenseWithOutTable =
-                    new BLLActions.HRExpenseWithOutTable(
+                    ShareContext(new BLLActions.HRExpenseWithOutTable(
                         _configuration,
                         _env,
-                        _mapper);
+                        _mapper));
 
                 BLLActions.HRExpenseWithOutDetail bllHRExpenseWithOutDetail =
-                    new BLLActions.HRExpenseWithOutDetail(
+                    ShareContext(new BLLActions.HRExpenseWithOutDetail(
                         _configuration,
-                        _env);
+                        _env));
 
                 BLLActions.AnnualLeaveTable bllAnnualLeaveTable =
-                    new BLLActions.AnnualLeaveTable(
+                    ShareContext(new BLLActions.AnnualLeaveTable(
                         _configuration,
                         _env,
-                        _mapper);
+                        _mapper));
 
                 BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail =
-                    new BLLActions.AnnualLeaveDetail(
+                    ShareContext(new BLLActions.AnnualLeaveDetail(
                         _configuration,
-                        _env);
+                        _env));
 
                 BLLActions.RepresentativeExpenseTable
                     bllRepresentativeExpenseTable =
-                        new BLLActions.RepresentativeExpenseTable(
+                        ShareContext(new BLLActions.RepresentativeExpenseTable(
                             _configuration,
                             _env,
-                            _mapper);
+                            _mapper));
 
                 BLLActions.RepresentativeExpenseDetail
                     bllRepresentativeExpenseDetail =
-                        new BLLActions.RepresentativeExpenseDetail(
+                        ShareContext(new BLLActions.RepresentativeExpenseDetail(
                             _configuration,
-                            _env);
+                            _env));
 
 
                 // ============================================================
@@ -867,7 +1004,7 @@ namespace AskalePortal.BLL
                         item.userId = 0;
                     }
 
-                    await bllHRExpenseTripDetail.Update(item);
+                    await bllHRExpenseTripDetail.Update(item, changedByUserId);
                 }
 
 
@@ -1096,6 +1233,8 @@ namespace AskalePortal.BLL
                         item.currentUserId = 0;
                     }
 
+                    item.updatedDate = DateTime.Now;
+                    item.updatedUserId = changedByUserId;
                     await bllRepresentativeExpenseTable.Update(item);
                 }
 
@@ -1128,6 +1267,8 @@ namespace AskalePortal.BLL
                         item.userId = 0;
                     }
 
+                    item.updatedDate = DateTime.Now;
+                    item.updatedUserId = changedByUserId;
                     await bllRepresentativeExpenseDetail.Update(item);
                 }
             }
@@ -1143,15 +1284,15 @@ namespace AskalePortal.BLL
                 int? newApproverId)
             {
                 BLLActions.AnnualLeaveTable bllAnnualLeaveTable =
-                    new BLLActions.AnnualLeaveTable(
+                    ShareContext(new BLLActions.AnnualLeaveTable(
                         _configuration,
                         _env,
-                        _mapper);
+                        _mapper));
 
                 BLLActions.AnnualLeaveDetail bllAnnualLeaveDetail =
-                    new BLLActions.AnnualLeaveDetail(
+                    ShareContext(new BLLActions.AnnualLeaveDetail(
                         _configuration,
-                        _env);
+                        _env));
 
 
                 // ============================================================
@@ -1219,15 +1360,15 @@ namespace AskalePortal.BLL
                 int? newApproverId)
             {
                 BLLActions.AracTalepTable bllAracTalepTable =
-                    new BLLActions.AracTalepTable(
+                    ShareContext(new BLLActions.AracTalepTable(
                         _configuration,
                         _env,
-                        _mapper);
+                        _mapper));
 
                 BLLActions.AracTalepTableDetail bllAracTalepTableDetail =
-                    new BLLActions.AracTalepTableDetail(
+                    ShareContext(new BLLActions.AracTalepTableDetail(
                         _configuration,
-                        _env);
+                        _env));
 
 
                 // ============================================================

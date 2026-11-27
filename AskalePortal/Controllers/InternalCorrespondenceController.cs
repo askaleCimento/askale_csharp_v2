@@ -77,6 +77,53 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        #region delete
+        [HttpPost("delete")]
+        public async Task<ActionResult<int>> delete([FromForm] int id)
+        {
+            BLLActions.DahiliYazismaTable bllDahiliYazismaTable = new BLLActions.DahiliYazismaTable(_configuration, _env, _mapper);
+            return Ok(await bllDahiliYazismaTable.deleteByTemprory(id));
+        }
+        #endregion
+
+        #region getAll
+        [HttpPost("getAll")]
+        public ActionResult<List<InternalCorrespondenceSaveDto>> getAll()
+        {
+            BLLActions.DahiliYazismaTable bllDahiliYazismaTable = new BLLActions.DahiliYazismaTable(_configuration, _env, _mapper);
+            return Ok(_mapper.Map<List<InternalCorrespondenceSaveDto>>(
+                bllDahiliYazismaTable.listAllByEnabled(true)));
+        }
+        #endregion
+
+        #region filterPageable
+        [HttpPost("filterPageable")]
+        public ActionResult<PageReturn<InternalCorrespondenceSaveDto>?> filterPageable(
+            [FromForm] FilterPageParam<InternalCorrespondencePageableListBilgiDtoParameter> filterPageParam)
+        {
+            int userId = 0;
+            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
+            {
+                userId = int.Parse(claimsIdentity.FindFirst("userId")?.Value ?? "0");
+            }
+
+            BLLActions.DahiliYazismaTable bllDahiliYazismaTable = new BLLActions.DahiliYazismaTable(_configuration, _env, _mapper);
+            PageReturn<Data.Models.DahiliYazismaTable>? page =
+                bllDahiliYazismaTable.listPageable(filterPageParam, userId);
+            return Ok(_mapper.Map<PageReturn<InternalCorrespondenceSaveDto>?>(page));
+        }
+        #endregion
+
+        #region getAllFilter
+        [HttpPost("getAllFilter")]
+        public ActionResult<List<InternalCorrespondenceSaveDto>?> getAllFilter(
+            [FromForm] FilterParam<InternalCorrespondencePageableListBilgiDtoParameter> filterParam)
+        {
+            // Java servisindeki getAllFilter karşılığı da null dönüyor.
+            return Ok(null);
+        }
+        #endregion
+
 
         #region Save
         [HttpPost("save")]
@@ -336,6 +383,7 @@ namespace AskalePortal.API.Controllers
                     }
                     else
                     {
+                        Directory.CreateDirectory(filePath);
                         string fileName = Path.GetFileNameWithoutExtension(formFile.FileName) + "-" + DateTime.Now.ToString("yyyyMMddHHmmss") + Path.GetExtension(formFile.FileName);
 
                         string fileFull = Path.Combine(filePath, fileName);
@@ -355,10 +403,11 @@ namespace AskalePortal.API.Controllers
                         f.moduleId = (int)CommonConstants.MODULES.DAHILIYAZISMA;
                         f.enabled = true;
                         f.targetId = targetId;
-                        f.filePath = filePath;
+                        f.filePath = fileName;
                         f.createdUserId = userId;
                         f.createdDate = DateTime.Now;
-                        f.title = formFile.FileName;
+                        f.title = fileName;
+                        f.visitorCount = 0;
                         await bllAttachedFiles.Add(f);
 
                     }
@@ -388,7 +437,7 @@ namespace AskalePortal.API.Controllers
         #endregion
 
         #region saveNote
-        [HttpGet("saveNote")]
+        [HttpPost("saveNote")]
         public async Task<ActionResult> saveNote(int id, string note, int noteUserId)
         {
             BLLActions.DahiliYazismaTable bllDahiliYazismaTable = new BLLActions.DahiliYazismaTable(_configuration, _env, _mapper);

@@ -39,6 +39,29 @@ namespace AskalePortal.BLL
                 _mapper = mapper;
             }
 
+            private TBll ShareContext<TBll>(TBll bll) where TBll : ISharedDbContextBLL
+            {
+                bll.UseDbContext(dal.dB);
+                return bll;
+            }
+
+            private async Task<bool> ExecuteBulkTransactionAsync(Func<Task<bool>> action)
+            {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    bool result = await action();
+                    await transaction.CommitAsync();
+                    return result;
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    LogError(ex);
+                    return false;
+                }
+            }
+
 
             public bool HasActiveProcess(int approvalProcessTypeId, string relatedDataId)
             {
@@ -129,6 +152,26 @@ namespace AskalePortal.BLL
                 return donenDeger;
             }
 
+            private static double ParseSapDoubleOrZero(string? value)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    return 0;
+                }
+
+                if (double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out double invariantValue))
+                {
+                    return invariantValue;
+                }
+
+                if (double.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out double currentValue))
+                {
+                    return currentValue;
+                }
+
+                throw new FormatException($"SAP sayısal değeri çözümlenemedi: '{value}'.");
+            }
+
             private static IQueryable<ActiveProcess> ApplySorting(
                 IQueryable<ActiveProcess> query,
                 IEnumerable<SortingModel>? sorting)
@@ -212,12 +255,12 @@ namespace AskalePortal.BLL
                             AdminUser firstUser = bllAdminUsers.GetByID(approvalProcessDetail.userId)!;
 
                             BLLActions.ActiveProcessVekalet bllActiveProcessVekalet = new BLLActions.ActiveProcessVekalet(_configuration, _env);
-                            Data.Models.ActiveProcessVekalet? activeProcessVekalet = bllActiveProcessVekalet.GetByAlanUserId(approvalProcessDetail.userId);
+                            Data.Models.Vekalet? activeProcessVekalet = bllActiveProcessVekalet.GetByAlanUserId(approvalProcessDetail.userId);
 
                             ActiveProcess activeProcess = new ActiveProcess();
                             if (activeProcessVekalet != null)
                             {
-                                activeProcess.userVekaletId = activeProcessVekalet.VekaletAlanId;
+                                activeProcess.userVekaletId = activeProcessVekalet.alanId;
                             }
 
                             activeProcess.approvalProcessId = approvalProcess.Id;
@@ -247,12 +290,19 @@ namespace AskalePortal.BLL
                                 activeProcess.relatedColumn = "Haftalik Limit";
                             }
 
-                            ActiveProcess? activeProcessSave = await Add(activeProcess);
+                            BLLActions.Customers bllCustomers = new BLLActions.Customers(_configuration, _env);
+                            Data.SAP.Models.CustomerCreditList? customerCredit =
+                                bllCustomers.getCustomerCredit(activeProcess.relatedDataId);
+                            activeProcess.guncelSnlmt = ParseSapDoubleOrZero(customerCredit?.SNLMT);
+
+                            await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                            ActiveProcess activeProcessSave = await Add(activeProcess)
+                                ?? throw new InvalidOperationException("Aktif süreç kaydedilemedi.");
                             ActiveProcessDetail activeProcessDetail = new ActiveProcessDetail();
-                            activeProcessDetail.activeProcessId = activeProcessSave!.Id;
+                            activeProcessDetail.activeProcessId = activeProcessSave.Id;
                             if (activeProcessVekalet != null)
                             {
-                                activeProcessDetail.vekaletId = activeProcessVekalet.VekaletAlanId;
+                                activeProcessDetail.vekaletId = activeProcessVekalet.alanId;
                             }
                             activeProcessDetail.approved = null;
                             activeProcessDetail.createdUserId = userId;
@@ -264,8 +314,7 @@ namespace AskalePortal.BLL
                             activeProcessDetail.enabled = true;
                             activeProcessDetail.userId = approvalProcessDetail.userId;
 
-                            BLLActions.ActiveProcessDetails bllActiveProcessDetails = new BLLActions.ActiveProcessDetails(_configuration, _env);
-                            await bllActiveProcessDetails.Add(activeProcessDetail);
+                            dal.dB.Set<ActiveProcessDetail>().Add(activeProcessDetail);
 
                             EmailMessage emailMessage = new EmailMessage();
                             emailMessage.subject = "Müşteri Kredi Limiti Değişikliği";
@@ -279,8 +328,12 @@ namespace AskalePortal.BLL
                             emailMessage.enabled = true;
                             emailMessage.isSent = false;
                             emailMessage.plannedDate = DateTime.Now;
-                            BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                            await bllEmailMessages.Add(emailMessage);
+                            emailMessage.createdDate = DateTime.Now;
+                            emailMessage.createdUserId = userId;
+                            dal.dB.Set<EmailMessage>().Add(emailMessage);
+
+                            await dal.dB.SaveChangesAsync();
+                            await transaction.CommitAsync();
 
                             return true;
                         }
@@ -305,7 +358,12 @@ namespace AskalePortal.BLL
 
             }
 
-            public async Task<bool> changeAllLimit(bool approved, List<int> listInt, int userId)
+            public Task<bool> changeAllLimit(bool approved, List<int> listInt, int userId)
+            {
+                return ExecuteBulkTransactionAsync(() => changeAllLimitCore(approved, listInt, userId));
+            }
+
+            private async Task<bool> changeAllLimitCore(bool approved, List<int> listInt, int userId)
             {
                 string ok_link = OkNoLinks.OK_LINK;
                 string no_link = OkNoLinks.NO_LINK;
@@ -315,11 +373,11 @@ namespace AskalePortal.BLL
 
                     foreach (ActiveProcess activeProcess in listActiveProcess)
                     {
-                        BLLActions.ActiveProcessDetails bllActiveProcessDetails = new BLLActions.ActiveProcessDetails(_configuration, _env);
+                        BLLActions.ActiveProcessDetails bllActiveProcessDetails = ShareContext(new BLLActions.ActiveProcessDetails(_configuration, _env));
                         ActiveProcessDetail? activeProcessDetail = bllActiveProcessDetails
                                 .findByActiveProcessIdAndUserIdAndApprovedAndEnabled(activeProcess.Id, userId, null, true) ?? throw new InvalidOperationException("Bekleyen onay detayı bulunamadı.");
 
-                        BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = new BLLActions.ApprovalProcessDetails(_configuration, _env, _mapper);
+                        BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = ShareContext(new BLLActions.ApprovalProcessDetails(_configuration, _env, _mapper));
                         ApprovalProcessDetail approvalProcessDetail = bllApprovalProcessDetails
                                 .findByProcessIdAndUserIdAndEnabled(activeProcess.approvalProcessId, userId, true)!;
 
@@ -393,6 +451,10 @@ namespace AskalePortal.BLL
                             {
                                 deger = 2;
                             }
+                            else
+                            {
+                                throw new InvalidOperationException("500.000 üzeri kredi limiti toplu onay akışında desteklenmiyor.");
+                            }
 
                             ApprovalProcessDetail? approvalProcessDetailLast = bllApprovalProcessDetails
                                     .findByProcessIdAndDataOrderAndEnabled(approvalProcessDetail.processId, deger, true) ?? throw new InvalidOperationException("Onay sırası bulunamadı.");
@@ -419,45 +481,26 @@ namespace AskalePortal.BLL
                         }
                         else if (activeProcess.relatedColumn == "Haftalik Limit")
                         {
-                            BLLActions.Customers bllCustomers = new BLLActions.Customers(_configuration, _env);
-                            Data.SAP.Models.CustomerCreditList? q2 = bllCustomers.getCustomerCredit(activeProcess.relatedDataId) ?? throw new InvalidOperationException("SAP kredi bilgisi bulunamadı.");
-                            int deger;
-                            if (q2 != null)
+                            double totalLimit = Convert.ToDouble(activeProcess.newValue, CultureInfo.InvariantCulture)
+                                + activeProcess.guncelSnlmt;
+                            int deger = totalLimit <= 1500000 ? 1
+                                : totalLimit <= 3500000 ? 2
+                                : totalLimit <= 7000000 ? 3
+                                : 4;
+                            ApprovalProcessDetail? approvalProcessDetailLast = bllApprovalProcessDetails
+                                    .findByProcessIdAndDataOrderAndEnabled(approvalProcessDetail.processId, deger, true) ?? throw new InvalidOperationException("Onay sırası bulunamadı.");
+                            if (approvalProcessDetailLast != null)
                             {
-
-
-                                if (Convert.ToDouble(activeProcess.newValue, CultureInfo.InvariantCulture) + double.Parse(q2.SNLMT!, CultureInfo.InvariantCulture) <= 1500000)
+                                BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                                AdminUser userLast = bllAdminUsers.GetByID(approvalProcessDetailLast.userId)!;
+                                if (userLast.Id != userId)
                                 {
-                                    deger = 1;
-                                }
-                                else if (Convert.ToDouble(activeProcess.newValue, CultureInfo.InvariantCulture) + double.Parse(q2.SNLMT!, CultureInfo.InvariantCulture) <= 3500000)
-                                {
-                                    deger = 2;
-                                }
-                                else if (Convert.ToDouble(activeProcess.newValue, CultureInfo.InvariantCulture) + double.Parse(q2.SNLMT!, CultureInfo.InvariantCulture) <= 7000000)
-                                {
-                                    deger = 3;
-                                }
-                                else
-                                {
-                                    deger = 4;
-                                }
-                                ApprovalProcessDetail? approvalProcessDetailLast = bllApprovalProcessDetails
-                                        .findByProcessIdAndDataOrderAndEnabled(approvalProcessDetail.processId, deger, true) ?? throw new InvalidOperationException("Onay sırası bulunamadı.");
-                                if (approvalProcessDetailLast != null)
-                                {
-                                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
-                                    AdminUser userLast = bllAdminUsers.GetByID(approvalProcessDetailLast.userId)!;
-                                    if (userLast.Id != userId)
+                                    ApprovalProcessDetail? approvalProcessDetailNext = bllApprovalProcessDetails
+                                            .findByProcessIdAndDataOrderAndEnabled(approvalProcessDetail.processId,
+                                                    approvalProcessDetail.dataOrder + 1, true) ?? throw new InvalidOperationException("Onay sırası bulunamadı.");
+                                    if (approvalProcessDetailNext != null)
                                     {
-                                        ApprovalProcessDetail? approvalProcessDetailNext = bllApprovalProcessDetails
-                                                .findByProcessIdAndDataOrderAndEnabled(approvalProcessDetail.processId,
-                                                        approvalProcessDetail.dataOrder + 1, true) ?? throw new InvalidOperationException("Onay sırası bulunamadı.");
-                                        if (approvalProcessDetailNext != null)
-                                        {
-                                            nextUser = bllAdminUsers.GetByID(approvalProcessDetailNext.userId);
-                                        }
-
+                                        nextUser = bllAdminUsers.GetByID(approvalProcessDetailNext.userId);
                                     }
                                 }
                             }
@@ -522,12 +565,14 @@ namespace AskalePortal.BLL
                             emailMessage.enabled = true;
                             emailMessage.isSent = false;
                             emailMessage.plannedDate = DateTime.Now;
+                            emailMessage.createdDate = DateTime.Now;
+                            emailMessage.createdUserId = userId;
                             emailMessage.toAddress = userCreated.email;
                             string mailMessage;
                             if (activeProcess.relatedColumn == "Vade Tarihi")
                             {
                                 //DateTimeFormatter simpleDateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-                                DateTime tarihZf = DateTime.Parse(activeProcess.oldValue);
+                                DateTime tarihZf = ParseSapDate(activeProcess.oldValue, "yyyy-MM-dd", "oldValue");
                                 string tarih = tarihZf.ToString("dd.MM.yyyy");
                                 emailMessage.subject = "Müşteri Vade Gün Değişikliği";
                                 BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
@@ -561,7 +606,7 @@ namespace AskalePortal.BLL
                                         activeProcess.description, ok_link, no_link);
                                 emailMessage.emailText = mailMessage;
                             }
-                            BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                             await bllEmailMessages.Add(emailMessage);
 
                         }
@@ -583,10 +628,10 @@ namespace AskalePortal.BLL
                             activeProcessDetailNext.guid = Guid.NewGuid();
                             activeProcessDetailNext.createdDate = DateTime.Now;
                             BLLActions.ActiveProcessVekalet bllActiveProcessVekalet = new BLLActions.ActiveProcessVekalet(_configuration, _env);
-                            Data.Models.ActiveProcessVekalet? activeProcessVekalet = bllActiveProcessVekalet.GetByAlanUserId(nextUser.Id);
+                            Data.Models.Vekalet? activeProcessVekalet = bllActiveProcessVekalet.GetByAlanUserId(nextUser.Id);
                             if (activeProcessVekalet != null)
                             {
-                                activeProcessDetailNext.vekaletId = activeProcessVekalet.VekaletVerenId;
+                                activeProcessDetailNext.vekaletId = activeProcessVekalet.verenId;
                             }
                             activeProcessDetailNext.isReplied = false;
                             activeProcessDetailNext.activeProcessId = activeProcess.Id;
@@ -601,12 +646,14 @@ namespace AskalePortal.BLL
                             emailMessage.enabled = true;
                             emailMessage.isSent = false;
                             emailMessage.plannedDate = DateTime.Now;
+                            emailMessage.createdDate = DateTime.Now;
+                            emailMessage.createdUserId = userId;
                             emailMessage.toAddress = nextUser.email;
                             string mailMessage = "";
                             if (activeProcess.relatedColumn == "Vade Tarihi")
                             {
                                 //DateTimeFormatter simpleDateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-                                DateTime tarihZf = DateTime.Parse(activeProcess.oldValue);
+                                DateTime tarihZf = ParseSapDate(activeProcess.oldValue, "yyyy-MM-dd", "oldValue");
                                 string tarih = tarihZf.ToString("dd.MM.yyyy");
                                 emailMessage.subject = "Müşteri Vade Gün Değişikliği";
                                 BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
@@ -637,7 +684,7 @@ namespace AskalePortal.BLL
                                         activeProcess.description, ok_link, no_link);
                                 emailMessage.emailText = mailMessage;
                             }
-                            BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                             await bllEmailMessages.Add(emailMessage);
 
                         }
@@ -648,7 +695,7 @@ namespace AskalePortal.BLL
                 {
                     foreach (ActiveProcess activeProcess in listActiveProcess)
                     {
-                        BLLActions.ActiveProcessDetails bllActiveProcessDetail = new BLLActions.ActiveProcessDetails(_configuration, _env);
+                        BLLActions.ActiveProcessDetails bllActiveProcessDetail = ShareContext(new BLLActions.ActiveProcessDetails(_configuration, _env));
                         ActiveProcessDetail? activeProcessDetail = bllActiveProcessDetail
                                 .findByActiveProcessIdAndUserIdAndApprovedAndEnabled(activeProcess.Id, userId, null, true) ?? throw new InvalidOperationException("Bekleyen onay detayı bulunamadı.");
                         if (activeProcessDetail != null)
@@ -667,23 +714,26 @@ namespace AskalePortal.BLL
                         emailMessage.enabled = true;
                         emailMessage.isSent = false;
                         emailMessage.plannedDate = DateTime.Now;
+                        emailMessage.createdDate = DateTime.Now;
+                        emailMessage.createdUserId = userId;
                         emailMessage.toAddress = userCreated.email;
                         string mailMessage = "";
                         if (activeProcess.relatedColumn == "Vade Tarihi")
                         {
                             //DateTimeFormatter simpleDateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-                            DateTime tarihZf = DateTime.Parse(activeProcess.oldValue);
+                            DateTime tarihZf = ParseSapDate(activeProcess.oldValue, "yyyy-MM-dd", "oldValue");
                             string tarih = tarihZf.ToString("dd.MM.yyyy");
                             BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
                             mailMessage = bllEmailReaderFile.VadeEmailTemplate(_configuration, _env, "Talep Red edildi", userCreated.name,
                                     activeProcess.relatedDataPrimaryId, activeProcess.relatedDataPrimaryDesc,
                                     activeProcess.relatedDataId, tarih, activeProcess.newValue,
                                     activeProcess.description, ok_link, no_link);
+                            emailMessage.subject = "Müşteri Vade Gün Değişikliği";
                             emailMessage.emailText = mailMessage;
                         }
                         else if (activeProcess.relatedColumn == "Kredi Limiti")
                         {
-                            emailMessage.subject = "Müşteri Vade Gün Değişikliği";
+                            emailMessage.subject = "Müşteri Kredi Limiti Değişikliği";
                             BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
                             mailMessage = bllEmailReaderFile.CreditEmailTemplate(_configuration, _env, "Müşteri Kredi Limiti Değişikliği", userCreated.name,
                                     activeProcess.relatedDataId, activeProcess.relatedDataDesc,
@@ -693,7 +743,7 @@ namespace AskalePortal.BLL
                         }
                         else if (activeProcess.relatedColumn == "Haftalik Limit")
                         {
-                            emailMessage.subject = "Müşteri Vade Gün Değişikliği";
+                            emailMessage.subject = "Müşteri Haftalık Kredi Limiti Değişikliği";
                             BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
                             mailMessage = bllEmailReaderFile.CreditEmailTemplate(_configuration, _env, "Müşteri Kredi Limiti Değişikliği", userCreated.name,
                                     activeProcess.relatedDataId, activeProcess.relatedDataDesc,
@@ -701,7 +751,7 @@ namespace AskalePortal.BLL
                                     ok_link, no_link);
                             emailMessage.emailText = mailMessage;
                         }
-                        BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                        BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                         await bllEmailMessages.Add(emailMessage);
 
                     }
@@ -722,7 +772,12 @@ namespace AskalePortal.BLL
                 return bllChangeCreditOrVadeLimitSap.changeCreditLimitSap(kunnr, dmbtr);
             }
 
-            public async Task<bool> changeAllDate(bool approved, List<int> listInt, int userId)
+            public Task<bool> changeAllDate(bool approved, List<int> listInt, int userId)
+            {
+                return ExecuteBulkTransactionAsync(() => changeAllDateCore(approved, listInt, userId));
+            }
+
+            private async Task<bool> changeAllDateCore(bool approved, List<int> listInt, int userId)
             {
                 List<ActiveProcess> listActiveProcessDocument = dal.Get(u => listInt.Contains(u.Id) && u.enabled).ToList();
                 if (approved)
@@ -730,10 +785,10 @@ namespace AskalePortal.BLL
 
                     foreach (ActiveProcess activeProcess in listActiveProcessDocument)
                     {
-                        BLLActions.ActiveProcessDetails bllActiveProcessDetails = new BLLActions.ActiveProcessDetails(_configuration, _env);
+                        BLLActions.ActiveProcessDetails bllActiveProcessDetails = ShareContext(new BLLActions.ActiveProcessDetails(_configuration, _env));
                         ActiveProcessDetail? activeProcessDetail = bllActiveProcessDetails
                                 .findByActiveProcessIdAndUserIdAndApprovedAndEnabled(activeProcess.Id, userId, null, true) ?? throw new InvalidOperationException("Bekleyen onay detayı bulunamadı.");
-                        BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = new BLLActions.ApprovalProcessDetails(_configuration, _env, _mapper);
+                        BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = ShareContext(new BLLActions.ApprovalProcessDetails(_configuration, _env, _mapper));
                         ApprovalProcessDetail? approvalProcessDetail = bllApprovalProcessDetails
                                 .findByProcessIdAndUserIdAndEnabled(activeProcess.approvalProcessId, userId, true);
                         AdminUser? nextUser = null;
@@ -741,17 +796,12 @@ namespace AskalePortal.BLL
                         {
                             throw new InvalidOperationException("Onay kaydı bulunamadı.");
                         }
-                        BLLActions.ActiveProcessVekalet bllActiveProcessVekalet =
-                            new BLLActions.ActiveProcessVekalet(_configuration, _env);
-                        Data.Models.ActiveProcessVekalet? activeProcessVekalet =
-                            bllActiveProcessVekalet.GetByAlanUserId(approvalProcessDetail.userId);
-
                         if (activeProcess.relatedColumn.Equals("Vade Tarihi"))
                         {
                             CustomerDocumentDto? customerDocumentDto;
                             if (activeProcess.relatedDataId.Contains("Çek ile Vade"))
                             {
-                                BLLActions.ActiveProcessInvoices bllActiveProcessInvoices = new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
+                                BLLActions.ActiveProcessInvoices bllActiveProcessInvoices = ShareContext(new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper));
                                 List<ActiveProcessInvoice> listFatura = bllActiveProcessInvoices
                                         .getByActiveProcessId(activeProcess.Id);
                                 BLLActions.CustomerDocumentSap bllCustomerDocumentSap = new BLLActions.CustomerDocumentSap(_configuration, _env, _mapper);
@@ -833,8 +883,7 @@ namespace AskalePortal.BLL
                                 await Update(activeProcess);
 
                                 var detailToDisable = await bllActiveProcessDetails.dal.dB.Set<ActiveProcessDetail>()
-                                    .SingleOrDefaultAsync(d => d.Id == approvalProcessDetail.Id);
-                                // Intentional Java compatibility: use approvalProcessDetail.Id.
+                                    .SingleOrDefaultAsync(d => d.Id == activeProcessDetail.Id);
                                 if (detailToDisable != null)
                                 {
                                     detailToDisable.enabled = false;
@@ -864,9 +913,13 @@ namespace AskalePortal.BLL
 
                             await bllActiveProcessDetails.Update(activeProcessDetail);
                             ActiveProcessDetail d = new ActiveProcessDetail();
+                            BLLActions.ActiveProcessVekalet bllActiveProcessVekalet =
+                                new BLLActions.ActiveProcessVekalet(_configuration, _env);
+                            Data.Models.Vekalet? activeProcessVekalet =
+                                bllActiveProcessVekalet.GetByAlanUserId(nextUser.Id);
                             if (!Objects.Equals(activeProcessVekalet, null))
                             {
-                                d.vekaletId = activeProcessVekalet.VekaletAlanId;
+                                d.vekaletId = activeProcessVekalet.verenId;
                             }
                             d.activeProcessId = activeProcessDetail.activeProcessId;
                             d.approved = null;
@@ -890,30 +943,28 @@ namespace AskalePortal.BLL
                             string replyText;
                             if (activeProcess.relatedDataId.Contains("Çek ile Vade"))
                             {
-                                BLLActions.ActiveProcessInvoices bllActiveProcessInvoices = new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
+                                BLLActions.ActiveProcessInvoices bllActiveProcessInvoices = ShareContext(new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper));
                                 List<ActiveProcessInvoice> listActiveProcessInvoice = bllActiveProcessInvoices
                                         .getByActiveProcessId(activeProcess.Id);
-                                BLLActions.ActiveProcessChecks bllActiveProcessChecks = new BLLActions.ActiveProcessChecks(_configuration, _env, _mapper);
+                                BLLActions.ActiveProcessChecks bllActiveProcessChecks = ShareContext(new BLLActions.ActiveProcessChecks(_configuration, _env, _mapper));
                                 List<Data.Models.ActiveProcessChecks> listActiveProcessChecks = bllActiveProcessChecks
                                         .getByActiveProcessId(activeProcess.Id);
 
                                 List<FaturaGunFarkDto> liste = listGunHesaplama(listActiveProcessInvoice,
                                         listActiveProcessChecks);
 
+                                bool allSapCallsSucceeded = liste.Count > 0;
                                 foreach (FaturaGunFarkDto faturaDto in liste)
                                 {
                                     BLLActions.ChangeCreditOrVadeLimitSap bllChangeCreditOrVadeLimitSap = new BLLActions.ChangeCreditOrVadeLimitSap(_configuration, _env, _mapper);
                                     replyText = bllChangeCreditOrVadeLimitSap.changeVadeSap(faturaDto.BUKRS ?? "",
                                             faturaDto.BELNR ?? "", (faturaDto.GJAHR ?? 0).ToString(), faturaDto.gunFarki ?? 0);
-                                    if (replyText.Equals("OK"))
-                                    {
-                                        activeProcess.currentStateId = (int)CommonConstants.PROCESS_STATES.SAP_COMPLETED;
-                                    }
-                                    else
-                                    {
-                                        activeProcess.currentStateId = (int)CommonConstants.PROCESS_STATES.COMPLETED;
-                                    }
+                                    allSapCallsSucceeded &= replyText.Equals("OK", StringComparison.OrdinalIgnoreCase);
                                 }
+
+                                activeProcess.currentStateId = allSapCallsSucceeded
+                                    ? (int)CommonConstants.PROCESS_STATES.SAP_COMPLETED
+                                    : (int)CommonConstants.PROCESS_STATES.COMPLETED;
 
 
                             }
@@ -937,7 +988,12 @@ namespace AskalePortal.BLL
                             BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
                             AdminUser? user = bllAdminUsers.GetByID(activeProcess.createdUserId);
                             if (user != null)
-                                await sendFinishedEmail(activeProcess, user, userId);
+                            {
+                                if (activeProcess.currentStateId == (int)CommonConstants.PROCESS_STATES.SAP_COMPLETED)
+                                    await sendFinishedEmail(activeProcess, user, userId);
+                                else
+                                    await sendSapFailureEmail(activeProcess, user, userId);
+                            }
 
                             activeProcessDetail.approved = true;
                             activeProcessDetail.replyDate = DateTime.Now;
@@ -962,7 +1018,7 @@ namespace AskalePortal.BLL
                         await sendDeclinedEmail(activeProcess, user, userId);
                         await Update(activeProcess);
 
-                        BLLActions.ActiveProcessDetails bllActiveProcessDetails = new BLLActions.ActiveProcessDetails(_configuration, _env);
+                        BLLActions.ActiveProcessDetails bllActiveProcessDetails = ShareContext(new BLLActions.ActiveProcessDetails(_configuration, _env));
                         ActiveProcessDetail? detail = bllActiveProcessDetails
                                 .findByActiveProcessIdAndUserIdAndApprovedAndEnabled(activeProcess.Id, userId, null, true) ?? throw new InvalidOperationException("Bekleyen onay detayı bulunamadı.");
                         if (detail != null)
@@ -978,7 +1034,12 @@ namespace AskalePortal.BLL
                     return false;
                 }
             }
-            public async Task<bool> changeAllDateWithCheck(bool approved, List<int> listInt, int userId)
+            public Task<bool> changeAllDateWithCheck(bool approved, List<int> listInt, int userId)
+            {
+                return ExecuteBulkTransactionAsync(() => changeAllDateWithCheckCore(approved, listInt, userId));
+            }
+
+            private async Task<bool> changeAllDateWithCheckCore(bool approved, List<int> listInt, int userId)
             {
                 List<ActiveProcess> activeProcesses =
                     dal.Get(u => listInt.Contains(u.Id) && u.enabled).ToList();
@@ -987,26 +1048,21 @@ namespace AskalePortal.BLL
                 {
                     foreach (ActiveProcess activeProcess in activeProcesses)
                     {
-                        BLLActions.ActiveProcessDetails detailService =
-                            new BLLActions.ActiveProcessDetails(_configuration, _env);
+                        BLLActions.ActiveProcessDetails detailService = ShareContext(
+                            new BLLActions.ActiveProcessDetails(_configuration, _env));
                         ActiveProcessDetail activeDetail = detailService
                             .findByActiveProcessIdAndUserIdAndApprovedAndEnabled(
                                 activeProcess.Id, userId, null, true)
                             ?? throw new InvalidOperationException(
                                 $"{activeProcess.Id} süreci için bekleyen onay detayı bulunamadı.");
 
-                        BLLActions.ApprovalProcessDetails approvalDetailService =
-                            new BLLActions.ApprovalProcessDetails(_configuration, _env, _mapper);
+                        BLLActions.ApprovalProcessDetails approvalDetailService = ShareContext(
+                            new BLLActions.ApprovalProcessDetails(_configuration, _env, _mapper));
                         ApprovalProcessDetail approvalDetail = approvalDetailService
                             .findByProcessIdAndUserIdAndEnabled(
                                 activeProcess.approvalProcessId, userId, true)
                             ?? throw new InvalidOperationException(
                                 $"{activeProcess.approvalProcessId} süreci için kullanıcı onay sırası bulunamadı.");
-
-                        BLLActions.ActiveProcessVekalet vekaletService =
-                            new BLLActions.ActiveProcessVekalet(_configuration, _env);
-                        Data.Models.ActiveProcessVekalet? vekalet =
-                            vekaletService.GetByAlanUserId(approvalDetail.userId);
 
                         activeProcess.oncekiArtirim = 0;
                         double newValue = Convert.ToDouble(activeProcess.newValue, CultureInfo.InvariantCulture);
@@ -1034,9 +1090,14 @@ namespace AskalePortal.BLL
                             activeDetail.updatedUserId = userId;
                             await detailService.Update(activeDetail);
 
+                            BLLActions.ActiveProcessVekalet vekaletService =
+                                new BLLActions.ActiveProcessVekalet(_configuration, _env);
+                            Data.Models.Vekalet? vekalet =
+                                vekaletService.GetByAlanUserId(nextUser.Id);
+
                             await detailService.Add(new ActiveProcessDetail
                             {
-                                vekaletId = vekalet?.VekaletAlanId,
+                                vekaletId = vekalet?.verenId,
                                 activeProcessId = activeDetail.activeProcessId,
                                 approved = null,
                                 createdDate = activeDetail.replyDate ?? DateTime.Now,
@@ -1054,31 +1115,38 @@ namespace AskalePortal.BLL
                         }
                         else
                         {
-                            BLLActions.ActiveProcessInvoices invoiceService =
-                                new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
-                            BLLActions.ActiveProcessChecks checkService =
-                                new BLLActions.ActiveProcessChecks(_configuration, _env, _mapper);
+                            BLLActions.ActiveProcessInvoices invoiceService = ShareContext(
+                                new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper));
+                            BLLActions.ActiveProcessChecks checkService = ShareContext(
+                                new BLLActions.ActiveProcessChecks(_configuration, _env, _mapper));
 
-                            foreach (FaturaGunFarkDto invoiceDate in listGunHesaplama(
+                            List<FaturaGunFarkDto> invoiceDates = listGunHesaplama(
                                 invoiceService.getByActiveProcessId(activeProcess.Id),
-                                checkService.getByActiveProcessId(activeProcess.Id)))
+                                checkService.getByActiveProcessId(activeProcess.Id));
+                            bool allSapCallsSucceeded = invoiceDates.Count > 0;
+                            foreach (FaturaGunFarkDto invoiceDate in invoiceDates)
                             {
                                 string replyText = changeVadeSap(
                                     invoiceDate.BUKRS ?? "",
                                     invoiceDate.BELNR ?? "",
                                     (invoiceDate.GJAHR ?? 0).ToString(),
                                     invoiceDate.gunFarki ?? 0);
-                                activeProcess.currentStateId = replyText == "OK"
-                                    ? (int)CommonConstants.PROCESS_STATES.SAP_COMPLETED
-                                    : (int)CommonConstants.PROCESS_STATES.COMPLETED;
+                                allSapCallsSucceeded &= replyText.Equals("OK", StringComparison.OrdinalIgnoreCase);
                             }
+
+                            activeProcess.currentStateId = allSapCallsSucceeded
+                                ? (int)CommonConstants.PROCESS_STATES.SAP_COMPLETED
+                                : (int)CommonConstants.PROCESS_STATES.COMPLETED;
 
                             BLLActions.AdminUsers userService =
                                 new BLLActions.AdminUsers(_configuration, _env, _mapper);
                             AdminUser? createdUser = userService.GetByID(activeProcess.createdUserId);
                             if (createdUser != null)
                             {
-                                await sendFinishedEmail(activeProcess, createdUser, userId);
+                                if (activeProcess.currentStateId == (int)CommonConstants.PROCESS_STATES.SAP_COMPLETED)
+                                    await sendFinishedEmail(activeProcess, createdUser, userId);
+                                else
+                                    await sendSapFailureEmail(activeProcess, createdUser, userId);
                             }
 
                             activeDetail.approved = true;
@@ -1108,8 +1176,8 @@ namespace AskalePortal.BLL
                         await sendDeclinedEmail(activeProcess, createdUser, userId);
                     }
 
-                    BLLActions.ActiveProcessDetails detailService =
-                        new BLLActions.ActiveProcessDetails(_configuration, _env);
+                    BLLActions.ActiveProcessDetails detailService = ShareContext(
+                        new BLLActions.ActiveProcessDetails(_configuration, _env));
                     ActiveProcessDetail detail = detailService
                         .findByActiveProcessIdAndUserIdAndApprovedAndEnabled(
                             activeProcess.Id, userId, null, true)
@@ -1127,80 +1195,117 @@ namespace AskalePortal.BLL
             }
 
             private List<FaturaGunFarkDto> listGunHesaplama(
-    List<Data.Models.ActiveProcessInvoice> listActiveProcessInvoice,
-    List<Data.Models.ActiveProcessChecks> listActiveProcessChecks)
+                List<Data.Models.ActiveProcessInvoice> listActiveProcessInvoice,
+                List<Data.Models.ActiveProcessChecks> listActiveProcessChecks)
             {
-                listActiveProcessInvoice = listActiveProcessInvoice
-                    .OrderBy(x => DateTime.Parse(x!.faedt!))
-                    .ToList();
-
-                listActiveProcessChecks = listActiveProcessChecks
-                    .OrderBy(x => DateTime.Parse(x.netdt!))
-                    .ToList();
-
-                List<FaturaGunFarkDto> resultList = new List<FaturaGunFarkDto>();
-
-                int cekIndex = 0;
-                double cekKalan = 0;
-
-                foreach (var fatura in listActiveProcessInvoice)
+                if (listActiveProcessInvoice == null || listActiveProcessInvoice.Count == 0)
                 {
-                    double faturaKalan = fatura.dmshb ?? 0;
-                    DateTime faturaVade = DateTime.Parse(fatura.faedt!);
-
-                    DateTime? kapanisCekTarihi = null;
-
-                    while (faturaKalan > 0)
-                    {
-                        if (cekKalan == 0)
-                        {
-                            if (cekIndex >= listActiveProcessChecks.Count)
-                            {
-                                break;
-                            }
-
-                            var cek = listActiveProcessChecks[cekIndex];
-                            cekKalan = Math.Abs(cek.wrbtr ?? 0);
-                        }
-
-                        var aktifCek = listActiveProcessChecks[cekIndex];
-                        DateTime cekTarihi = DateTime.Parse(aktifCek.netdt ?? "");
-
-                        if (cekKalan >= faturaKalan)
-                        {
-                            cekKalan -= faturaKalan;
-                            faturaKalan = 0;
-
-                            kapanisCekTarihi = cekTarihi;
-                        }
-                        else
-                        {
-                            faturaKalan -= cekKalan;
-                            cekKalan = 0;
-                            cekIndex++;
-                        }
-                    }
-
-                    if (faturaKalan == 0 && kapanisCekTarihi != null)
-                    {
-                        int gunFarki = (int)(kapanisCekTarihi.Value - faturaVade).TotalDays;
-
-                        resultList.Add(new FaturaGunFarkDto
-                        {
-                            BUKRS = fatura.bukrs,
-                            BELNR = fatura.belnr,
-                            GJAHR = fatura.gjahr,
-                            gunFarki = gunFarki
-                        });
-                    }
-
-                    if (cekIndex >= listActiveProcessChecks.Count && cekKalan == 0)
-                    {
-                        break;
-                    }
+                    throw new ArgumentException("Fatura listesi boş olamaz.", nameof(listActiveProcessInvoice));
                 }
 
-                return resultList;
+                if (listActiveProcessChecks == null || listActiveProcessChecks.Count == 0)
+                {
+                    throw new ArgumentException("Çek listesi boş olamaz.", nameof(listActiveProcessChecks));
+                }
+
+                const string sapDateFormat = "yyyy-MM-dd";
+                List<Data.Models.ActiveProcessInvoice> invoices = listActiveProcessInvoice
+                    .OrderBy(invoice => ParseSapDate(invoice.faedt, sapDateFormat, "Fatura vade tarihi"))
+                    .ToList();
+                List<Data.Models.ActiveProcessChecks> checks = listActiveProcessChecks
+                    .OrderBy(check => ParseSapDate(check.netdt, sapDateFormat, "Çek vade tarihi"))
+                    .ToList();
+
+                List<FaturaGunFarkDto> result = new();
+                int checkIndex = 0;
+                decimal checkRemaining = decimal.Zero;
+
+                foreach (Data.Models.ActiveProcessInvoice invoice in invoices)
+                {
+                    if (!invoice.dmshb.HasValue)
+                    {
+                        throw new ArgumentException($"Faturanın tutarı boş. Belge: {invoice.belnr}");
+                    }
+
+                    decimal invoiceRemaining = Convert.ToDecimal(invoice.dmshb.Value);
+                    if (invoiceRemaining <= decimal.Zero)
+                    {
+                        throw new ArgumentException(
+                            $"Fatura tutarı sıfırdan büyük olmalıdır. Belge: {invoice.belnr}, tutar: {invoice.dmshb}");
+                    }
+
+                    DateTime invoiceDueDate = ParseSapDate(invoice.faedt, sapDateFormat, "Fatura vade tarihi");
+                    DateTime? closingCheckDate = null;
+
+                    while (invoiceRemaining > decimal.Zero)
+                    {
+                        while (checkRemaining == decimal.Zero)
+                        {
+                            if (checkIndex >= checks.Count)
+                            {
+                                throw new InvalidOperationException(
+                                    $"Çek tutarı faturaları karşılamaya yetmiyor. Tam kapanmayan fatura: {invoice.belnr}, kalan tutar: {invoiceRemaining}");
+                            }
+
+                            Data.Models.ActiveProcessChecks check = checks[checkIndex];
+                            if (!check.wrbtr.HasValue)
+                            {
+                                throw new ArgumentException($"Çek tutarı boş. Çek sırası: {checkIndex}");
+                            }
+
+                            checkRemaining = Math.Abs(Convert.ToDecimal(check.wrbtr.Value));
+                            if (checkRemaining == decimal.Zero)
+                            {
+                                checkIndex++;
+                            }
+                        }
+
+                        Data.Models.ActiveProcessChecks activeCheck = checks[checkIndex];
+                        DateTime checkDate = ParseSapDate(activeCheck.netdt, sapDateFormat, "Çek vade tarihi");
+                        decimal usedAmount = Math.Min(invoiceRemaining, checkRemaining);
+
+                        invoiceRemaining -= usedAmount;
+                        checkRemaining -= usedAmount;
+                        closingCheckDate = checkDate;
+
+                        if (checkRemaining == decimal.Zero)
+                        {
+                            checkIndex++;
+                        }
+                    }
+
+                    if (!closingCheckDate.HasValue)
+                    {
+                        throw new InvalidOperationException(
+                            $"Fatura için kapanış çek tarihi hesaplanamadı. Belge: {invoice.belnr}");
+                    }
+
+                    result.Add(new FaturaGunFarkDto
+                    {
+                        BUKRS = invoice.bukrs,
+                        BELNR = invoice.belnr,
+                        GJAHR = invoice.gjahr,
+                        gunFarki = (int)(closingCheckDate.Value.Date - invoiceDueDate.Date).TotalDays
+                    });
+                }
+
+                return result;
+            }
+
+            private static DateTime ParseSapDate(string? value, string format, string fieldName)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    throw new ArgumentException($"{fieldName} boş olamaz.");
+                }
+
+                if (DateTime.TryParseExact(value, format, CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out DateTime date))
+                {
+                    return date;
+                }
+
+                throw new FormatException($"{fieldName} '{format}' biçiminde değil: '{value}'.");
             }
 
 
@@ -1222,7 +1327,9 @@ namespace AskalePortal.BLL
                 email.isSent = false;
                 email.mailTuru = 2;
                 email.plannedDate = DateTime.Now;
-                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                email.createdDate = DateTime.Now;
+                email.createdUserId = userId;
+                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                 await bllEmailMessages.Add(email);
             }
 
@@ -1243,7 +1350,9 @@ namespace AskalePortal.BLL
                 email.isSent = false;
                 email.mailTuru = 2;
                 email.plannedDate = DateTime.Now;
-                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env); ;
+                email.createdDate = DateTime.Now;
+                email.createdUserId = userId;
+                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                 await bllEmailMessages.Add(email);
             }
 
@@ -1264,8 +1373,42 @@ namespace AskalePortal.BLL
                 email.isSent = false;
                 email.mailTuru = 2;
                 email.plannedDate = DateTime.Now;
-                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env); ;
+                email.createdDate = DateTime.Now;
+                email.createdUserId = userId;
+                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                 await bllEmailMessages.Add(email);
+            }
+
+            private async Task sendSapFailureEmail(ActiveProcess process, AdminUser user, int userId)
+            {
+                BLLActions.EmailMessages bllEmailMessages = ShareContext(
+                    new BLLActions.EmailMessages(_configuration, _env));
+                await bllEmailMessages.Add(CreateSapFailureEmail(process, user, userId));
+            }
+
+            private EmailMessage CreateSapFailureEmail(ActiveProcess process, AdminUser recipient, int userId)
+            {
+                BLLActions.EmailReaderFile emailReader = new BLLActions.EmailReaderFile();
+                return new EmailMessage
+                {
+                    subject = "Talep onaylandı, SAP işlemi tamamlanamadı",
+                    toAddress = recipient.email,
+                    emailText = emailReader.CreateMailString(
+                        _configuration,
+                        _env,
+                        "SAP işlemi tamamlanamadı",
+                        "Sayın <strong>" + recipient.name
+                        + "</strong>,<br />Talebiniz onaylandı ancak SAP güncellemesi tamamlanamadı. "
+                        + "Lütfen işlemi tekrar kontrol ediniz.<br /><br />"
+                        + "Kayıt No: " + process.Id + "<br />"
+                        + "Müşteri/Belge No: " + process.relatedDataId + "<br /><br />Saygılarımızla."),
+                    enabled = true,
+                    isSent = false,
+                    mailTuru = 2,
+                    plannedDate = DateTime.Now,
+                    createdDate = DateTime.Now,
+                    createdUserId = userId
+                };
             }
 
             private async Task sendEmail(ActiveProcess lst, AdminUser? user, int userId)
@@ -1285,7 +1428,9 @@ namespace AskalePortal.BLL
                 email.isSent = false;
                 email.mailTuru = 2;
                 email.plannedDate = DateTime.Now;
-                BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env); ;
+                email.createdDate = DateTime.Now;
+                email.createdUserId = userId;
+                BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
                 await bllEmailMessages.Add(email);
 
             }
@@ -1336,11 +1481,11 @@ namespace AskalePortal.BLL
                         return null!;
                     }
                     BLLActions.ActiveProcessVekalet bllActiveProcessVekalet = new BLLActions.ActiveProcessVekalet(_configuration, _env);
-                    Data.Models.ActiveProcessVekalet? activeProcessVekalet = bllActiveProcessVekalet.GetByAlanUserId(firstUser.Id);
+                    Data.Models.Vekalet? activeProcessVekalet = bllActiveProcessVekalet.GetByAlanUserId(firstUser.Id);
                     ActiveProcess activeProcess = new ActiveProcess();
                     if (activeProcessVekalet != null)
                     {
-                        activeProcess.userVekaletId = activeProcessVekalet.VekaletAlanId;
+                        activeProcess.userVekaletId = activeProcessVekalet.alanId;
                     }
 
                     activeProcess.approvalProcessId = approvalProcess.Id;
@@ -1381,12 +1526,14 @@ namespace AskalePortal.BLL
                     {
                         activeProcess.relatedColumn = "Vade Tarihi";
                     }
-                    ActiveProcess? activeProcessSave = await Add(activeProcess);
+                    await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                    ActiveProcess activeProcessSave = await Add(activeProcess)
+                        ?? throw new InvalidOperationException("Aktif süreç kaydedilemedi.");
                     ActiveProcessDetail activeProcessDetail = new ActiveProcessDetail();
-                    activeProcessDetail.activeProcessId = activeProcessSave?.Id ?? 0;
+                    activeProcessDetail.activeProcessId = activeProcessSave.Id;
                     if (activeProcessVekalet != null)
                     {
-                        activeProcessDetail.vekaletId = activeProcessVekalet.VekaletAlanId;
+                        activeProcessDetail.vekaletId = activeProcessVekalet.alanId;
                     }
                     activeProcessDetail.approved = null;
                     activeProcessDetail.createdUserId = userId;
@@ -1398,8 +1545,7 @@ namespace AskalePortal.BLL
                     activeProcessDetail.enabled = true;
                     activeProcessDetail.userId = firstUser.Id;
 
-                    BLLActions.ActiveProcessDetails bllActiveProcessDetails = new BLLActions.ActiveProcessDetails(_configuration, _env);
-                    await bllActiveProcessDetails.Add(activeProcessDetail);
+                    dal.dB.Set<ActiveProcessDetail>().Add(activeProcessDetail);
 
                     EmailMessage emailMessage = new EmailMessage();
                     emailMessage.subject = "Müşteri Vade Gün Değişikliği";
@@ -1407,8 +1553,10 @@ namespace AskalePortal.BLL
 
                     BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
 
+                    string formattedZfbdt = ParseSapDate(zfbdt, "yyyy-MM-dd", "ZFBDT")
+                        .ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
                     string mailMessageString = bllEmailReaderFile.buildVade(_configuration, _env, "Müşteri Vade Gün Değişikliği", firstUser.name, kunnr, name1,
-                            belnr, zfbdt, newValue.ToString(), description ?? "", ok_link, no_link);
+                            belnr, formattedZfbdt, newValue.ToString(), description ?? "", ok_link, no_link);
                     emailMessage.enabled = true;
                     emailMessage.emailText = mailMessageString;
                     emailMessage.isSent = false;
@@ -1416,10 +1564,11 @@ namespace AskalePortal.BLL
                     emailMessage.createdDate = DateTime.Now;
                     emailMessage.createdUserId = userId;
                     emailMessage.plannedDate = DateTime.Now;
-                    BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                    await bllEmailMessages.Add(emailMessage);
+                    dal.dB.Set<EmailMessage>().Add(emailMessage);
+                    await dal.dB.SaveChangesAsync();
+                    await transaction.CommitAsync();
 
-                    return activeProcessSave == null ? null! : new ActiveProcessSaveDto
+                    return new ActiveProcessSaveDto
                     {
                         id = activeProcessSave.Id,
                         enabled = activeProcessSave.enabled,
@@ -1447,6 +1596,7 @@ namespace AskalePortal.BLL
                         disaprovecondition = activeProcessSave.disaprovecondition,
                         oncekiArtirim = activeProcessSave.oncekiArtirim,
                         belgeTutari = activeProcessSave.belgeTutari,
+                        guncelSnlmt = activeProcessSave.guncelSnlmt,
                     };
                 }
                 catch
@@ -1610,7 +1760,7 @@ namespace AskalePortal.BLL
                     .Distinct()
                     .ToList();
 
-                if (listActiveProcessId.Any())
+                if (canSeeAll && listActiveProcessId.Any())
                 {
                     List<Data.Contracts.Detached.ActiveProcessDetailDto>
                         allActiveProcessDetails =
@@ -1778,6 +1928,15 @@ namespace AskalePortal.BLL
                     ActiveProcess activeProcess = await dal.dB.Set<ActiveProcess>()
                         .FirstAsync(u => u.Id == activeProcessDetail.activeProcessId);
 
+                    if ((activeProcessDetail.userId != user.Id && activeProcessDetail.vekaletId != user.Id)
+                        || (activeProcess.currentUserId != user.Id && activeProcessDetail.vekaletId != user.Id))
+                    {
+                        await transaction.RollbackAsync();
+                        return "2";
+                    }
+
+                    EnsureJavaApprovalTypeIsSupported(activeProcess.relatedColumn);
+
                     ApprovalProcessDetail? approvalProcessDetail = await dal.dB.Set<ApprovalProcessDetail>()
                         .FirstOrDefaultAsync(u => u.processId == activeProcess.approvalProcessId
                             && u.userId == user.Id && u.enabled);
@@ -1833,13 +1992,8 @@ namespace AskalePortal.BLL
                     }
                     else if (activeProcess.relatedColumn == "Haftalik Limit")
                     {
-                        BLLActions.Customers bllCustomers = new BLLActions.Customers(_configuration, _env);
-                        Data.SAP.Models.CustomerCreditList customerCredit =
-                            bllCustomers.getCustomerCredit(activeProcess.relatedDataId)
-                            ?? throw new InvalidOperationException("SAP müşteri kredi bilgisi bulunamadı.");
-
                         double totalLimit = Convert.ToDouble(activeProcess.newValue, CultureInfo.InvariantCulture)
-                            + Convert.ToDouble(customerCredit.SNLMT, CultureInfo.InvariantCulture);
+                            + activeProcess.guncelSnlmt;
                         lastApprovalOrder = totalLimit <= 1500000 ? 1
                             : totalLimit <= 3500000 ? 2
                             : totalLimit <= 7000000 ? 3
@@ -1872,8 +2026,6 @@ namespace AskalePortal.BLL
 
                     if (nextUser == null)
                     {
-                        activeProcess.currentStateId = (int)CommonConstants.PROCESS_STATES.SAP_COMPLETED;
-
                         string sapResult = "";
                         try
                         {
@@ -1901,26 +2053,33 @@ namespace AskalePortal.BLL
                             sapResult = "ERROR";
                         }
 
-                        if (sapResult == "ERROR")
+                        if (!string.Equals(sapResult, "OK", StringComparison.OrdinalIgnoreCase))
                         {
+                            activeProcess.currentStateId = (int)CommonConstants.PROCESS_STATES.COMPLETED;
+                            AdminUser sapFailureRecipient = await dal.dB.Set<AdminUser>()
+                                .FirstAsync(u => u.Id == activeProcess.createdUserId);
+                            dal.dB.Set<EmailMessage>().Add(
+                                CreateSapFailureEmail(activeProcess, sapFailureRecipient, user.Id));
                             await dal.dB.SaveChangesAsync();
                             await transaction.CommitAsync();
                             return "4";
                         }
 
+                        activeProcess.currentStateId = (int)CommonConstants.PROCESS_STATES.SAP_COMPLETED;
+
                         AdminUser createdUser = await dal.dB.Set<AdminUser>()
                             .FirstAsync(u => u.Id == activeProcess.createdUserId);
                         dal.dB.Set<EmailMessage>().Add(
-                            CreateActiveProcessEmail(activeProcess, createdUser, "Talep onaylandı"));
+                            CreateActiveProcessEmail(activeProcess, createdUser, "Talep onaylandı", user.Id));
 
                         await dal.dB.SaveChangesAsync();
                         await transaction.CommitAsync();
                         return "3";
                     }
 
-                    Data.Models.ActiveProcessVekalet? activeProcessVekalet =
-                        await dal.dB.Set<Data.Models.ActiveProcessVekalet>()
-                        .FirstOrDefaultAsync(u => u.VekaletAlanId == nextUser.Id && u.enabled);
+                    Data.Models.Vekalet? activeProcessVekalet =
+                        await dal.dB.Set<Data.Models.Vekalet>()
+                        .FirstOrDefaultAsync(u => u.alanId == nextUser.Id && u.enabled);
                     dal.dB.Set<ActiveProcessDetail>().Add(new ActiveProcessDetail
                     {
                         userId = nextUser.Id,
@@ -1928,7 +2087,7 @@ namespace AskalePortal.BLL
                         guid = Guid.NewGuid(),
                         createdDate = DateTime.Now,
                         createdUserId = user.Id,
-                        vekaletId = activeProcessVekalet?.VekaletVerenId,
+                        vekaletId = activeProcessVekalet?.verenId,
                         isReplied = false,
                         activeProcessId = activeProcess.Id
                     });
@@ -1941,7 +2100,7 @@ namespace AskalePortal.BLL
                         _ => "Müşteri Haftalık Kredi Limiti Değişikliği"
                     };
                     dal.dB.Set<EmailMessage>().Add(
-                        CreateActiveProcessEmail(activeProcess, nextUser, nextMailTitle));
+                        CreateActiveProcessEmail(activeProcess, nextUser, nextMailTitle, user.Id));
 
                     await dal.dB.SaveChangesAsync();
                     await transaction.CommitAsync();
@@ -1982,6 +2141,13 @@ namespace AskalePortal.BLL
                     ActiveProcess activeProcess = await dal.dB.Set<ActiveProcess>()
                         .FirstAsync(u => u.Id == activeProcessDetail.activeProcessId);
 
+                    if ((activeProcessDetail.userId != user.Id && activeProcessDetail.vekaletId != user.Id)
+                        || (activeProcess.currentUserId != user.Id && activeProcessDetail.vekaletId != user.Id))
+                    {
+                        await transaction.RollbackAsync();
+                        return "2";
+                    }
+
 
                     activeProcessDetail.isReplied = true;
                     activeProcessDetail.approved = false;
@@ -1993,7 +2159,7 @@ namespace AskalePortal.BLL
                     AdminUser createdUser = await dal.dB.Set<AdminUser>()
                         .FirstAsync(u => u.Id == activeProcess.createdUserId);
                     dal.dB.Set<EmailMessage>().Add(
-                        CreateActiveProcessEmail(activeProcess, createdUser, "Talep Red edildi"));
+                        CreateActiveProcessEmail(activeProcess, createdUser, "Talep Red edildi", user.Id));
 
                     await dal.dB.SaveChangesAsync();
                     await transaction.CommitAsync();
@@ -2018,7 +2184,7 @@ namespace AskalePortal.BLL
             }
 
             private EmailMessage CreateActiveProcessEmail(
-                ActiveProcess activeProcess, AdminUser recipient, string title)
+                ActiveProcess activeProcess, AdminUser recipient, string title, int createdUserId)
             {
                 string okLink = OkNoLinks.OK_LINK;
                 string noLink = OkNoLinks.NO_LINK;
@@ -2029,12 +2195,13 @@ namespace AskalePortal.BLL
                     isSent = false,
                     plannedDate = DateTime.Now,
                     createdDate = DateTime.Now,
+                    createdUserId = createdUserId,
                     toAddress = recipient.email
                 };
 
                 if (activeProcess.relatedColumn == "Vade Tarihi")
                 {
-                    DateTime oldDate = DateTime.Parse(activeProcess.oldValue);
+                    DateTime oldDate = ParseSapDate(activeProcess.oldValue, "yyyy-MM-dd", "oldValue");
                     emailMessage.subject = "Müşteri Vade Gün Değişikliği";
                     BLLActions.EmailReaderFile bllEmailReaderFile = new BLLActions.EmailReaderFile();
 

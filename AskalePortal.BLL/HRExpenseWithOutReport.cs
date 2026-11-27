@@ -44,7 +44,10 @@ namespace AskalePortal.BLL
                 }
 
                 List<AskalePortal.Data.Models.HRExpenseWithOutTable> expenses =
-                    dal.Get(item => item.tripId == tripId && item.enabled)
+                    dal.Get(item =>
+                            item.tripId == tripId &&
+                            item.enabled &&
+                            item.currentStateId != 2)
                         .AsNoTracking()
                         .Include(item => item.expenseType)
                         .Include(item => item.createdUser)

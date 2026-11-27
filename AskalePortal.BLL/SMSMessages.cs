@@ -14,6 +14,24 @@ namespace AskalePortal.BLL
             public SMSMessages(IConfiguration configuration, IWebHostEnvironment env) : base(configuration, env)
             {
             }
+
+            public async Task<AskalePortal.Data.Models.SMSMessage?> Add(
+                AskalePortal.Data.Models.SMSMessage entity,
+                int userId)
+            {
+                if (entity.Id == 0)
+                {
+                    entity.createdDate = DateTime.Now;
+                    entity.createdUserId = userId;
+                }
+                else
+                {
+                    entity.updatedDate = DateTime.Now;
+                    entity.updatedUserId = userId;
+                }
+
+                return await base.Add(entity);
+            }
             #region Get
 
             public List<AskalePortal.Data.Models.SMSMessage> GetUnsend()

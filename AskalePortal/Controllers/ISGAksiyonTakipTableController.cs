@@ -1,5 +1,4 @@
 ﻿using AskalePortal.BLL;
-using AskalePortal.Data.Models;
 using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
@@ -22,12 +21,24 @@ namespace AskalePortal.API.Controllers
             _env = env;
             _mapper = mapper;
         }
+        private int GetLoggedUserId()
+        {
+            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity &&
+                int.TryParse(claimsIdentity.FindFirst("userId")?.Value, out int userId) &&
+                userId > 0)
+            {
+                return userId;
+            }
+
+            throw new UnauthorizedAccessException("Oturum kullanıcı bilgisi bulunamadı.");
+        }
+
         #region listbyaksiyonid
         [HttpPost("listbyaksiyonid")]
-        public ActionResult<List<ISGAksiyonTakipTable>> listbyaksiyonid([FromForm] int aksiyonId)
+        public ActionResult<List<ISGAksiyonTakipTableSaveDto>> listbyaksiyonid([FromForm] int aksiyonId)
         {
             BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env,_mapper);
-            List<ISGAksiyonTakipTable> liste = bllISGAksiyonTakipTable.listAllByAksiyonIdAndEnabled(aksiyonId, true);
+            List<ISGAksiyonTakipTableSaveDto> liste = bllISGAksiyonTakipTable.listAllByAksiyonIdAndEnabled(aksiyonId, true);
             return Ok(liste);
 
         }
@@ -38,17 +49,41 @@ namespace AskalePortal.API.Controllers
         public async Task<ActionResult<ISGAksiyonTakipTableSaveDto>> saveTakip([FromForm] ISGAksiyonTakipTableDto isgAksiyonDto)
         {
             BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env, _mapper);
-            int userId = 0;
-            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
-            {
-                userId = int.Parse(claimsIdentity?.FindFirst("userId")?.Value ?? "0");
-
-            }
+            int userId = GetLoggedUserId();
             ISGAksiyonTakipTableSaveDto saved = await bllISGAksiyonTakipTable.saveTakip(isgAksiyonDto.isgAksiyonTakipTable, isgAksiyonDto.sapBildirim, userId);
             return Ok(saved);
 
         }
         #endregion
+
+        [HttpPost("delete")]
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env, _mapper);
+            if (bllISGAksiyonTakipTable.GetByIDAll(id) == null)
+            {
+                return Ok(0);
+            }
+
+            bllISGAksiyonTakipTable.Delete(id);
+            return Ok(1);
+        }
+
+        [HttpPost("getById")]
+        public ActionResult<ISGAksiyonTakipTableSaveDto?> getById([FromForm] int id)
+        {
+            BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env, _mapper);
+            AskalePortal.Data.Models.ISGAksiyonTakipTable? entity = bllISGAksiyonTakipTable.GetByIDAll(id);
+            return Ok(_mapper.Map<ISGAksiyonTakipTableSaveDto?>(entity));
+        }
+
+        [HttpPost("getAll")]
+        public ActionResult<List<ISGAksiyonTakipTableSaveDto>> getAll()
+        {
+            BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env, _mapper);
+            List<ISGAksiyonTakipTableSaveDto> list = _mapper.Map<List<ISGAksiyonTakipTableSaveDto>>(bllISGAksiyonTakipTable.GetAll());
+            return Ok(list);
+        }
 
     }
 }

@@ -11,6 +11,7 @@ using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using SapNwRfc;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Claims;
 using System.Text;
@@ -40,6 +41,7 @@ namespace AskalePortal.BLL
             }
             public async Task<bool> saveCheckList(List<Data.RequestModel.Checks> listActiveProcessChecks, int activeProcessId, int createdUserId)
             {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
                 try
                 {
 
@@ -62,20 +64,23 @@ namespace AskalePortal.BLL
                             await Update(_mapper.Map<Data.Models.ActiveProcessChecks>(entity));
                         }
                     }
+                    await transaction.CommitAsync();
                     return true;
                 }
                 catch 
                 {
+                    await transaction.RollbackAsync();
                     return false;
                 }
             }
             public List<Data.Models.ActiveProcessChecks> getCheckList(string bukrs, string kunnr, string portfo)
             {
+                SapConnection? sapConn = null;
                 try
                 {
                     List<Data.Models.ActiveProcessChecks> liste = new List<Data.Models.ActiveProcessChecks>();
                     BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);
-                    SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                    sapConn = bllSapConnection.sapConnection(_configuration, _env);
 
 
                     if (sapConn != null)
@@ -92,7 +97,6 @@ namespace AskalePortal.BLL
                                 portfo = portfo
 
                             });
-                        sapConn.Disconnect();
                         int numRows = (output.activeProcessCheckList ?? []).Count();
                         for (int iRow = 0; iRow < numRows; iRow++)
                         {
@@ -102,18 +106,49 @@ namespace AskalePortal.BLL
                             activeProcessChecks.kunnr = table.kunnr;
                             activeProcessChecks.name1 = table.name1;
                             activeProcessChecks.netdt = table.netdt;
-                            activeProcessChecks.wrbtr = double.Parse(table.wrbtr ?? "0") ;
+                            activeProcessChecks.wrbtr = ParseSapDouble(table.wrbtr);
 
                             liste.Add(activeProcessChecks);
                         }
                     }
                     return liste;
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // TODO: handle exception
+                    LogError(ex);
+                }
+                finally
+                {
+                    try
+                    {
+                        sapConn?.Disconnect();
+                    }
+                    catch (Exception ex)
+                    {
+                        LogError(ex);
+                    }
                 }
                 return [];
+            }
+
+            private static double ParseSapDouble(string? value)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    return 0;
+                }
+
+                if (double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out double invariantValue))
+                {
+                    return invariantValue;
+                }
+
+                if (double.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out double currentValue))
+                {
+                    return currentValue;
+                }
+
+                throw new FormatException($"SAP çek tutarı sayısal değil: '{value}'.");
             }
 
             public List<ActiveProcessChecksSaveDto> getByActiveProcessIdDto(int activeProcessId)

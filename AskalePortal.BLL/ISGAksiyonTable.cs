@@ -64,14 +64,14 @@ namespace AskalePortal.BLL
                 int pageSize,
                 int? id)
             {
-                string userID = userId.ToString();
+                string userToken = $"[{userId}]";
 
                 return dal.Get(u =>
                         (
                             u.bidirimdeBulunan == userId ||
                             u.ISGAksiyonTakipTable.Any(y =>
                                 y.aksiyonSorumlulari != null &&
-                                y.aksiyonSorumlulari.Contains(userID))
+                                y.aksiyonSorumlulari.Contains(userToken))
                         ) &&
                         u.enabled == true &&
                         (
@@ -273,7 +273,7 @@ namespace AskalePortal.BLL
                                         _configuration,
                                         _env);
 
-                                await bllEmailMessages.Add(msg1);
+                                await bllEmailMessages.Add(msg1, userId);
                             }
                         }
                     }
@@ -392,7 +392,7 @@ namespace AskalePortal.BLL
                                                 _configuration,
                                                 _env);
 
-                                    await bllEmailMessages.Add(msg1);
+                                    await bllEmailMessages.Add(msg1, userId);
                                 }
                             }
                         }
@@ -417,7 +417,8 @@ namespace AskalePortal.BLL
             }
             public PageReturn<ISGAksiyonTableDto> listByPageable(
                 FilterPageParam<IsgAksiyonTablePageableListParameter>
-                    filterPageParam)
+                    filterPageParam,
+                int loggedUserId)
             {
                 PageReturn<ISGAksiyonTableDto> result = new();
 
@@ -435,9 +436,6 @@ namespace AskalePortal.BLL
 
                 int? uygunsuzlukKaynagiId =
                     filterPageParam.liste?.uygunsuzlukKaynagiId;
-
-                int? userId =
-                    filterPageParam.liste?.userId;
 
                 int? uniteId =
                     filterPageParam.liste?.uniteId;
@@ -466,7 +464,7 @@ namespace AskalePortal.BLL
                         _mapper);
 
                 AdminUser? user =
-                    bllAdminUsers.GetByID(userId ?? 0);
+                    bllAdminUsers.GetByID(loggedUserId);
 
                 if (user == null)
                 {
@@ -567,29 +565,17 @@ namespace AskalePortal.BLL
                 }
                 else
                 {
-                    if (!userId.HasValue)
-                    {
-                        result.content =
-                            new List<ISGAksiyonTableDto>();
-
-                        result.totalElements = 0;
-                        result.number = 0;
-                        result.size = pageSize;
-
-                        return result;
-                    }
-
-                    string userIdText =
-                        userId.Value.ToString();
+                    string responsibleUserToken =
+                        $"[{loggedUserId}]";
 
                     query = query.Where(a =>
-                        a.bidirimdeBulunan == userId.Value ||
+                        a.bidirimdeBulunan == loggedUserId ||
                         a.ISGAksiyonTakipTable.Any(f =>
                             f.aksiyonSorumlulari != null &&
                             f.aksiyonSorumlulari.Contains(
-                                userIdText)) ||
+                                responsibleUserToken)) ||
                         a.company.ISGUser.Any(g =>
-                            g.userId == userId.Value));
+                            g.userId == loggedUserId));
                 }
 
                 query =
@@ -598,12 +584,12 @@ namespace AskalePortal.BLL
                 result.totalElements =
                     query.Count();
 
-                List<ISGAksiyonTableDto> content =
+                var pageRows =
                     query
                         .Skip(pageNumber * pageSize)
                         .Take(pageSize)
                         .Select(a =>
-                            new ISGAksiyonTableDto
+                            new
                             {
                                 id = a.Id,
                                 fileOnceki = a.fileOnceki,
@@ -637,6 +623,23 @@ namespace AskalePortal.BLL
                                     a.bittiMi
                             })
                         .ToList();
+
+                List<ISGAksiyonTableDto> content = pageRows
+                    .Select(a => new ISGAksiyonTableDto
+                    {
+                        id = a.id,
+                        fileOnceki = a.fileOnceki,
+                        fileSonraki = a.fileSonraki,
+                        vtext = a.vtext,
+                        uygunsuzlukKaynagi = a.uygunsuzlukKaynagi,
+                        uygunsuzlukTarihi = a.uygunsuzlukTarihi?.ToString("dd.MM.yyyy"),
+                        section = a.section,
+                        name = a.name,
+                        uygunsuzlukAciklama = a.uygunsuzlukAciklama,
+                        uygunsuzlukOneri = a.uygunsuzlukOneri,
+                        bittiMi = a.bittiMi
+                    })
+                    .ToList();
 
                 result.content = content;
                 result.number = content.Count;
@@ -778,7 +781,8 @@ namespace AskalePortal.BLL
             public List<ISGAksiyonTableDto> listFilter(
                 FilterParam<
                     IsgAksiyonTablePageableListParameter>
-                    filterParam)
+                    filterParam,
+                int loggedUserId)
             {
                 int? id =
                     filterParam.liste?.id;
@@ -788,9 +792,6 @@ namespace AskalePortal.BLL
 
                 int? uygunsuzlukKaynagiId =
                     filterParam.liste?.uygunsuzlukKaynagiId;
-
-                int? userId =
-                    filterParam.liste?.userId;
 
                 int? uniteId =
                     filterParam.liste?.uniteId;
@@ -809,7 +810,7 @@ namespace AskalePortal.BLL
                         _mapper);
 
                 AdminUser? user =
-                    bllAdminUsers.GetByID(userId ?? 0);
+                    bllAdminUsers.GetByID(loggedUserId);
 
                 if (user == null)
                 {
@@ -859,20 +860,15 @@ namespace AskalePortal.BLL
 
                 if (user.roleId != 1)
                 {
-                    if (!userId.HasValue)
-                    {
-                        return new List<ISGAksiyonTableDto>();
-                    }
-
                     query = query.Where(a =>
                         a.bidirimdeBulunan ==
-                        userId.Value);
+                        loggedUserId);
                 }
 
-                return query
+                var rows = query
                     .OrderByDescending(a => a.Id)
                     .Select(a =>
-                        new ISGAksiyonTableDto
+                        new
                         {
                             id = a.Id,
                             fileOnceki = a.fileOnceki,
@@ -902,6 +898,22 @@ namespace AskalePortal.BLL
                             bittiMi =
                                 a.bittiMi
                         })
+                    .ToList();
+
+                return rows
+                    .Select(a => new ISGAksiyonTableDto
+                    {
+                        id = a.id,
+                        fileOnceki = a.fileOnceki,
+                        fileSonraki = a.fileSonraki,
+                        vtext = a.vtext,
+                        uygunsuzlukKaynagi = a.uygunsuzlukKaynagi,
+                        uygunsuzlukTarihi = a.uygunsuzlukTarihi?.ToString("dd.MM.yyyy"),
+                        section = a.section,
+                        name = a.name,
+                        uygunsuzlukAciklama = a.uygunsuzlukAciklama,
+                        bittiMi = a.bittiMi
+                    })
                     .ToList();
             }
 

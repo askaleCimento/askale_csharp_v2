@@ -70,7 +70,7 @@ namespace AskalePortal.API.Controllers
                     entity.createdUserId = userId == 0 ? null : userId; ;
                     entity.enabled = true;
                     var saveData = await bllMusteriSikayetCategory.Add(_mapper.Map<MusteriSikayetCategory>(entity));
-                    return Ok(saveData);
+                    return Ok(_mapper.Map<MusteriSikayetCategorySaveDto>(saveData));
                 }
             }
             return Ok(null);
@@ -99,7 +99,7 @@ namespace AskalePortal.API.Controllers
         #region getById
         [HttpPost("getById")]
 
-        public ActionResult<object> getById([FromForm] int id)
+        public ActionResult<MusteriSikayetCategorySaveDto?> getById([FromForm] int id)
         {
             BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
 
@@ -108,7 +108,7 @@ namespace AskalePortal.API.Controllers
             {
                 return NotFound();
             }
-            return Ok(category);
+            return Ok(_mapper.Map<MusteriSikayetCategorySaveDto?>(category));
 
 
         }
@@ -118,12 +118,12 @@ namespace AskalePortal.API.Controllers
         #region getAll
         [HttpPost("getAll")]
 
-        public ActionResult<object> getAll()
+        public ActionResult<List<MusteriSikayetCategorySaveDto>> getAll()
         {
             BLLActions.MusteriSikayetCategory bllMusteriSikayetCategory = new BLLActions.MusteriSikayetCategory(_configuration, _env, _mapper);
 
             List<MusteriSikayetCategory>? listCustomerComplaintCategory = bllMusteriSikayetCategory.GetAll();
-            return Ok(listCustomerComplaintCategory);
+            return Ok(_mapper.Map<List<MusteriSikayetCategorySaveDto>>(listCustomerComplaintCategory));
 
         }
         #endregion

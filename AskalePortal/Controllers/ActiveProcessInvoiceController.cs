@@ -5,6 +5,8 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using DetachedActiveProcessInvoiceDto = AskalePortal.Data.Contracts.Detached.ActiveProcessInvoiceDto;
+using DetachedDtoMapper = AskalePortal.Data.Contracts.Detached.DetachedDtoMapper;
 
 namespace AskalePortal.API.Controllers
 {
@@ -21,13 +23,76 @@ namespace AskalePortal.API.Controllers
             _env = env;
             _mapper = mapper;
         }
+
+        private int GetCurrentUserId()
+        {
+            return HttpContext.User.Identity is ClaimsIdentity claimsIdentity
+                && int.TryParse(claimsIdentity.FindFirst("userId")?.Value, out int userId)
+                    ? userId
+                    : 0;
+        }
+
+        [HttpPost("save")]
+        public async Task<ActionResult<DetachedActiveProcessInvoiceDto>> Save(
+            [FromForm] DetachedActiveProcessInvoiceDto request)
+        {
+            BLLActions.ActiveProcessInvoices bll = new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
+            int userId = GetCurrentUserId();
+            ActiveProcessInvoice entity = DetachedDtoMapper.ToEntity<ActiveProcessInvoice>(request);
+            if (entity.Id == 0)
+            {
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                entity.enabled = true;
+                ActiveProcessInvoice? created = await bll.Add(entity);
+                return created == null
+                    ? Problem("ActiveProcessInvoice kaydı oluşturulamadı.")
+                    : Ok((DetachedActiveProcessInvoiceDto)DetachedDtoMapper.ToDetached(created)!);
+            }
+
+            entity.updatedDate = DateTime.Now;
+            entity.updatedUserId = userId;
+            ActiveProcessInvoice updated = await bll.Update(entity);
+            return Ok((DetachedActiveProcessInvoiceDto)DetachedDtoMapper.ToDetached(updated)!);
+        }
+
+        [HttpPost("delete")]
+        public ActionResult<int> Delete([FromForm] int id)
+        {
+            BLLActions.ActiveProcessInvoices bll = new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
+            bll.Delete(id);
+            return Ok(1);
+        }
+
+        [HttpPost("getById")]
+        public ActionResult<DetachedActiveProcessInvoiceDto> GetById([FromForm] int id)
+        {
+            BLLActions.ActiveProcessInvoices bll = new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
+            ActiveProcessInvoice? entity = bll.GetByID(id);
+            return entity == null
+                ? NotFound()
+                : Ok((DetachedActiveProcessInvoiceDto)DetachedDtoMapper.ToDetached(entity)!);
+        }
+
+        [HttpPost("getAll")]
+        public ActionResult<List<DetachedActiveProcessInvoiceDto>> GetAll()
+        {
+            BLLActions.ActiveProcessInvoices bll = new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
+            List<DetachedActiveProcessInvoiceDto> result = bll.GetAll()
+                .Select(entity => (DetachedActiveProcessInvoiceDto)DetachedDtoMapper.ToDetached(entity)!)
+                .ToList();
+            return Ok(result);
+        }
         #region getByActiveProcessId
         [HttpPost("getByActiveProcessId")]
-        public ActionResult<List<ActiveProcessInvoice>> getByActiveProcessId([FromForm] int activeProcessId)
+        public ActionResult<List<DetachedActiveProcessInvoiceDto>> getByActiveProcessId([FromForm] int activeProcessId)
         {
             BLLActions.ActiveProcessInvoices bllActiveProcessInvoices = new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
             List<ActiveProcessInvoice> liste = bllActiveProcessInvoices.getByActiveProcessId(activeProcessId);
-            return Ok(liste);
+            List<DetachedActiveProcessInvoiceDto> result = liste
+                .Select(entity => (DetachedActiveProcessInvoiceDto)DetachedDtoMapper.ToDetached(entity)!)
+                .ToList();
+            return Ok(result);
         }
         #endregion
 

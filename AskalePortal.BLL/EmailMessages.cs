@@ -16,6 +16,22 @@ namespace AskalePortal.BLL
             {
             }
 
+            public async Task<Data.Models.EmailMessage?> Add(Data.Models.EmailMessage entity, int userId)
+            {
+                if (entity.Id == 0)
+                {
+                    entity.createdDate = DateTime.Now;
+                    entity.createdUserId = userId;
+                }
+                else
+                {
+                    entity.updatedDate = DateTime.Now;
+                    entity.updatedUserId = userId;
+                }
+
+                return await base.Add(entity);
+            }
+
             #region Get
 
             public List<AskalePortal.Data.Models.EmailMessage> GetUnsend()

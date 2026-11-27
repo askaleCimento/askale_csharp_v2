@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="CustomerComplaintDataSet">
+      <ConnectionProperties>
+        <DataProvider>System.Data.DataSet</DataProvider>
+        <ConnectString>/* Local Connection */</ConnectString>
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+      <rd:DataSourceID>3569227e-dc6d-4ccf-b72e-59f8ab0760c1</rd:DataSourceID>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="CustomerComplaintDataSet">
+      <Query>
+        <DataSourceName>CustomerComplaintDataSet</DataSourceName>
+        <CommandText>/* Local Query */</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="Id"><DataField>Id</DataField><rd:TypeName>System.Int32</rd:TypeName></Field>
+        <Field Name="FactoryCategory"><DataField>FactoryCategory</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Customer"><DataField>Customer</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="ComplaintType"><DataField>ComplaintType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Material"><DataField>Material</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Description"><DataField>Description</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Representative"><DataField>Representative</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Contact"><DataField>Contact</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CreatedBy"><DataField>CreatedBy</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CreatedDate"><DataField>CreatedDate</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="StatusText"><DataField>StatusText</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="IsActive"><DataField>IsActive</DataField><rd:TypeName>System.Boolean</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Textbox Name="BrandName">
+            <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>AŞKALE ÇİMENTO</Value><Style><FontFamily>Arial</FontFamily><FontSize>13pt</FontSize><FontWeight>Bold</FontWeight><Color>#A71930</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+            <Top>0.08cm</Top><Left>0.1cm</Left><Height>0.65cm</Height><Width>5.5cm</Width><ZIndex>1</ZIndex>
+            <Style><Border><Style>None</Style></Border><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight></Style>
+          </Textbox>
+          <Textbox Name="ReportTitle">
+            <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>MÜŞTERİ ŞİKAYET RAPORU</Value><Style><FontFamily>Arial</FontFamily><FontSize>15pt</FontSize><FontWeight>Bold</FontWeight><Color>#333333</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
+            <Top>0.08cm</Top><Left>5.6cm</Left><Height>0.68cm</Height><Width>15.5cm</Width><ZIndex>2</ZIndex>
+            <Style><Border><Style>None</Style></Border><VerticalAlign>Middle</VerticalAlign></Style>
+          </Textbox>
+          <Textbox Name="ReportDate">
+            <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>="Rapor Tarihi: " &amp; Format(Globals!ExecutionTime, "dd.MM.yyyy HH:mm")</Value><Style><FontFamily>Arial</FontFamily><FontSize>8pt</FontSize><Color>#555555</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+            <Top>0.12cm</Top><Left>21.2cm</Left><Height>0.55cm</Height><Width>6.6cm</Width><ZIndex>3</ZIndex>
+            <Style><Border><Style>None</Style></Border><VerticalAlign>Middle</VerticalAlign></Style>
+          </Textbox>
+          <Textbox Name="Subtitle">
+            <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>Fabrika, kategori, müşteri, şikayet türü ve tarih filtrelerine göre hazırlanmıştır.</Value><Style><FontFamily>Arial</FontFamily><FontSize>7.5pt</FontSize><Color>#666666</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
+            <Top>0.79cm</Top><Left>5.6cm</Left><Height>0.38cm</Height><Width>15.5cm</Width><ZIndex>4</ZIndex>
+            <Style><Border><Style>None</Style></Border></Style>
+          </Textbox>
+          <Rectangle Name="HeaderDivider">
+            <Top>1.25cm</Top><Left>0cm</Left><Height>0.08cm</Height><Width>28cm</Width><ZIndex>5</ZIndex>
+            <Style><Border><Style>None</Style></Border><BackgroundColor>#A71930</BackgroundColor></Style>
+          </Rectangle>
+          <Tablix Name="ComplaintTable">
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn><Width>0.8cm</Width></TablixColumn>
+                <TablixColumn><Width>2.8cm</Width></TablixColumn>
+                <TablixColumn><Width>3.1cm</Width></TablixColumn>
+                <TablixColumn><Width>2.2cm</Width></TablixColumn>
+                <TablixColumn><Width>2.3cm</Width></TablixColumn>
+                <TablixColumn><Width>4.8cm</Width></TablixColumn>
+                <TablixColumn><Width>2.3cm</Width></TablixColumn>
+                <TablixColumn><Width>3cm</Width></TablixColumn>
+                <TablixColumn><Width>2cm</Width></TablixColumn>
+                <TablixColumn><Width>1.8cm</Width></TablixColumn>
+                <TablixColumn><Width>1.6cm</Width></TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.78cm</Height>
+                  <TablixCells>
+                    <TablixCell><CellContents><Textbox Name="HeaderId"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Id</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderFactory"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Fabrika / Kategori</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderCustomer"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Müşteri Kodu / Adı</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderType"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Şikayet Tipi</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderMaterial"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Malzeme / Miktar</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderDescription"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Açıklama</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderRepresentative"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Müşteri Temsilcisi</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderContact"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Telefon / E-posta</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderCreatedBy"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Oluşturan</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderDate"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Oluşturma Tarihi</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="HeaderStatus"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>Durum</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#FFFFFF</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>#A71930</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.82cm</Height>
+                  <TablixCells>
+                    <TablixCell><CellContents><Textbox Name="DetailId"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Id.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailFactory"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!FactoryCategory.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailCustomer"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Customer.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailType"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!ComplaintType.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailMaterial"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Material.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailDescription"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Description.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Top</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailRepresentative"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Representative.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailContact"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Contact.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailCreatedBy"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!CreatedBy.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailDate"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!CreatedDate.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F4F4F4", "#FFFFFF")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="DetailStatus"><CanGrow>true</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!StatusText.Value</Value><Style><FontFamily>Arial</FontFamily><FontSize>6.5pt</FontSize><FontWeight>Bold</FontWeight><Color>#222222</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Color>#D0D0D0</Color><Style>Solid</Style></Border><BackgroundColor>=IIF(Fields!IsActive.Value, "#E2F0D9", "#F4CCCC")</BackgroundColor><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight><PaddingTop>2pt</PaddingTop><PaddingBottom>2pt</PaddingBottom></Style></Textbox></CellContents></TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy><TablixMembers><TablixMember/><TablixMember/><TablixMember/><TablixMember/><TablixMember/><TablixMember/><TablixMember/><TablixMember/><TablixMember/><TablixMember/><TablixMember/></TablixMembers></TablixColumnHierarchy>
+            <TablixRowHierarchy><TablixMembers><TablixMember><KeepWithGroup>After</KeepWithGroup><RepeatOnNewPage>true</RepeatOnNewPage></TablixMember><TablixMember><Group Name="ComplaintDetails"/></TablixMember></TablixMembers></TablixRowHierarchy>
+            <DataSetName>CustomerComplaintDataSet</DataSetName>
+            <Top>1.48cm</Top><Left>0.65cm</Left><Height>1.6cm</Height><Width>26.7cm</Width><ZIndex>6</ZIndex>
+            <Style><Border><Style>None</Style></Border></Style>
+          </Tablix>
+        </ReportItems>
+        <Height>3.35cm</Height>
+        <Style/>
+      </Body>
+      <Width>28cm</Width>
+      <Page>
+        <PageFooter>
+          <Height>0.9cm</Height><PrintOnFirstPage>true</PrintOnFirstPage><PrintOnLastPage>true</PrintOnLastPage>
+          <ReportItems>
+            <Textbox Name="FooterLabel"><CanGrow>false</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>AŞKALE ÇİMENTO | MÜŞTERİ ŞİKAYET RAPORU</Value><Style><FontFamily>Arial</FontFamily><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>#666666</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs><Top>0.15cm</Top><Left>0.65cm</Left><Height>0.5cm</Height><Width>14cm</Width><Style><Border><Style>None</Style></Border></Style></Textbox>
+            <Textbox Name="PageNumber"><CanGrow>false</CanGrow><KeepTogether>true</KeepTogether><Paragraphs><Paragraph><TextRuns><TextRun><Value>="Sayfa " &amp; Globals!PageNumber &amp; " / " &amp; Globals!TotalPages</Value><Style><FontFamily>Arial</FontFamily><FontSize>8pt</FontSize><Color>#666666</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs><Top>0.15cm</Top><Left>23.8cm</Left><Height>0.5cm</Height><Width>3.55cm</Width><Style><Border><Style>None</Style></Border></Style></Textbox>
+          </ReportItems>
+          <Style><Border><Style>None</Style></Border></Style>
+        </PageFooter>
+        <PageHeight>21cm</PageHeight><PageWidth>29.7cm</PageWidth>
+        <LeftMargin>0.8cm</LeftMargin><RightMargin>0.8cm</RightMargin><TopMargin>0.7cm</TopMargin><BottomMargin>0.7cm</BottomMargin>
+        <Style/>
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Cm</rd:ReportUnitType>
+  <rd:ReportID>50822395-8384-44fa-a627-e5e13112d5bd</rd:ReportID>
+</Report>

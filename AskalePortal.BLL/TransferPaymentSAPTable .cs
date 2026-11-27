@@ -18,7 +18,8 @@ namespace AskalePortal.BLL
             }
             public AskalePortal.Data.Models.TransferPaymentSAPTable GetByHENUM(string hENUM)
             {
-                return dal.Get(u => u.enabled == true && u.henum == hENUM ).FirstOrDefault() ?? new AskalePortal.Data.Models.TransferPaymentSAPTable();
+                return dal.Get(u => u.enabled == true && u.henum == hENUM).FirstOrDefault()
+                    ?? throw new InvalidOperationException($"{hENUM} numaralı aktif havale ödeme başlığı bulunamadı.");
             }
 
            

@@ -120,6 +120,19 @@ namespace AskalePortal.DAL
 
 
         protected DBDataContext DB { get => dB; set => dB = value; }
+
+        public void UseDbContext(DBDataContext dbContext)
+        {
+            ArgumentNullException.ThrowIfNull(dbContext);
+
+            if (ReferenceEquals(dB, dbContext))
+            {
+                return;
+            }
+
+            dB.Dispose();
+            dB = dbContext;
+        }
         #region Get
 
         public IQueryable<T> GetQueryable(Expression<Func<T, bool>> where)

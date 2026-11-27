@@ -37,6 +37,35 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        #region getAll
+        [HttpPost("getAll")]
+        public ActionResult<List<IcYazismalarTableSaveDto>> getAll()
+        {
+            BLLActions.IcYazismalarTable bllIcYazismalarTable =
+                new BLLActions.IcYazismalarTable(_configuration, _env, _mapper);
+            return Ok(_mapper.Map<List<IcYazismalarTableSaveDto>>(
+                bllIcYazismalarTable.GetAll()));
+        }
+        #endregion
+
+        #region delete
+        [HttpPost("delete")]
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            try
+            {
+                BLLActions.IcYazismalarTable bllIcYazismalarTable =
+                    new BLLActions.IcYazismalarTable(_configuration, _env, _mapper);
+                bllIcYazismalarTable.Delete(id);
+                return Ok(1);
+            }
+            catch
+            {
+                return Ok(0);
+            }
+        }
+        #endregion
+
         #region getById
         [HttpPost("getById")]
         public ActionResult<IcYazismalarTableSaveDto> getById([FromForm] int id)
@@ -92,6 +121,20 @@ namespace AskalePortal.API.Controllers
         #endregion
 
 
+        #region filterPageable
+        [HttpPost("filterPageable")]
+        public ActionResult<PageReturn<IcYazismalarTableSaveDto>> filterPageable(
+            [FromForm] FilterPageParam<InternalCorrespondencePageableListBilgiDtoParameter> filterPageParam)
+        {
+            BLLActions.IcYazismalarTable bllIcYazismalarTable =
+                new BLLActions.IcYazismalarTable(_configuration, _env, _mapper);
+            PageReturn<IcYazismalarTable> page =
+                bllIcYazismalarTable.listPageable(filterPageParam);
+            return Ok(_mapper.Map<PageReturn<IcYazismalarTableSaveDto>>(page));
+        }
+        #endregion
+
+
         #region getDetail
         [HttpPost("getDetail")]
         public ActionResult<IcYazismaDetayDto> getDetail([FromForm] IcYazismaTableDto icYazismaDto)
@@ -136,9 +179,8 @@ namespace AskalePortal.API.Controllers
 
         #region red
         [HttpPost("red")]
-        public async Task<ActionResult<int>> red([FromForm] IcYazismalarTableDto request)
+        public async Task<ActionResult<int>> red([FromForm] IcYazismalarTableSaveDto request)
         {
-            IcYazismalarTable icYazismaTable = request.ToEntity<IcYazismalarTable>();
             BLLActions.IcYazismalarTable bllIcYazismalarTable = new BLLActions.IcYazismalarTable(_configuration, _env, _mapper);
             int userId = 0;
             if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
@@ -146,7 +188,7 @@ namespace AskalePortal.API.Controllers
                 userId = int.Parse(claimsIdentity?.FindFirst("userId")?.Value ?? "0");
 
             }
-            int returnInteger = await bllIcYazismalarTable.red(icYazismaTable, userId);
+            int returnInteger = await bllIcYazismalarTable.red(request, userId);
             return Ok(returnInteger);
         }
         #endregion
@@ -174,7 +216,9 @@ namespace AskalePortal.API.Controllers
                     }
                     else
                     {
-                        string fileName = Path.GetFileNameWithoutExtension(formFile.FileName) + "-" + DateTime.Now.ToString("yyyyMMddHHmmss") + Path.GetExtension(formFile.FileName);
+                        Directory.CreateDirectory(filePath);
+                        string safeOriginalName = Path.GetFileName(formFile.FileName);
+                        string fileName = Path.GetFileNameWithoutExtension(safeOriginalName) + "-" + DateTime.Now.ToString("yyyyMMddHHmmss") + Path.GetExtension(safeOriginalName);
 
                         string fileFull = Path.Combine(filePath, fileName);
                         using (var stream = System.IO.File.Create(fileFull))
@@ -193,10 +237,11 @@ namespace AskalePortal.API.Controllers
                         f.moduleId = (int)CommonConstants.MODULES.ICYAZISMA;
                         f.enabled = true;
                         f.targetId = targetId;
-                        f.filePath = filePath;
+                        f.filePath = fileName;
                         f.createdUserId = userId;
                         f.createdDate = DateTime.Now;
-                        f.title = formFile.FileName;
+                        f.title = fileName;
+                        f.visitorCount = 0;
                         await bllAttachedFiles.Add(f);
 
                     }
@@ -222,6 +267,33 @@ namespace AskalePortal.API.Controllers
 
             return Ok(responseByteArray);
 
+        }
+        #endregion
+
+        #region showPdf
+        [HttpPost("showPdf")]
+        public ActionResult<ResponseByteArray> createReport([FromForm] int? yazismaId)
+        {
+            int id = yazismaId ?? 0;
+            if ( id <= 0)
+            {
+                return BadRequest("id sıfırdan büyük olmalıdır.");
+            }
+
+            try
+            {
+                BLLActions.IcYazismalarReport report =
+                    new BLLActions.IcYazismalarReport(_configuration, _env);
+                return Ok(report.CreatePdf(id));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (FileNotFoundException ex)
+            {
+                return Problem(ex.Message);
+            }
         }
         #endregion
 

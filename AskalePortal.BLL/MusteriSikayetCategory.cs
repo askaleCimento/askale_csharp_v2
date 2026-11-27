@@ -55,11 +55,15 @@ namespace AskalePortal.BLL
 
             public PageReturn<CustomerComplaintCategoryDto> listByPageable(FilterPageParam<CustomerComplaintCategoryListDtoParameter> filterPageParam)
             {
-                int? userId = filterPageParam?.liste?.userId;
+                int pageNumber = filterPageParam.page ?? 0;
+                int pageSize = filterPageParam.size ?? 20;
+                int userId = filterPageParam.liste?.userId
+                    ?? throw new ArgumentException("userId zorunludur.", nameof(filterPageParam));
                 string categoryName =
                     filterPageParam?.liste?.categoryName ?? string.Empty;
                 BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
-                var user = bllAdminUsers.GetByID(userId.Value);
+                var user = bllAdminUsers.GetByID(userId)
+                    ?? throw new InvalidOperationException($"{userId} id'li kullanıcı bulunamadı.");
 
                 var query = dal.Get(x =>
                     x.enabled == true &&
@@ -71,8 +75,8 @@ namespace AskalePortal.BLL
 
                 var content = query
                     .OrderByDescending(x => x.createdDate)
-                    .Skip((filterPageParam.page??1) * (filterPageParam.size??1))
-                    .Take(filterPageParam.size ??1)
+                    .Skip(pageNumber * pageSize)
+                    .Take(pageSize)
                     .Select(x => new CustomerComplaintCategoryDto
                     {
                         id = x.Id,

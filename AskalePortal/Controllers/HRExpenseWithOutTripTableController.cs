@@ -46,7 +46,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
-        public  async Task<ActionResult<object>> save([FromForm] HRExpenseWithOutTripTableSaveDto entity)
+        public async Task<ActionResult<HRExpenseWithOutTripTableSaveDto?>> save(
+            [FromForm] HRExpenseWithOutTripTableSaveDto entity)
         {
 
             if (entity != null)
@@ -59,31 +60,26 @@ namespace AskalePortal.API.Controllers
                 }
                 BLLActions.HRExpenseWithOutTripTable bllHRExpenseWithOutTripTable = new BLLActions.HRExpenseWithOutTripTable(_configuration, _env, _mapper);
 
-                if (entity?.id != null)
-                {
-
-                    entity!.updateDate = DateTime.Now.ToString();
-                    entity.updatedUserId = userId == 0 ? null : userId;
-                  await  bllHRExpenseWithOutTripTable.Update((_mapper.Map<HRExpenseWithOutTripTable>(entity)));
-                    return Ok(entity);
-                }
-                else
-                {
-
-                    entity!.createdDate = DateTime.Now.ToString();
-                    entity.createdUserId = userId == 0 ? null : userId; ;
-                    entity.enabled = true;
-                   await bllHRExpenseWithOutTripTable.Add((_mapper.Map<HRExpenseWithOutTripTable>(entity)));
-                    return Ok(entity);
-                }
+                HRExpenseWithOutTripTable saved =
+                    await bllHRExpenseWithOutTripTable.Save(entity, userId);
+                return Ok(_mapper.Map<HRExpenseWithOutTripTableSaveDto>(saved));
             }
             return Ok(null);
         }
         #endregion
 
+        [HttpPost("delete")]
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            BLLActions.HRExpenseWithOutTripTable bllHRExpenseWithOutTripTable =
+                new BLLActions.HRExpenseWithOutTripTable(_configuration, _env, _mapper);
+            bllHRExpenseWithOutTripTable.Delete(id);
+            return Ok(1);
+        }
+
 
         #endregion
-     
+
         #region finished
 
         [HttpPost("finishedforexpense")]

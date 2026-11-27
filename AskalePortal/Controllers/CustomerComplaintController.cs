@@ -49,6 +49,37 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        [HttpPost("delete")]
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            BLLActions.MusteriSikayetForm bllMusteriSikayetForm =
+                new BLLActions.MusteriSikayetForm(_configuration, _env, _mapper);
+            if (bllMusteriSikayetForm.GetByID(id) == null)
+            {
+                return Ok(0);
+            }
+
+            bllMusteriSikayetForm.Delete(id);
+            return Ok(1);
+        }
+
+        [HttpPost("getById")]
+        public ActionResult<CustomerComplaintSaveDto?> getById([FromForm] int id)
+        {
+            BLLActions.MusteriSikayetForm bllMusteriSikayetForm =
+                new BLLActions.MusteriSikayetForm(_configuration, _env, _mapper);
+            AskalePortal.Data.Models.MusteriSikayetForm? complaint = bllMusteriSikayetForm.GetByID(id);
+            return Ok(_mapper.Map<CustomerComplaintSaveDto?>(complaint));
+        }
+
+        [HttpPost("getAll")]
+        public ActionResult<List<CustomerComplaintSaveDto>> getAll()
+        {
+            BLLActions.MusteriSikayetForm bllMusteriSikayetForm =
+                new BLLActions.MusteriSikayetForm(_configuration, _env, _mapper);
+            return Ok(_mapper.Map<List<CustomerComplaintSaveDto>>(bllMusteriSikayetForm.GetAll()));
+        }
+
         #region upload
         [HttpPost]
         [Route("upload")]
@@ -72,6 +103,7 @@ namespace AskalePortal.API.Controllers
                     }
                     else
                     {
+                        System.IO.Directory.CreateDirectory(filePath);
                         string fileName = Path.GetFileNameWithoutExtension(formFile.FileName) + "-" + DateTimeOffset.Now.ToUnixTimeSeconds() + Path.GetExtension(formFile.FileName);
 
                         string fileFull = Path.Combine(filePath, fileName);
@@ -91,7 +123,8 @@ namespace AskalePortal.API.Controllers
                         f.moduleId = (int)CommonConstants.MODULES.MUSTERI_SIKAYET_FORM;
                         f.enabled = true;
                         f.targetId = targetId;
-                        f.filePath = filePath;
+                        f.filePath = fileName;
+                        f.visitorCount = 0;
                         f.createdUserId = userId;
                         f.createdDate = DateTime.Now;
                         f.title = fileName;
@@ -176,6 +209,46 @@ namespace AskalePortal.API.Controllers
             BLLActions.MusteriSikayetForm bllMusteriSikayetForm = new BLLActions.MusteriSikayetForm(_configuration, _env, _mapper);
             List<CustomerComplaintActionDto> liste = bllMusteriSikayetForm.listCustomerComplaintAction(customerComplaintId);
             return Ok(liste);
+        }
+        #endregion
+
+        #region showPdf
+        [HttpPost("showPdf")]
+        public ActionResult<ResponseByteArray> showPdf(
+            [FromForm] int? companyId,
+            [FromForm] int? categoryId,
+            [FromForm] int? sikayetTuruId,
+            [FromForm] string? musteriId,
+            [FromForm] string? baslangicTarihiParam,
+            [FromForm] string? bitisTarihiParam)
+        {
+            try
+            {
+                BLLActions.CustomerComplaintReport report =
+                    new BLLActions.CustomerComplaintReport(
+                        _configuration,
+                        _env);
+
+                return Ok(report.CreatePdf(
+                    companyId,
+                    categoryId,
+                    sikayetTuruId,
+                    musteriId,
+                    baslangicTarihiParam,
+                    bitisTarihiParam));
+            }
+            catch (ArgumentException exception)
+            {
+                return BadRequest(exception.Message);
+            }
+            catch (FileNotFoundException exception)
+            {
+                return Problem(
+                    detail: exception.Message,
+                    title: "Müşteri şikayet raporu bulunamadı.",
+                    statusCode:
+                        StatusCodes.Status500InternalServerError);
+            }
         }
         #endregion
 

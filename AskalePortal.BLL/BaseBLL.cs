@@ -16,7 +16,12 @@ using AutoMapper;
 
 namespace AskalePortal.BLL
 {
-    public class BaseBLL<T> where T : class
+    public interface ISharedDbContextBLL
+    {
+        void UseDbContext(Models.DBDataContext dbContext);
+    }
+
+    public class BaseBLL<T> : ISharedDbContextBLL where T : class
     {
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _env;
@@ -27,6 +32,11 @@ namespace AskalePortal.BLL
             _configuration = configuration; 
             _env = env;
             dal= new BaseClass<T>(_configuration, env);
+        }
+
+        public void UseDbContext(Models.DBDataContext dbContext)
+        {
+            dal.UseDbContext(dbContext);
         }
 
         public virtual T? GetByID(int ID)

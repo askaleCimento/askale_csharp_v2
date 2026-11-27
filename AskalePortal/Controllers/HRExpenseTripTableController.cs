@@ -34,13 +34,30 @@ namespace AskalePortal.API.Controllers
         {
             BLLActions.HRExpenseTripTable bllHRExpenseTripTable = new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
 
-            HRExpenseTripTable? hrExpenseTripTable = bllHRExpenseTripTable.GetByID(id);
+            HRExpenseTripTable? hrExpenseTripTable = bllHRExpenseTripTable.GetByIDAll(id);
             if (hrExpenseTripTable == null)
             {
                 return NotFound();
             }
             return Ok(hrExpenseTripTable);
 
+        }
+        #endregion
+
+        #region delete
+        [HttpPost("delete")]
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            BLLActions.HRExpenseTripTable bllHRExpenseTripTable =
+                new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
+
+            if (bllHRExpenseTripTable.GetByID(id) == null)
+            {
+                return Ok(0);
+            }
+
+            bllHRExpenseTripTable.Delete(id);
+            return Ok(1);
         }
         #endregion
 

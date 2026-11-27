@@ -28,11 +28,12 @@ namespace AskalePortal.BLL
             }
             public CustomerDocumentDto[] getCustomerDocument(string kunnr)
             {
+                SapConnection? sapConn = null;
                 try
                 {
 
                     BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);
-                    SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                    sapConn = bllSapConnection.sapConnection(_configuration, _env);
 
 
                     if (sapConn != null)
@@ -47,15 +48,27 @@ namespace AskalePortal.BLL
                                 kunnr = kunnr
                             }
                                  );
-                        sapConn.Disconnect();
                         return output.OUTPUT ?? [];
                     }
+
+                    throw new InvalidOperationException("SAP bağlantısı oluşturulamadı.");
                 }
-                catch 
+                catch (Exception ex)
                 {
-                    // TODO: handle exception
+                    throw new InvalidOperationException(
+                        $"{kunnr} müşterisinin SAP belge listesi alınamadı.", ex);
                 }
-                return [];
+                finally
+                {
+                    try
+                    {
+                        sapConn?.Disconnect();
+                    }
+                    catch
+                    {
+                        // Asıl SAP hatasını gölgelememek için disconnect hatası burada yutulur.
+                    }
+                }
             }
 
         }

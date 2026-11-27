@@ -13,6 +13,7 @@ namespace AskalePortal.Data.RequestModel
         public DateTime? filterDonusTarihi{get;set;}
         public int? filterUser { get;set;}
         public int? filterDestination { get; set; }
+        public int? filterWhereYouAre { get; set; }
 
     }
 }

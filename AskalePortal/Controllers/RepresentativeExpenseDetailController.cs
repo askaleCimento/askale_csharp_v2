@@ -31,5 +31,13 @@ namespace AskalePortal.API.Controllers
 
         }
         #endregion
+
+        [HttpPost("getByActiveRepId")]
+        public ActionResult<List<RepresentativeExpenseDetail>> getByActiveRepId([FromForm] int repId)
+        {
+            BLLActions.RepresentativeExpenseDetail bllRepresentativeExpenseDetail =
+                new BLLActions.RepresentativeExpenseDetail(_configuration, _env);
+            return Ok(bllRepresentativeExpenseDetail.getByActiveRepId(repId));
+        }
     }
 }

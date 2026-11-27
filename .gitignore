@@ -407,3 +407,4 @@ FodyWeavers.xsd
 /AskalePortal/Properties/launchSettings.json
 >>>>>>> d2496fd (İlk .NET proje yüklemesi)
 **/appsettings.OpenAI.local.json
+**/appsettings.Jobs.local.json

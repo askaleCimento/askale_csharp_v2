@@ -67,7 +67,7 @@ namespace AskalePortal.API.Controllers
                     entity.createdUserId = userId == 0 ? null : userId; ;
                     entity.enabled = true;
                     var saveData = await bllMusteriSikayetEmail.Add(_mapper.Map<MusteriSikayetEmail>(entity));
-                    return Ok(saveData);
+                    return Ok(_mapper.Map<MusteriSikayetEmailSaveDto>(saveData));
                 }
             }
             return Ok(null);
@@ -96,7 +96,7 @@ namespace AskalePortal.API.Controllers
         #region getById
         [HttpPost("getById")]
 
-        public ActionResult<object> getById([FromForm] int id)
+        public ActionResult<MusteriSikayetEmailSaveDto?> getById([FromForm] int id)
         {
             BLLActions.MusteriSikayetEmail bllMusteriSikayetEmail = new BLLActions.MusteriSikayetEmail(_configuration, _env, _mapper);
 
@@ -105,7 +105,7 @@ namespace AskalePortal.API.Controllers
             {
                 return NotFound();
             }
-            return Ok(email);
+            return Ok(_mapper.Map<MusteriSikayetEmailSaveDto?>(email));
 
 
         }
@@ -115,12 +115,12 @@ namespace AskalePortal.API.Controllers
         #region getAll
         [HttpPost("getAll")]
 
-        public ActionResult<object> getAll()
+        public ActionResult<List<MusteriSikayetEmailSaveDto>> getAll()
         {
             BLLActions.MusteriSikayetEmail bllMusteriSikayetEmail = new BLLActions.MusteriSikayetEmail(_configuration, _env, _mapper);
 
             List<MusteriSikayetEmail>? listCustomerComplaintEmail = bllMusteriSikayetEmail.GetAll();
-            return Ok(listCustomerComplaintEmail);
+            return Ok(_mapper.Map<List<MusteriSikayetEmailSaveDto>>(listCustomerComplaintEmail));
 
         }
         #endregion

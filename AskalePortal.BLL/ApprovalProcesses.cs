@@ -83,7 +83,7 @@ namespace AskalePortal.BLL
             internal ApprovalProcess? findByCompanyIdAndTypeIdAndDagitimKanaliAndEnabled(int companyId, int processTypeId, string dagitimkanali, bool enabled)
             {
                 return dal.Get(u => u.enabled == enabled && u.typeId == processTypeId
-                && u.dagitimKanali.Contains(dagitimkanali) && u.companyId == companyId).FirstOrDefault();
+                && u.dagitimKanali == dagitimkanali && u.companyId == companyId).SingleOrDefault();
             }
 
             internal AdminUser? GetNextUser(int currentUserId, int processId, bool enabled)

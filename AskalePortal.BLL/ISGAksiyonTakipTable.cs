@@ -11,6 +11,7 @@ using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using SapNwRfc;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -35,37 +36,43 @@ namespace AskalePortal.BLL
             }
             public List<AskalePortal.Data.Models.ISGAksiyonTakipTable> GetByUserID(int userID, int? id)
             {
-                string userId = userID.ToString();
+                string userToken = $"[{userID}]";
 
-                return dal.Get(u => (u.aksiyon.bidirimdeBulunan == userID || u.aksiyonSorumlulari.Contains(userId)) && (id.HasValue ? u.aksiyonId == id.Value : true) && u.enabled == true).ToList();
+                return dal.Get(u =>
+                    (u.aksiyon.bidirimdeBulunan == userID ||
+                     (u.aksiyonSorumlulari != null && u.aksiyonSorumlulari.Contains(userToken))) &&
+                    (id.HasValue ? u.aksiyonId == id.Value : true) &&
+                    u.enabled == true).ToList();
             }
 
             public string SetSAP(string kisaAciklama, int priority, string username, string alinmasiGerekenOnlemler, string sirket)
             {
                 string time = DateTime.Now.ToString("HH:mm:ss");
                 BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);
-                SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                using SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
                 string result = string.Empty;
                 if (sapConn != null)
                 {
                     sapConn.Connect();
-                    ISapFunction sapFunction = sapConn.CreateFunction("ZWEBIISGAKSIYON");
-                    result = sapFunction.Invoke<string>(input: new ISGAksiyonTakipTableInputParams
+                    try
                     {
-                        SHORT_TEXT = Constants.CommonConstants.HTMLDonusum(kisaAciklama),
-                        PRIORITY = priority.ToString(),
-                        NOTIFTIME = time,
-                        NOTIF_DATE = DateTime.Now.ToString(),
-                        PLANPLANT = sirket,
-                        REPORTEDBY = username,
-                        TEXT_LINE = Constants.CommonConstants.HTMLDonusum(alinmasiGerekenOnlemler)
-
+                        ISapFunction sapFunction = sapConn.CreateFunction("ZWEBIISGAKSIYON");
+                        result = sapFunction.Invoke<string>(input: new ISGAksiyonTakipTableInputParams
+                        {
+                            SHORT_TEXT = Constants.CommonConstants.HTMLDonusum(kisaAciklama),
+                            PRIORITY = priority.ToString(),
+                            NOTIFTIME = time,
+                            NOTIF_DATE = DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+                            PLANPLANT = sirket,
+                            REPORTEDBY = username,
+                            TEXT_LINE = Constants.CommonConstants.HTMLDonusum(alinmasiGerekenOnlemler)
+                        });
+                        return result;
                     }
-
-
-                    );
-                    sapConn.Disconnect();
-                    return result;
+                    finally
+                    {
+                        sapConn.Disconnect();
+                    }
                 }
                 else
                 {
@@ -90,57 +97,60 @@ namespace AskalePortal.BLL
                 return dal.Get(u => companyIds.Contains(u.aksiyon.companyId) && (id.HasValue ? u.aksiyonId == id.Value : true) && u.enabled == true).ToList();
             }
 
-            public List<Data.Models.ISGAksiyonTakipTable> listAllByAksiyonIdAndEnabled(int aksiyonId, bool enabled)
+            public List<ISGAksiyonTakipTableSaveDto> listAllByAksiyonIdAndEnabled(int aksiyonId, bool enabled)
             {
-                List<Data.Models.ISGAksiyonTakipTable> deger = dal.Get(u=>u.enabled==enabled && u.aksiyonId==aksiyonId).ToList();
-                foreach (Data.Models.ISGAksiyonTakipTable isg in deger)
-                {
-                    string[] liste = isg.aksiyonSorumlulari.Split(",");
-                    string aksiyonSorumlusu = "";
-                    foreach (string item in liste)
-                    {
-                        BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
-                        aksiyonSorumlusu += bllAdminUsers.GetByID(int.Parse(item.Replace("[", "").Replace("]", "")))?.name + ",";
-                    }
-                    if (!string.IsNullOrEmpty(aksiyonSorumlusu))
-                    {
-                        aksiyonSorumlusu = aksiyonSorumlusu.Substring(0, aksiyonSorumlusu.Count() - 1);
-                    }
-                    isg.aksiyonSorumlulari=aksiyonSorumlusu;
+                List<Data.Models.ISGAksiyonTakipTable> records =
+                    dal.Get(u => u.enabled == enabled && u.aksiyonId == aksiyonId).ToList();
 
-                }
-                return deger;
+                List<int> responsibleUserIds = records
+                    .SelectMany(record => ParseResponsibleUserIds(record.aksiyonSorumlulari))
+                    .Distinct()
+                    .ToList();
+
+                Dictionary<int, string> userNames = dal.dB.AdminUser
+                    .Where(user => responsibleUserIds.Contains(user.Id))
+                    .ToDictionary(user => user.Id, user => user.name);
+
+                return records.Select(record =>
+                {
+                    ISGAksiyonTakipTableSaveDto dto =
+                        _mapper.Map<ISGAksiyonTakipTableSaveDto>(record);
+                    dto.aksiyonSorumlulari = string.Join(",",
+                        ParseResponsibleUserIds(record.aksiyonSorumlulari)
+                            .Where(userNames.ContainsKey)
+                            .Select(userId => userNames[userId]));
+                    return dto;
+                }).ToList();
             }
 
             public async Task<Data.ResponseModels.ISGAksiyonTakipTableSaveDto> saveTakip(ISGAksiyonTakipTableSaveDto? entity, int? sapBildirim, int userId)
             {
                 BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration,_env, _mapper);
-                AdminUser user = bllAdminUsers.GetByID(userId);
+                AdminUser user = bllAdminUsers.GetByID(userId)
+                    ?? throw new KeyNotFoundException($"{userId} id'li kullanıcı bulunamadı.");
                 Data.Models.ISGAksiyonTakipTable entitysave;
                 if (entity.id == null)
                 {
-                    entity.createdUserId=user.Id;
-                    entity.createdDate=DateTime.Now.ToString();
-                    entity.enabled=true;
-                    entitysave = await Add(_mapper.Map<Data.Models.ISGAksiyonTakipTable>(entity));
+                    entitysave = _mapper.Map<Data.Models.ISGAksiyonTakipTable>(entity);
+                    entitysave.createdUserId = user.Id;
+                    entitysave.createdDate = DateTime.Now;
+                    entitysave.enabled = true;
+                    entitysave = await Add(entitysave);
                 }
                 else
                 {
-                    entity.updatedUserId=user.Id;
-                    entity.updateDate=DateTime.Now.ToString();
-                    entity.enabled = true;
-                    entitysave = await Update(_mapper.Map<Data.Models.ISGAksiyonTakipTable>(entity));
+                    Data.Models.ISGAksiyonTakipTable existing = GetByIDAll(entity.id.Value)
+                        ?? throw new KeyNotFoundException($"{entity.id.Value} id'li İSG takip kaydı bulunamadı.");
+                    _mapper.Map(entity, existing);
+                    existing.updatedUserId = user.Id;
+                    existing.updatedDate = DateTime.Now;
+                    entitysave = await Update(existing);
                 }
                 
-                string[] listUserId = entitysave.aksiyonSorumlulari.Split(",");
-
-                foreach (string userIdIsg in listUserId)
+                foreach (int responsibleUserId in ParseResponsibleUserIds(entitysave.aksiyonSorumlulari))
                 {
-                    if (!string.IsNullOrEmpty(userIdIsg))
-                    {
-                        string userIdForISG = userIdIsg.Replace("[", "").Replace("]", "");
-                        int idISG = int.Parse(userIdForISG);
-                        AdminUser userISG =bllAdminUsers.GetByID(idISG);
+                        AdminUser userISG = bllAdminUsers.GetByID(responsibleUserId)
+                            ?? throw new KeyNotFoundException($"{responsibleUserId} id'li aksiyon sorumlusu bulunamadı.");
 
                         EmailMessage msg1 = new EmailMessage();
                         msg1.subject=(entitysave.aksiyonId.ToString() + " nolu İSG talebine açılmış İSG İş Bildirimi");
@@ -162,40 +172,68 @@ namespace AskalePortal.BLL
                         msg1.isSent=false;
 
                         BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                        await bllEmailMessages.Add(msg1);
-                    }
+                        await bllEmailMessages.Add(msg1, userId);
                 }
                 if (sapBildirim == 1)
                 {
-                    BLLActions.Companies bllCompanies = new BLLActions.Companies(_configuration, _env, _mapper);
-                    Company company = bllCompanies.getById(user.companyId);
-                    BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);
-                    SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
-                    if (sapConn != null)
+                    try
                     {
-                        sapConn.Connect();
-                        ISapFunction sapFunction = sapConn.CreateFunction("ZWEBIISGAKSIYON");
-
-                        sapFunction.Invoke(
-                           input: new ISGAksiyonTakipTableInputParams
+                        BLLActions.Companies bllCompanies = new BLLActions.Companies(_configuration, _env, _mapper);
+                        Company company = bllCompanies.getById(user.companyId);
+                        BLLActions.SAPConnectionData bllSapConnection = new BLLActions.SAPConnectionData(_configuration, _env);
+                        using SapConnection? sapConn = bllSapConnection.sapConnection(_configuration, _env);
+                        if (sapConn != null)
                            {
-                               SHORT_TEXT = HtmlToText(entitysave.kisaAciklama ?? string.Empty),
-                               PRIORITY = entitysave.oncelik.ToString(),
-                               NOTIF_DATE = DateTime.Now.ToString(),
-                               NOTIFTIME = DateTime.Now.ToString("HH:mm:ss"),
-                               REPORTEDBY = user.username,
-                               PLANPLANT = company.vkorg,
-                               TEXT_LINE = HtmlToText(entitysave.alinmasiGerekenOnlemler)
-
-                           });
+                            sapConn.Connect();
+                            try
+                            {
+                                ISapFunction sapFunction = sapConn.CreateFunction("ZWEBIISGAKSIYON");
+                                sapFunction.Invoke(
+                                    input: new ISGAksiyonTakipTableInputParams
+                                    {
+                                        SHORT_TEXT = HtmlToText(entitysave.kisaAciklama ?? string.Empty),
+                                        PRIORITY = entitysave.oncelik.ToString(),
+                                        NOTIF_DATE = DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+                                        NOTIFTIME = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+                                        REPORTEDBY = user.username,
+                                        PLANPLANT = company.vkorg,
+                                        TEXT_LINE = HtmlToText(entitysave.alinmasiGerekenOnlemler)
+                                    });
+                            }
+                            finally
+                            {
+                                sapConn.Disconnect();
+                            }
+                        }
                     }
-                    
+                    catch (Exception exception)
+                    {
+                        // Java akışındaki gibi SAP hatası kaydedilmiş İSG takibini başarısız göstermemelidir.
+                        Console.WriteLine($"İSG SAP bildirimi oluşturulamadı: {exception.Message}");
+                    }
                 }
-                return _mapper.Map< ISGAksiyonTakipTableSaveDto >(entitysave);
+                return _mapper.Map<ISGAksiyonTakipTableSaveDto>(entitysave);
 
 
             }
 
+
+            private static List<int> ParseResponsibleUserIds(string? responsibleUsers)
+            {
+                if (string.IsNullOrWhiteSpace(responsibleUsers))
+                {
+                    return new List<int>();
+                }
+
+                return responsibleUsers
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(value => value.Replace("[", string.Empty).Replace("]", string.Empty))
+                    .Select(value => int.TryParse(value, out int userId) ? (int?)userId : null)
+                    .Where(userId => userId.HasValue)
+                    .Select(userId => userId!.Value)
+                    .Distinct()
+                    .ToList();
+            }
 
             private static string HtmlToText(string? html)
             {

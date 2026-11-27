@@ -49,10 +49,30 @@ namespace AskalePortal.BLL
                 return liste ?? [];
             }
 
-            public Data.Models.HRExpenseTripDetail getByActive(int tripId, int userId)
+            public Data.Models.HRExpenseTripDetail? getByActive(int tripId, int userId)
             {
-                Data.Models.HRExpenseTripDetail? detail = dal.Get(u => u.tripId == tripId && u.userId == userId && u.enabled && u.approved == null).FirstOrDefault();
-                return detail ?? new Data.Models.HRExpenseTripDetail();
+                return dal.Get(u => u.tripId == tripId && u.userId == userId && u.enabled && u.approved == null)
+                    .FirstOrDefault();
+            }
+
+            public async Task<Data.Models.HRExpenseTripDetail?> Add(
+                Data.Models.HRExpenseTripDetail entity,
+                int userId)
+            {
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                entity.enabled = true;
+                return await base.Add(entity);
+            }
+
+            public async Task<Data.Models.HRExpenseTripDetail> Update(
+                Data.Models.HRExpenseTripDetail entity,
+                int userId)
+            {
+                entity.updatedDate = DateTime.Now;
+                entity.updatedUserId = userId;
+                entity.enabled = true;
+                return await base.Update(entity);
             }
         }
     }

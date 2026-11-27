@@ -16,6 +16,26 @@ namespace AskalePortal.BLL
             public AnnualLeaveType(IConfiguration configuration, IWebHostEnvironment env) : base(configuration, env)
             {
             }
+
+            public async Task<Data.Models.AnnualLeaveType?> Add(
+                Data.Models.AnnualLeaveType entity,
+                int userId)
+            {
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                entity.enabled = true;
+                return await base.Add(entity);
+            }
+
+            public async Task<Data.Models.AnnualLeaveType> Update(
+                Data.Models.AnnualLeaveType entity,
+                int userId)
+            {
+                entity.updatedDate = DateTime.Now;
+                entity.updatedUserId = userId;
+                entity.enabled = true;
+                return await base.Update(entity);
+            }
         }
     }
 

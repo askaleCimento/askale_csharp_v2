@@ -20,6 +20,25 @@ namespace AskalePortal.BLL
 
             }
 
+            public async Task<Data.Models.IcYazismalarDetayTable?> Add(
+                Data.Models.IcYazismalarDetayTable entity,
+                int userId)
+            {
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                entity.enabled = true;
+                return await base.Add(entity);
+            }
+
+            public async Task<Data.Models.IcYazismalarDetayTable> Update(
+                Data.Models.IcYazismalarDetayTable entity,
+                int userId)
+            {
+                entity.updatedDate = DateTime.Now;
+                entity.updatedUserId = userId;
+                return await base.Update(entity);
+            }
+
             internal int approvalCount(int userId)
             {
                 var count = (
@@ -33,19 +52,18 @@ namespace AskalePortal.BLL
         b.onaylandiMi == false &&
         b.bittiMi == false &&
         b.enabled == true
-    select a.icYazismaId
+    select a
 )
-.Distinct()
 .Count();
                 return count;
             }
 
-            internal List<Data.Models.IcYazismalarDetayTable> findAllByEnabledAndIcYazismaId(bool enabled, int icYazismaId)
+            public List<Data.Models.IcYazismalarDetayTable> findAllByEnabledAndIcYazismaId(bool enabled, int icYazismaId)
             {
                 return dal.Get(u => u.enabled == enabled && u.icYazismaId == icYazismaId).ToList();
             }
 
-            internal List<Data.Models.IcYazismalarDetayTable> findAllByIcYazismaIdAndApprovedAndUserIdAndEnabled(int icYazismaId,
+            public List<Data.Models.IcYazismalarDetayTable> findAllByIcYazismaIdAndApprovedAndUserIdAndEnabled(int icYazismaId,
             bool? approved, int userId, bool enabled)
             {
                 return dal.Get(u => u.icYazismaId == icYazismaId && u.approved == approved && u.userId == userId && u.enabled == enabled).ToList();

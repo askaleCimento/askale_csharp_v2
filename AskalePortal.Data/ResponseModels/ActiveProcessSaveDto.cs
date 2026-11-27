@@ -28,5 +28,6 @@
         public string? disaprovecondition { get; set; }
         public int? oncekiArtirim { get; set; }
         public string? belgeTutari { get; set; }
+        public double guncelSnlmt { get; set; }
     }
 }

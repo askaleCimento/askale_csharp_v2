@@ -94,61 +94,83 @@ namespace AskalePortal.API.Controllers
         public async Task<ActionResult> upload()
         {
             IFormFileCollection files = Request.Form.Files;
-            string file = Request.Form["fileName"].ToString();
             string gelenId = Request.Form["id"].ToString();
-            string dataFormat = DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
+            if (!int.TryParse(gelenId, out int representativeExpenseId) || representativeExpenseId <= 0)
+                return BadRequest("Geçerli bir temsili harcama id değeri gönderilmelidir.");
+            if (files.Count == 0)
+                return BadRequest("Yüklenecek dosya bulunamadı.");
 
-            string extension = Path.GetExtension(file);
-
-            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(file);
-
-            string newFileName = $"{fileNameWithoutExt}_{gelenId}_{dataFormat}{extension}";
             long size = files.Sum(f => f.Length);
+            string basePath = _env.IsDevelopment()
+                ? _configuration["FilePath:local"] ?? string.Empty
+                : _env.IsProduction()
+                    ? _configuration["FilePath:server"] ?? string.Empty
+                    : _configuration["FilePath:test"] ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(basePath))
+                throw new InvalidOperationException("Dosya yükleme ana dizini tanımlı değil.");
 
-            foreach (var formFile in files)
+            string filePath = Path.Combine(basePath, "RepresentativeExpenseFiles");
+            Directory.CreateDirectory(filePath);
+            List<string> savedFileNames = new();
+            List<string> savedFullPaths = new();
+
+            try
             {
-                if (formFile.Length > 0)
+                foreach (IFormFile formFile in files)
                 {
+                    if (formFile.Length <= 0)
+                        continue;
 
-                    string? filePath = Path.Combine(_env.IsDevelopment() ? _configuration["FilePath:local"]! : _env.IsProduction() ? _configuration["FilePath:server"]! :
-                        _configuration["FilePath:test"]!, "RepresentativeExpenseFiles\\");
-                    if (filePath == null)
-                    {
-
-                    }
-                    else
-                    {
-                        string fileName = Path.GetFileNameWithoutExtension(formFile.FileName) + "-" + DateTimeOffset.Now.ToUnixTimeSeconds() + Path.GetExtension(formFile.FileName);
-
-                        string fileFull = Path.Combine(filePath, fileName);
-                        using (var stream = System.IO.File.Create(fileFull))
-                        {
-                            await formFile.CopyToAsync(stream);
-                        }
-                        int userId = 0;
-                        if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
-                        {
-                            userId = int.Parse(claimsIdentity?.FindFirst("userId")?.Value ?? "0");
-
-                        }
-                        BLLActions.RepresentativeExpenseTable bllRepresentativeExpenseTable = new BLLActions.RepresentativeExpenseTable(_configuration, _env, _mapper);
-
-                        RepresentativeExpenseTable? representativeExpense = bllRepresentativeExpenseTable.GetByID(int.Parse(gelenId));
-                        if (representativeExpense != null)
-                        {
-                            representativeExpense.fileNames = fileName;
-                            await bllRepresentativeExpenseTable.Update(representativeExpense);
-                        }
-
-
-                    }
-
+                    string safeBaseName = Path.GetFileNameWithoutExtension(formFile.FileName);
+                    string extension = Path.GetExtension(formFile.FileName);
+                    string fileName = $"{safeBaseName}-{DateTimeOffset.Now.ToUnixTimeMilliseconds()}-{Guid.NewGuid():N}{extension}";
+                    string fileFull = Path.Combine(filePath, fileName);
+                    await using FileStream stream = System.IO.File.Create(fileFull);
+                    await formFile.CopyToAsync(stream);
+                    savedFileNames.Add(fileName);
+                    savedFullPaths.Add(fileFull);
                 }
 
+                if (savedFileNames.Count == 0)
+                    return BadRequest("Yüklenebilir bir dosya bulunamadı.");
+
+                int userId = 0;
+                if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
+                    userId = int.Parse(claimsIdentity.FindFirst("userId")?.Value ?? "0");
+
+                BLLActions.RepresentativeExpenseTable bllRepresentativeExpenseTable =
+                    new BLLActions.RepresentativeExpenseTable(_configuration, _env, _mapper);
+                await bllRepresentativeExpenseTable.UpdateUploadedFilesAsync(
+                    representativeExpenseId,
+                    savedFileNames,
+                    userId);
+
+                return Ok(new { count = savedFileNames.Count, size, fileNames = string.Join(",", savedFileNames) });
             }
+            catch
+            {
+                foreach (string savedFullPath in savedFullPaths)
+                {
+                    if (System.IO.File.Exists(savedFullPath))
+                        System.IO.File.Delete(savedFullPath);
+                }
+                throw;
+            }
+        }
+        #endregion
 
-            return Ok(new { count = 1, size });
+        #region delete
+        [HttpPost("delete")]
+        public async Task<ActionResult<int>> delete([FromForm] int id)
+        {
+            int userId = 0;
+            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
+                userId = int.Parse(claimsIdentity.FindFirst("userId")?.Value ?? "0");
 
+            BLLActions.RepresentativeExpenseTable bllRepresentativeExpenseTable =
+                new BLLActions.RepresentativeExpenseTable(_configuration, _env, _mapper);
+            int result = await bllRepresentativeExpenseTable.DeleteTemporaryAsync(id, userId);
+            return Ok(result);
         }
         #endregion
 

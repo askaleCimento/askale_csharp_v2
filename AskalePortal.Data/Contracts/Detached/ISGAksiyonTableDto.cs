@@ -9,7 +9,7 @@ public sealed class ISGAksiyonTableDto
    public string? fileSonraki{get;set;}
    public string? vtext{get;set;}
    public string? uygunsuzlukKaynagi{get;set;}
-   public DateTime? uygunsuzlukTarihi{get;set;}
+   public string? uygunsuzlukTarihi{get;set;}
    public string? section{get;set;}
    public string? name{get;set;}
    public string? uygunsuzlukAciklama{get;set;}

@@ -41,6 +41,59 @@ namespace AskalePortal.API.Controllers
 
             return int.TryParse(claimValue, out int userId) ? userId : 0;
         }
+
+        [HttpPost("save")]
+        public async Task<ActionResult<AccountPaymentKalemSAPSaveDto?>> save(
+            [FromForm] AccountPaymentKalemSAPSaveDto request)
+        {
+            BLLActions.AccountPaymentKalemSAPTable bll = new(_configuration, _env, _mapper, _server);
+            int userId = GetCurrentUserId();
+            AskalePortal.Data.Models.AccountPaymentKalemSAPTable entity =
+                _mapper.Map<AskalePortal.Data.Models.AccountPaymentKalemSAPTable>(request);
+            entity.enabled = true;
+
+            if (entity.Id == 0)
+            {
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                AskalePortal.Data.Models.AccountPaymentKalemSAPTable? created = await bll.Add(entity);
+                return Ok(_mapper.Map<AccountPaymentKalemSAPSaveDto?>(created));
+            }
+
+            entity.updatedDate = DateTime.Now;
+            entity.updatedUserId = userId;
+            AskalePortal.Data.Models.AccountPaymentKalemSAPTable updated = await bll.Update(entity);
+            return Ok(_mapper.Map<AccountPaymentKalemSAPSaveDto>(updated));
+        }
+
+        [HttpPost("delete")]
+        public ActionResult<int> delete([FromForm] int id)
+        {
+            BLLActions.AccountPaymentKalemSAPTable bll = new(_configuration, _env, _mapper, _server);
+            if (bll.GetByID(id) == null)
+            {
+                return Ok(0);
+            }
+
+            bll.Delete(id);
+            return Ok(1);
+        }
+
+        [HttpPost("getById")]
+        public ActionResult<AccountPaymentKalemSAPSaveDto?> getById([FromForm] int id)
+        {
+            BLLActions.AccountPaymentKalemSAPTable bll = new(_configuration, _env, _mapper, _server);
+            AskalePortal.Data.Models.AccountPaymentKalemSAPTable? entity = bll.GetByID(id);
+            return Ok(_mapper.Map<AccountPaymentKalemSAPSaveDto?>(entity));
+        }
+
+        [HttpPost("getAll")]
+        public ActionResult<List<AccountPaymentKalemSAPSaveDto>> getAll()
+        {
+            BLLActions.AccountPaymentKalemSAPTable bll = new(_configuration, _env, _mapper, _server);
+            return Ok(_mapper.Map<List<AccountPaymentKalemSAPSaveDto>>(bll.GetAll()));
+        }
+
         #region completed 
         [HttpPost("completed")]
         //[Authorize(Roles = "ROLE_74_SEE")]

@@ -67,7 +67,7 @@ namespace AskalePortal.API.Controllers
                     entity.createdUserId = userId == 0 ? null : userId; ;
                     entity.enabled = true;
                     var saveData = await bllMusteriSikayetAksiyonTipi.Add(_mapper.Map<MusteriSikayetAksiyonTipi>(entity));
-                    return Ok(saveData);
+                    return Ok(_mapper.Map<MusteriSikayetActionTypeSaveDto>(saveData));
                 }
             }
             return Ok(null);
@@ -96,7 +96,7 @@ namespace AskalePortal.API.Controllers
         #region getById
         [HttpPost("getById")]
 
-        public ActionResult<object> getById([FromForm] int id)
+        public ActionResult<MusteriSikayetActionTypeSaveDto?> getById([FromForm] int id)
         {
             BLLActions.MusteriSikayetAksiyonTipi bllMusteriSikayetAksiyonTipi = new BLLActions.MusteriSikayetAksiyonTipi(_configuration, _env, _mapper);
 
@@ -105,7 +105,7 @@ namespace AskalePortal.API.Controllers
             {
                 return NotFound();
             }
-            return Ok(aksiyon);
+            return Ok(_mapper.Map<MusteriSikayetActionTypeSaveDto?>(aksiyon));
 
 
         }
@@ -113,12 +113,12 @@ namespace AskalePortal.API.Controllers
         #region getAll
         [HttpPost("getAll")]
 
-        public ActionResult<object> getAll()
+        public ActionResult<List<MusteriSikayetActionTypeSaveDto>> getAll()
         {
             BLLActions.MusteriSikayetAksiyonTipi bllMusteriSikayetAksiyonTipi = new BLLActions.MusteriSikayetAksiyonTipi(_configuration, _env, _mapper);
 
             List<MusteriSikayetAksiyonTipi>? listCustomerComplaintAksiyonTipi = bllMusteriSikayetAksiyonTipi.GetAll();
-            return Ok(listCustomerComplaintAksiyonTipi);
+            return Ok(_mapper.Map<List<MusteriSikayetActionTypeSaveDto>>(listCustomerComplaintAksiyonTipi));
 
         }
         #endregion

@@ -27,6 +27,11 @@ namespace AskalePortal.BLL
             {
                 return dal.Get(u => u.enabled == enabled).ToList();
             }
+
+            public Data.Models.IcYazismaHierarchyTable? findByBolumAdi(string bolumAdi)
+            {
+                return dal.Get(u => u.bolumAdi == bolumAdi).FirstOrDefault();
+            }
         }
     }
 }

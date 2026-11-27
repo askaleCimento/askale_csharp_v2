@@ -26,7 +26,10 @@ namespace AskalePortal.BLL
             }
             public List<AskalePortal.Data.Models.HRAnnualSapIntegration> getNotGoSap()
             {
-                return dal.Get(u => u.enabled == true && u.approval == false).ToList();
+                return dal.Get(u =>
+                    u.enabled == true &&
+                    u.approval == false &&
+                    u.sapControl == false).ToList();
             }
             public string? sentToSap(int id)
             {
@@ -35,7 +38,12 @@ namespace AskalePortal.BLL
                 string result = string.Empty;
                 BLLActions.HRAnnualSapIntegration bllHRAnnualSapIntegration = new BLLActions.HRAnnualSapIntegration(_configuration, _env);
                 AskalePortal.Data.Models.HRAnnualSapIntegration hRAnnualSapIntegration = bllHRAnnualSapIntegration.GetByID(id);
-                if (sapConn != null)
+                if (sapConn == null || hRAnnualSapIntegration == null)
+                {
+                    return "ERROR";
+                }
+
+                try
                 {
                     sapConn.Connect();
                     ISapFunction sapFunction = sapConn.CreateFunction("ZWEBI048");
@@ -52,17 +60,24 @@ namespace AskalePortal.BLL
 
 
                     );
-                    sapConn.Disconnect();
                     return result;
                 }
-                else
+                catch (Exception exception)
                 {
-                    return null;
+                    Console.WriteLine(exception.Message);
+                    return "ERROR";
                 }
-
-
-
-
+                finally
+                {
+                    try
+                    {
+                        sapConn.Disconnect();
+                    }
+                    catch
+                    {
+                        // SAP çağrısının asıl sonucunu maskeleme.
+                    }
+                }
             }
         }
     }

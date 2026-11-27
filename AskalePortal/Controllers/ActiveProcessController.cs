@@ -7,6 +7,8 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using DetachedActiveProcessDto = AskalePortal.Data.Contracts.Detached.ActiveProcessDto;
+using DetachedDtoMapper = AskalePortal.Data.Contracts.Detached.DetachedDtoMapper;
 
 namespace AskalePortal.API.Controllers
 {
@@ -22,6 +24,56 @@ namespace AskalePortal.API.Controllers
             _configuration = configuration;
             _env = env;
             _mapper = mapper;
+        }
+
+        private int GetCurrentUserId()
+        {
+            return HttpContext.User.Identity is ClaimsIdentity claimsIdentity
+                && int.TryParse(claimsIdentity.FindFirst("userId")?.Value, out int userId)
+                    ? userId
+                    : 0;
+        }
+
+        [HttpPost("save")]
+        public async Task<ActionResult<DetachedActiveProcessDto>> Save(
+            [FromForm] DetachedActiveProcessDto request)
+        {
+            BLLActions.ActiveProcesses bll = new BLLActions.ActiveProcesses(_configuration, _env, _mapper);
+            int userId = GetCurrentUserId();
+            ActiveProcess entity = DetachedDtoMapper.ToEntity<ActiveProcess>(request);
+            if (entity.Id == 0)
+            {
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                entity.enabled = true;
+                ActiveProcess? created = await bll.Add(entity);
+                return created == null
+                    ? Problem("ActiveProcess kaydı oluşturulamadı.")
+                    : Ok((DetachedActiveProcessDto)DetachedDtoMapper.ToDetached(created)!);
+            }
+
+            entity.updatedDate = DateTime.Now;
+            entity.updatedUserId = userId;
+            ActiveProcess updated = await bll.Update(entity);
+            return Ok((DetachedActiveProcessDto)DetachedDtoMapper.ToDetached(updated)!);
+        }
+
+        [HttpPost("delete")]
+        public ActionResult<int> Delete([FromForm] int id)
+        {
+            BLLActions.ActiveProcesses bll = new BLLActions.ActiveProcesses(_configuration, _env, _mapper);
+            bll.Delete(id);
+            return Ok(1);
+        }
+
+        [HttpPost("getAll")]
+        public ActionResult<List<DetachedActiveProcessDto>> GetAll()
+        {
+            BLLActions.ActiveProcesses bll = new BLLActions.ActiveProcesses(_configuration, _env, _mapper);
+            List<DetachedActiveProcessDto> result = bll.GetAll()
+                .Select(entity => (DetachedActiveProcessDto)DetachedDtoMapper.ToDetached(entity)!)
+                .ToList();
+            return Ok(result);
         }
         #region hasactiveprocess
         [HttpPost("hasactiveprocess")]
@@ -201,14 +253,16 @@ namespace AskalePortal.API.Controllers
 
         #region getbyId
         [HttpPost("getbyId")]
-        public  ActionResult<ActiveProcess> GetById([FromForm] int id)
+        public ActionResult<DetachedActiveProcessDto> GetById([FromForm] int id)
         {
             BLLActions.ActiveProcesses bllActiveProcesses =
                 new BLLActions.ActiveProcesses(_configuration, _env, _mapper);
 
             ActiveProcess? process =  bllActiveProcesses.GetByID(id);
 
-            return Ok(process);
+            return process == null
+                ? NotFound()
+                : Ok((DetachedActiveProcessDto)DetachedDtoMapper.ToDetached(process)!);
         }
         #endregion
     }

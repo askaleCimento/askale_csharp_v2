@@ -18,7 +18,26 @@ namespace AskalePortal.BLL
 
             }
 
-            internal List<Data.Models.IcYazismalarMesajTable> findAllByIcYazismaIdAndEnabledOrderByCreatedDate(int icYazismaId, bool enabled)
+            public async Task<Data.Models.IcYazismalarMesajTable?> Add(
+                Data.Models.IcYazismalarMesajTable entity,
+                int userId)
+            {
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                entity.enabled = true;
+                return await base.Add(entity);
+            }
+
+            public async Task<Data.Models.IcYazismalarMesajTable> Update(
+                Data.Models.IcYazismalarMesajTable entity,
+                int userId)
+            {
+                entity.updatedDate = DateTime.Now;
+                entity.updatedUserId = userId;
+                return await base.Update(entity);
+            }
+
+            public List<Data.Models.IcYazismalarMesajTable> findAllByIcYazismaIdAndEnabledOrderByCreatedDate(int icYazismaId, bool enabled)
             {
                 return dal.Get(u=>u.enabled==enabled &&u.icYazismaId==icYazismaId).OrderBy(u=>u.createdDate).ToList();
             }

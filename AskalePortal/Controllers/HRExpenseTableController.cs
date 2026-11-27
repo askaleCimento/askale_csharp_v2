@@ -172,7 +172,9 @@ namespace AskalePortal.API.Controllers
                         HRExpenseTable? hrExpenseTable = bllHRExpenseTable.GetByID(int.Parse(gelenId));
                         if (hrExpenseTable != null)
                         {
-                            hrExpenseTable.fileNames = fileName;
+                            hrExpenseTable.fileNames = string.IsNullOrWhiteSpace(hrExpenseTable.fileNames)
+                                ? fileName
+                                : $"{hrExpenseTable.fileNames},{fileName}";
                             await bllHRExpenseTable.Update(hrExpenseTable);
                         }
 

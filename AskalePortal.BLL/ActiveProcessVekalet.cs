@@ -11,15 +11,15 @@ namespace AskalePortal.BLL
 {
     public partial class BLLActions
     {
-        public class ActiveProcessVekalet : BaseBLL<AskalePortal.Data.Models.ActiveProcessVekalet>
+        public class ActiveProcessVekalet : BaseBLL<AskalePortal.Data.Models.Vekalet>
         {
             public ActiveProcessVekalet(IConfiguration configuration, IWebHostEnvironment env) : base(configuration, env)
             {
             }
 
-            public AskalePortal.Data.Models.ActiveProcessVekalet? GetByAlanUserId(int vekaletAlanId)
+            public AskalePortal.Data.Models.Vekalet? GetByAlanUserId(int vekaletAlanId)
             {
-                return dal.Get(u => u.VekaletAlanId == vekaletAlanId && u.enabled == true).FirstOrDefault();
+                return dal.Get(u => u.alanId == vekaletAlanId && u.enabled == true).FirstOrDefault();
             }
 
            

@@ -4,6 +4,9 @@ using AutoMapper;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using System.Security.Claims;
+using DetachedActiveProcessDetailDto = AskalePortal.Data.Contracts.Detached.ActiveProcessDetailDto;
+using DetachedDtoMapper = AskalePortal.Data.Contracts.Detached.DetachedDtoMapper;
 
 namespace AskalePortal.API.Controllers
 {
@@ -21,13 +24,77 @@ namespace AskalePortal.API.Controllers
             _mapper = mapper;
         }
 
+        private int GetCurrentUserId()
+        {
+            return HttpContext.User.Identity is ClaimsIdentity claimsIdentity
+                && int.TryParse(claimsIdentity.FindFirst("userId")?.Value, out int userId)
+                    ? userId
+                    : 0;
+        }
+
+        [HttpPost("save")]
+        public async Task<ActionResult<DetachedActiveProcessDetailDto>> Save(
+            [FromForm] DetachedActiveProcessDetailDto request)
+        {
+            BLLActions.ActiveProcessDetails bll = new BLLActions.ActiveProcessDetails(_configuration, _env);
+            int userId = GetCurrentUserId();
+            ActiveProcessDetail entity = DetachedDtoMapper.ToEntity<ActiveProcessDetail>(request);
+            if (entity.Id == 0)
+            {
+                entity.guid = entity.guid == Guid.Empty ? Guid.NewGuid() : entity.guid;
+                entity.createdDate = DateTime.Now;
+                entity.createdUserId = userId;
+                entity.enabled = true;
+                ActiveProcessDetail? created = await bll.Add(entity);
+                return created == null
+                    ? Problem("ActiveProcessDetail kaydı oluşturulamadı.")
+                    : Ok((DetachedActiveProcessDetailDto)DetachedDtoMapper.ToDetached(created)!);
+            }
+
+            entity.updatedDate = DateTime.Now;
+            entity.updatedUserId = userId;
+            ActiveProcessDetail updated = await bll.Update(entity);
+            return Ok((DetachedActiveProcessDetailDto)DetachedDtoMapper.ToDetached(updated)!);
+        }
+
+        [HttpPost("delete")]
+        public ActionResult<int> Delete([FromForm] int id)
+        {
+            BLLActions.ActiveProcessDetails bll = new BLLActions.ActiveProcessDetails(_configuration, _env);
+            bll.Delete(id);
+            return Ok(1);
+        }
+
+        [HttpPost("getById")]
+        public ActionResult<DetachedActiveProcessDetailDto> GetById([FromForm] int id)
+        {
+            BLLActions.ActiveProcessDetails bll = new BLLActions.ActiveProcessDetails(_configuration, _env);
+            ActiveProcessDetail? entity = bll.GetByID(id);
+            return entity == null
+                ? NotFound()
+                : Ok((DetachedActiveProcessDetailDto)DetachedDtoMapper.ToDetached(entity)!);
+        }
+
+        [HttpPost("getAll")]
+        public ActionResult<List<DetachedActiveProcessDetailDto>> GetAll()
+        {
+            BLLActions.ActiveProcessDetails bll = new BLLActions.ActiveProcessDetails(_configuration, _env);
+            List<DetachedActiveProcessDetailDto> result = bll.GetAll()
+                .Select(entity => (DetachedActiveProcessDetailDto)DetachedDtoMapper.ToDetached(entity)!)
+                .ToList();
+            return Ok(result);
+        }
+
         #region getbyactiveprocess
         [HttpPost("getbyactiveprocess")]
-        public ActionResult<List<ActiveProcessDetail>> getbyactiveprocess([FromForm] int processId)
+        public ActionResult<List<DetachedActiveProcessDetailDto>> getbyactiveprocess([FromForm] int processId)
         {
             BLLActions.ActiveProcessDetails bllActiveProcessDetails = new BLLActions.ActiveProcessDetails(_configuration, _env);
             List<ActiveProcessDetail> liste = bllActiveProcessDetails.findAllByActiveProcessIdAndEnabled(processId, true);
-            return Ok(liste);
+            List<DetachedActiveProcessDetailDto> result = liste
+                .Select(entity => (DetachedActiveProcessDetailDto)DetachedDtoMapper.ToDetached(entity)!)
+                .ToList();
+            return Ok(result);
         }
         #endregion
 

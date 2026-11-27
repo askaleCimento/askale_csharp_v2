@@ -41,6 +41,55 @@ namespace AskalePortal.BLL
                 _mapper = mapper;
             }
 
+            private TBll ShareContext<TBll>(TBll bll) where TBll : ISharedDbContextBLL
+            {
+                bll.UseDbContext(dal.dB);
+                return bll;
+            }
+
+            private async Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> action)
+            {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    TResult result = await action();
+                    await transaction.CommitAsync();
+                    return result;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            }
+
+            private async Task<int> ExecuteActionInTransactionAsync(
+                Func<Task<int>> action,
+                int failureCode)
+            {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    int result = await action();
+                    if (result == 1)
+                    {
+                        await transaction.CommitAsync();
+                    }
+                    else
+                    {
+                        await transaction.RollbackAsync();
+                    }
+
+                    return result;
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    Console.WriteLine(ex.Message);
+                    return failureCode;
+                }
+            }
+
             public int approvalCount(int userId)
             {
                 BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = new BLLActions.IcYazismalarDetayTable(_configuration, _env);
@@ -49,8 +98,23 @@ namespace AskalePortal.BLL
             }
 
             public async Task<IcYazismalarTableSaveDto?> save(
-    IcYazismalarTableSaveDto entity,
-    int userId)
+                IcYazismalarTableSaveDto entity,
+                int userId)
+            {
+                try
+                {
+                    return await ExecuteInTransactionAsync(() => saveCore(entity, userId));
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine(ex.Message);
+                    return new IcYazismalarTableSaveDto();
+                }
+            }
+
+            private async Task<IcYazismalarTableSaveDto?> saveCore(
+                IcYazismalarTableSaveDto entity,
+                int userId)
             {
                 // ============================================================
                 // YENİ KAYIT
@@ -112,10 +176,10 @@ namespace AskalePortal.BLL
                     // KANAL BİLGİSİNİ AL
                     // ------------------------------------------------------------
                     BLLActions.IcYazismaHierarchyTable bllIcYazismaHierarchyTable =
-                        new BLLActions.IcYazismaHierarchyTable(
+                        ShareContext(new BLLActions.IcYazismaHierarchyTable(
                             _configuration,
                             _env
-                        );
+                        ));
 
 
                     Data.Models.IcYazismaHierarchyTable? icYazismaHierarchyTable =
@@ -130,11 +194,11 @@ namespace AskalePortal.BLL
                     // ADMIN USER BLL
                     // ------------------------------------------------------------
                     BLLActions.AdminUsers bllAdminUsers =
-                        new BLLActions.AdminUsers(
+                        ShareContext(new BLLActions.AdminUsers(
                             _configuration,
                             _env,
                             _mapper
-                        );
+                        ));
 
 
                     UserByNameEMailDto? kanalUser =
@@ -167,10 +231,10 @@ namespace AskalePortal.BLL
 
 
                             BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable =
-                                new BLLActions.IcYazismalarDetayTable(
+                                ShareContext(new BLLActions.IcYazismalarDetayTable(
                                     _configuration,
                                     _env
-                                );
+                                ));
 
 
                             await bllIcYazismalarDetayTable.Add(
@@ -203,14 +267,15 @@ namespace AskalePortal.BLL
 
 
                             BLLActions.EmailMessages bllEmailMessages =
-                                new BLLActions.EmailMessages(
+                                ShareContext(new BLLActions.EmailMessages(
                                     _configuration,
                                     _env
-                                );
+                                ));
 
 
                             await bllEmailMessages.Add(
-                                emailMessage
+                                emailMessage,
+                                userId
                             );
                         }
                     }
@@ -243,10 +308,10 @@ namespace AskalePortal.BLL
 
 
                         BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable =
-                            new BLLActions.IcYazismalarDetayTable(
+                            ShareContext(new BLLActions.IcYazismalarDetayTable(
                                 _configuration,
                                 _env
-                            );
+                            ));
 
 
                         await bllIcYazismalarDetayTable.Add(
@@ -279,14 +344,15 @@ namespace AskalePortal.BLL
 
 
                         BLLActions.EmailMessages bllEmailMessages =
-                            new BLLActions.EmailMessages(
+                            ShareContext(new BLLActions.EmailMessages(
                                 _configuration,
                                 _env
-                            );
+                            ));
 
 
                         await bllEmailMessages.Add(
-                            emailMessage
+                            emailMessage,
+                            userId
                         );
                     }
 
@@ -403,10 +469,10 @@ namespace AskalePortal.BLL
                     if (onayAkisiDegisti)
                     {
                         BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable =
-                            new BLLActions.IcYazismalarDetayTable(
+                            ShareContext(new BLLActions.IcYazismalarDetayTable(
                                 _configuration,
                                 _env
-                            );
+                            ));
 
 
                         // --------------------------------------------------------
@@ -436,10 +502,10 @@ namespace AskalePortal.BLL
                         // YENİ KANAL BİLGİSİNİ AL
                         // ========================================================
                         BLLActions.IcYazismaHierarchyTable bllIcYazismaHierarchyTable =
-                            new BLLActions.IcYazismaHierarchyTable(
+                            ShareContext(new BLLActions.IcYazismaHierarchyTable(
                                 _configuration,
                                 _env
-                            );
+                            ));
 
 
                         Data.Models.IcYazismaHierarchyTable? icYazismaHierarchyTable =
@@ -451,11 +517,11 @@ namespace AskalePortal.BLL
 
 
                         BLLActions.AdminUsers bllAdminUsers =
-                            new BLLActions.AdminUsers(
+                            ShareContext(new BLLActions.AdminUsers(
                                 _configuration,
                                 _env,
                                 _mapper
-                            );
+                            ));
 
 
                         UserByNameEMailDto? kanalUser =
@@ -532,14 +598,15 @@ namespace AskalePortal.BLL
 
 
                                 BLLActions.EmailMessages bllEmailMessages =
-                                    new BLLActions.EmailMessages(
+                                    ShareContext(new BLLActions.EmailMessages(
                                         _configuration,
                                         _env
-                                    );
+                                    ));
 
 
                                 await bllEmailMessages.Add(
-                                    emailMessage
+                                    emailMessage,
+                                    userId
                                 );
                             }
                         }
@@ -611,14 +678,15 @@ namespace AskalePortal.BLL
 
 
                             BLLActions.EmailMessages bllEmailMessages =
-                                new BLLActions.EmailMessages(
+                                ShareContext(new BLLActions.EmailMessages(
                                     _configuration,
                                     _env
-                                );
+                                ));
 
 
                             await bllEmailMessages.Add(
-                                emailMessage
+                                emailMessage,
+                                userId
                             );
                         }
                     }
@@ -1029,6 +1097,72 @@ namespace AskalePortal.BLL
                     return result;
                 }
             }
+
+            public PageReturn<Data.Models.IcYazismalarTable> listPageable(
+                FilterPageParam<InternalCorrespondencePageableListBilgiDtoParameter> filterPageParam)
+            {
+                int pageSize = Math.Max(filterPageParam.size ?? 20, 1);
+                int pageNumber = Math.Max(filterPageParam.page ?? 0, 0);
+
+                int? id = filterPageParam.liste?.id;
+                int? companyId = filterPageParam.liste?.companyId;
+                string? servisi = filterPageParam.liste?.servisi;
+                string? konu = filterPageParam.liste?.konu;
+                bool? bittiMi = filterPageParam.liste?.bittiMi;
+                bool? redEttiMi = filterPageParam.liste?.redEttiMi;
+                int userId = filterPageParam.liste?.userId ?? filterPageParam.userId ?? 0;
+
+                AdminUser? user = dal.dB.AdminUser
+                    .AsNoTracking()
+                    .FirstOrDefault(item => item.Id == userId && item.enabled);
+
+                IQueryable<Data.Models.IcYazismalarTable> query =
+                    dal.dB.IcYazismalarTable
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.enabled &&
+                            (!id.HasValue || item.Id == id.Value) &&
+                            (string.IsNullOrEmpty(konu) || item.konu.Contains(konu)) &&
+                            (!companyId.HasValue || item.companyId == companyId.Value) &&
+                            (string.IsNullOrEmpty(servisi) || item.servisi == servisi) &&
+                            (!redEttiMi.HasValue || item.redEttiMi == redEttiMi.Value) &&
+                            (!bittiMi.HasValue || item.bittiMi == bittiMi.Value));
+
+                if (user == null)
+                {
+                    query = query.Where(_ => false);
+                }
+                else if (user.roleId != 1)
+                {
+                    // Java getPageableByUserId sorgusunda kanal tablosu inner join'dir.
+                    query =
+                        from item in query
+                        join hierarchy in dal.dB.IcYazismaHierarchyTable.AsNoTracking()
+                            on item.kanalId equals hierarchy.Id
+                        where
+                            item.createdUserId == userId ||
+                            item.onaylayici1 == userId ||
+                            item.onaylayici2 == userId ||
+                            item.onaylayici3 == userId ||
+                            item.onaylayici4 == userId ||
+                            hierarchy.userId == userId
+                        select item;
+                }
+
+                PageReturn<Data.Models.IcYazismalarTable> result =
+                    new PageReturn<Data.Models.IcYazismalarTable>
+                    {
+                        content = query
+                            .OrderByDescending(item => item.Id)
+                            .Skip(pageNumber * pageSize)
+                            .Take(pageSize)
+                            .ToList(),
+                        totalElements = query.Count()
+                    };
+                result.NormalizePagination(pageNumber, pageSize);
+                return result;
+            }
+
             public IcYazismaDetayDto getDetail(IcYazismaTableDto icYazismaTableDto, int userId)
             {
                 BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
@@ -1137,7 +1271,7 @@ namespace AskalePortal.BLL
                 OnaylayiciDto onaylayiciDto = new OnaylayiciDto();
                 if (user != null)
                 {
-                    string filename = user.imageUrl;
+                    string? filename = user.imageUrl;
 
                     string basePath = _env.IsDevelopment()
                         ? _configuration["FilePath:local"]!
@@ -1145,17 +1279,29 @@ namespace AskalePortal.BLL
                             ? _configuration["FilePath:server"]!
                             : _configuration["FilePath:test"]!;
                     string directoryName = Path.Combine(basePath, "adminusers", "images");
-                    string fullPath = Path.Combine(directoryName, filename);
-
                     List<int> listInt = new List<int>();
 
-
-                    byte[] contentInBytes = File.ReadAllBytes(fullPath);
-
-                    foreach (byte b in contentInBytes)
+                    if (!string.IsNullOrWhiteSpace(filename))
                     {
-                        int byteSayi = b;
-                        listInt.Add(byteSayi);
+                        string fullPath = Path.Combine(directoryName, Path.GetFileName(filename));
+                        try
+                        {
+                            if (File.Exists(fullPath))
+                            {
+                                foreach (byte b in File.ReadAllBytes(fullPath))
+                                {
+                                    listInt.Add(b);
+                                }
+                            }
+                        }
+                        catch (IOException)
+                        {
+                            // Java tarafındaki gibi resim okunamasa da detay cevabını döndür.
+                        }
+                        catch (UnauthorizedAccessException)
+                        {
+                            // Java tarafındaki gibi resim okunamasa da detay cevabını döndür.
+                        }
                     }
 
 
@@ -1242,8 +1388,10 @@ namespace AskalePortal.BLL
                     var query =
                         from a in dal.dB.IcYazismalarTable
 
-                        join c in dal.dB.Company
-                            on a.companyId equals c.Id
+                        join company in dal.dB.Company
+                            on a.companyId equals company.Id into companyJoin
+
+                        from c in companyJoin.DefaultIfEmpty()
 
                         join d in dal.dB.AdminUser
                             on a.createdUserId equals d.Id
@@ -1286,7 +1434,7 @@ namespace AskalePortal.BLL
                         select new
                         {
                             id = a.Id,
-                            companyName = c.vtext,
+                            companyName = c != null ? c.vtext : "",
                             servisi = a.servisi,
                             konu = a.konu,
 
@@ -1457,12 +1605,19 @@ namespace AskalePortal.BLL
                     return result;
                 }
             }
-            public async Task<int> approve(IcYazismaResponseMyList responseMyList, int userId)
+            public Task<int> approve(IcYazismaResponseMyList responseMyList, int userId)
+            {
+                return ExecuteActionInTransactionAsync(
+                    () => approveCore(responseMyList, userId),
+                    4);
+            }
+
+            private async Task<int> approveCore(IcYazismaResponseMyList responseMyList, int userId)
             {
                 try
                 {
                     Data.Models.IcYazismalarTable icYazismaTable = _mapper.Map < Data.Models.IcYazismalarTable > (responseMyList.icYazismalarTable);
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
+                    BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
                     AdminUser user = bllAdminUsers.GetByID(userId)!;
 
                     AdminUser? onaylayici2 = icYazismaTable.onaylayici2 != null
@@ -1474,7 +1629,7 @@ namespace AskalePortal.BLL
                     AdminUser? onaylayici4 = icYazismaTable.onaylayici4 != null
                             ? bllAdminUsers.GetByID(icYazismaTable.onaylayici4??0)
                             : null;
-                    BLLActions.IcYazismaHierarchyTable bllIcYazismaHierarchyTable = new BLLActions.IcYazismaHierarchyTable(_configuration, _env);
+                    BLLActions.IcYazismaHierarchyTable bllIcYazismaHierarchyTable = ShareContext(new BLLActions.IcYazismaHierarchyTable(_configuration, _env));
                     Data.Models.IcYazismaHierarchyTable? icYazismaHierarchyTable = icYazismaTable.kanalId == null ? null
                             : bllIcYazismaHierarchyTable.GetByID(icYazismaTable.kanalId??0);
                     AdminUser? kanalUser = icYazismaHierarchyTable != null ? bllAdminUsers.GetByID(icYazismaHierarchyTable.userId??0)
@@ -1495,10 +1650,10 @@ namespace AskalePortal.BLL
                         icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                         icYazismaMesaj.enabled=true;
 
-                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable = new BLLActions.IcYazismalarMesajTable(_configuration, _env);
-                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj);
+                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable = ShareContext(new BLLActions.IcYazismalarMesajTable(_configuration, _env));
+                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj, user.Id);
 
-                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable=new BLLActions.IcYazismalarDetayTable(_configuration,_env);
+                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable=ShareContext(new BLLActions.IcYazismalarDetayTable(_configuration,_env));
                         List<Data.Models.IcYazismalarDetayTable> listIcYazismalarDetayTable = bllIcYazismalarDetayTable
                                 .findAllByIcYazismaIdAndApprovedAndUserIdAndEnabled(icYazismaTable.Id, null, user.Id,
                                         true);
@@ -1535,8 +1690,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                            BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                            await bllEmailMessages.Add(emailMessage);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         else if (icYazismaHierarchyTable!=null)
                         {
@@ -1559,8 +1714,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                            BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                            await bllEmailMessages.Add(emailMessage);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         else
                         {
@@ -1583,7 +1738,7 @@ namespace AskalePortal.BLL
                             icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                             icYazismaMesaj.enabled=true;
                             icYazismaMesaj.icYazismaId=icYazismaTable.Id;
-                            await bllIcYazismalarMesajTable.Update(icYazismaMesaj);
+                            await bllIcYazismalarMesajTable.Update(icYazismaMesaj, user.Id);
 
                             icYazismaTable.bittiMi=true;
 
@@ -1597,7 +1752,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
 
                         }
 
@@ -1617,10 +1773,10 @@ namespace AskalePortal.BLL
                         icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                         icYazismaMesaj.enabled=true;
                         icYazismaMesaj.icYazismaId=icYazismaTable.Id;
-                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable = new BLLActions.IcYazismalarMesajTable(_configuration, _env);
-                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj);
+                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable = ShareContext(new BLLActions.IcYazismalarMesajTable(_configuration, _env));
+                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj, user.Id);
 
-                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = new BLLActions.IcYazismalarDetayTable(_configuration, _env);
+                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = ShareContext(new BLLActions.IcYazismalarDetayTable(_configuration, _env));
                         List<Data.Models.IcYazismalarDetayTable> listIcYazismalarDetayTable = bllIcYazismalarDetayTable
                                 .findAllByIcYazismaIdAndApprovedAndUserIdAndEnabled(icYazismaTable.Id, null, user.Id,
                                         true);
@@ -1657,7 +1813,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         else if (icYazismaHierarchyTable!= null)
                         {
@@ -1679,8 +1836,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                            await bllEmailMessages.Add(emailMessage);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         else
                         {
@@ -1703,7 +1860,7 @@ namespace AskalePortal.BLL
                             icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                             icYazismaMesaj.enabled=true;
                             icYazismaMesaj.icYazismaId=icYazismaTable.Id;
-                            await bllIcYazismalarMesajTable.Add(icYazismaMesaj);
+                            await bllIcYazismalarMesajTable.Update(icYazismaMesaj, user.Id);
                             icYazismaTable.bittiMi=true;
 
                             EmailMessage emailMessage = new EmailMessage();
@@ -1716,8 +1873,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                       await bllEmailMessages.Add(emailMessage);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         await Update(icYazismaTable);
                         return 1;
@@ -1734,10 +1891,10 @@ namespace AskalePortal.BLL
                         icYazismaMesaj.userId=user.Id;
                         icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                         icYazismaMesaj.enabled=true;
-                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable = new BLLActions.IcYazismalarMesajTable(_configuration, _env);
-                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj);
+                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable = ShareContext(new BLLActions.IcYazismalarMesajTable(_configuration, _env));
+                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj, user.Id);
 
-                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = new BLLActions.IcYazismalarDetayTable(_configuration, _env);
+                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = ShareContext(new BLLActions.IcYazismalarDetayTable(_configuration, _env));
                         List<Data.Models.IcYazismalarDetayTable> listIcYazismalarDetayTable = bllIcYazismalarDetayTable
                                 .findAllByIcYazismaIdAndApprovedAndUserIdAndEnabled(icYazismaTable.Id, null, user.Id,
                                         true);
@@ -1775,8 +1932,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                            await bllEmailMessages.Add(emailMessage);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         else if (icYazismaHierarchyTable!= null)
                         {
@@ -1798,7 +1955,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         else
                         {
@@ -1820,7 +1978,7 @@ namespace AskalePortal.BLL
                             icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                             icYazismaMesaj.enabled=true;
                             icYazismaMesaj.icYazismaId=icYazismaTable.Id;
-                            await bllIcYazismalarMesajTable.Add(icYazismaMesaj);
+                            await bllIcYazismalarMesajTable.Update(icYazismaMesaj, user.Id);
 
                             icYazismaTable.bittiMi=true;
 
@@ -1834,8 +1992,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                            await bllEmailMessages.Add(emailMessage);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         await Update(icYazismaTable);
                         return 1;
@@ -1852,10 +2010,10 @@ namespace AskalePortal.BLL
                         icYazismaMesaj.userId=user.Id;
                         icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                         icYazismaMesaj.enabled=true;
-                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable = new BLLActions.IcYazismalarMesajTable(_configuration, _env);
-                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj);
+                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable = ShareContext(new BLLActions.IcYazismalarMesajTable(_configuration, _env));
+                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj, user.Id);
 
-                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = new BLLActions.IcYazismalarDetayTable(_configuration, _env);
+                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = ShareContext(new BLLActions.IcYazismalarDetayTable(_configuration, _env));
                         List<Data.Models.IcYazismalarDetayTable> listIcYazismalarDetayTable = bllIcYazismalarDetayTable
                                 .findAllByIcYazismaIdAndApprovedAndUserIdAndEnabled(icYazismaTable.Id, null, user.Id,
                                         true);
@@ -1893,8 +2051,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                            await bllEmailMessages.Add(emailMessage);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         else
                         {
@@ -1917,7 +2075,7 @@ namespace AskalePortal.BLL
                             icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                             icYazismaMesaj.enabled=true;
                             icYazismaMesaj.icYazismaId=icYazismaTable.Id;
-                            await bllIcYazismalarMesajTable.Add(icYazismaMesaj);
+                            await bllIcYazismalarMesajTable.Update(icYazismaMesaj, user.Id);
 
                             icYazismaTable.bittiMi=true;
 
@@ -1931,8 +2089,8 @@ namespace AskalePortal.BLL
                             emailMessage.mailTuru=4;
                             emailMessage.plannedDate=DateTime.Now;
                             emailMessage.enabled=true;
-                             BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                            await bllEmailMessages.Add(emailMessage);
+                            BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                            await bllEmailMessages.Add(emailMessage, user.Id);
                         }
                         await Update(icYazismaTable);
                         return 1;
@@ -1941,7 +2099,7 @@ namespace AskalePortal.BLL
                     else if (icYazismaHierarchyTable!= null
                             && icYazismaHierarchyTable.userId== user.Id)
                     {
-                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = new BLLActions.IcYazismalarDetayTable(_configuration, _env);
+                        BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = ShareContext(new BLLActions.IcYazismalarDetayTable(_configuration, _env));
                         List<Data.Models.IcYazismalarDetayTable> listIcYazismalarDetayTable = bllIcYazismalarDetayTable
                                 .findAllByIcYazismaIdAndApprovedAndUserIdAndEnabled(icYazismaTable.Id, null, user.Id,
                                         true);
@@ -1965,8 +2123,8 @@ namespace AskalePortal.BLL
                         icYazismaMesaj.userId=user.Id;
                         icYazismaMesaj.message=responseMyList.kanalGorusuFirst;
                         icYazismaMesaj.enabled=true;
-                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable=new BLLActions.IcYazismalarMesajTable(_configuration,_env);
-                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj);
+                        BLLActions.IcYazismalarMesajTable bllIcYazismalarMesajTable=ShareContext(new BLLActions.IcYazismalarMesajTable(_configuration,_env));
+                        await bllIcYazismalarMesajTable.Add(icYazismaMesaj, user.Id);
 
                         icYazismaTable.bittiMi=true;
                         await Update(icYazismaTable);
@@ -1981,8 +2139,8 @@ namespace AskalePortal.BLL
                         emailMessage.mailTuru=4;
                         emailMessage.plannedDate=DateTime.Now;
                         emailMessage.enabled=true;
-                         BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                        await bllEmailMessages.Add(emailMessage);
+                        BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                        await bllEmailMessages.Add(emailMessage, user.Id);
                         return 1;
                     }
                     else
@@ -2001,17 +2159,55 @@ namespace AskalePortal.BLL
                 }
             }
 
-            public async Task<int> red(Data.Models.IcYazismalarTable icYazismaTable, int userId)
+            public Task<int> red(IcYazismalarTableSaveDto request, int userId)
+            {
+                return ExecuteActionInTransactionAsync(
+                    () => redCore(request, userId),
+                    2);
+            }
+
+            private async Task<int> redCore(IcYazismalarTableSaveDto request, int userId)
             {
                 try
                 {
-                    BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
-                    AdminUser user = bllAdminUsers.GetByID(userId)!;
-                    AdminUser? createdUser = bllAdminUsers.GetByID(icYazismaTable.createdUserId??0);
-                    BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = new BLLActions.IcYazismalarDetayTable(_configuration, _env);
+                    if (!request.id.HasValue)
+                    {
+                        return 2;
+                    }
+
+                    Data.Models.IcYazismalarTable? icYazismaTable =
+                        await dal.dB.IcYazismalarTable.FirstOrDefaultAsync(item =>
+                            item.Id == request.id.Value && item.enabled);
+                    if (icYazismaTable == null)
+                    {
+                        return 2;
+                    }
+
+                    // Red işleminde formda gönderilmeyen alanları null/default ile ezme.
+                    if (request.disaprovecondition != null)
+                    {
+                        icYazismaTable.disaprovecondition = request.disaprovecondition;
+                    }
+                    icYazismaTable.redEttiMi = request.redEttiMi ?? true;
+                    icYazismaTable.bittiMi = request.bittiMi ?? true;
+
+                    BLLActions.AdminUsers bllAdminUsers = ShareContext(new BLLActions.AdminUsers(_configuration, _env, _mapper));
+                    AdminUser? user = bllAdminUsers.GetByID(userId);
+                    if (user == null)
+                    {
+                        return 2;
+                    }
+
+                    AdminUser? createdUser = bllAdminUsers.GetByID(icYazismaTable.createdUserId ?? 0);
+                    BLLActions.IcYazismalarDetayTable bllIcYazismalarDetayTable = ShareContext(new BLLActions.IcYazismalarDetayTable(_configuration, _env));
                     List<Data.Models.IcYazismalarDetayTable> listIcYazismalarDetayTable = bllIcYazismalarDetayTable
                             .findAllByIcYazismaIdAndApprovedAndUserIdAndEnabled(icYazismaTable.Id, null, user.Id,
                                     true);
+
+                    if (listIcYazismalarDetayTable.Count == 0)
+                    {
+                        return 2;
+                    }
 
                     for (int j = 1; j < listIcYazismalarDetayTable.Count(); j++)
                     {
@@ -2023,7 +2219,7 @@ namespace AskalePortal.BLL
                     icYazismalarDetayTable.approved=false;
                     icYazismalarDetayTable.replyDate=DateTime.Now;
                     await bllIcYazismalarDetayTable.Update(icYazismalarDetayTable);
-                    await Update(icYazismaTable);
+                    await dal.dB.SaveChangesAsync();
                     EmailMessage emailMessage = new EmailMessage();
                     emailMessage.toAddress=createdUser?.email;
                     emailMessage.subject=icYazismaTable.konu + " hk.";
@@ -2034,8 +2230,8 @@ namespace AskalePortal.BLL
                     emailMessage.mailTuru=4;
                     emailMessage.plannedDate=DateTime.Now;
                     emailMessage.enabled=true;
-                    BLLActions.EmailMessages bllEmailMessages = new BLLActions.EmailMessages(_configuration, _env);
-                    await bllEmailMessages.Add(emailMessage);
+                    BLLActions.EmailMessages bllEmailMessages = ShareContext(new BLLActions.EmailMessages(_configuration, _env));
+                    await bllEmailMessages.Add(emailMessage, user.Id);
                     return 1;
                 }
                 catch

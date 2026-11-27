@@ -35,6 +35,7 @@ namespace AskalePortal.API.Security
                     loginlogs.createdDate = DateTime.Now;
                     loginlogs.createdUserId = 0;
                     loginlogs.username=(username);
+                    loginlogs.password = string.Empty;
                     loginlogs.isSuccess=(false);
                     await bllLoginLogs.Add(loginlogs);
                     token = new() { AccessToken = "kullanıcı yok", RefreshToken = "" };
@@ -99,8 +100,9 @@ namespace AskalePortal.API.Security
                     loginlogs.createdDate= DateTime.Now;
                     loginlogs.createdUserId = adminUser.Id;
                     loginlogs.username=(username);
+                    loginlogs.password = string.Empty;
                     loginlogs.isSuccess=(true);
-                    bllLoginLogs.Add(loginlogs);
+                    await bllLoginLogs.Add(loginlogs);
 
                     return token;
 
