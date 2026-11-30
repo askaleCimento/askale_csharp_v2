@@ -4,6 +4,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -24,6 +25,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: ListRequested<FactoryManagerMeeting> only in factory_manager_meeting_list.dart:45 (initState), :98, :191, :235 (guard :59 FABRIKAMUDURLERITOPLANTI_SEE
+        [RequirePermission(AppModule.FABRIKAMUDURLERITOPLANTI, Permission.SEE)]
 
         public ActionResult<object> getAll()
         {
@@ -38,6 +41,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller factory_manager_meeting_edit.dart:100 GetByIdRequested inside build guarded at :93 AppAccess.has('ROLE_${MODULES.FABRIKAMUDURLERITOPLANTI.
+        [RequirePermission(AppModule.FABRIKAMUDURLERITOPLANTI, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -57,6 +62,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested only from factory_manager_meeting_create.dart:175 (guard :64 FABRIKAMUDURLERITOPLANTI_ADD) and factory_manager_meeting_edit.dart:253 (gu
+        [RequireAnyPermission(AppModule.FABRIKAMUDURLERITOPLANTI, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<object>> save([FromForm] FactoryManagerMeetingSaveDto entity)
         {

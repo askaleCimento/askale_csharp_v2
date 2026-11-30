@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using Newtonsoft.Json.Linq;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -32,6 +33,8 @@ namespace AskalePortal.API.Controllers
 
         #region pageablelist
         [HttpPost("pageablelist")]
+        // Flutter: lib/features/contracts/presentation/pages/sozlesmeler_list.dart:107 list body rendered only if AppAccess.has('ROLE_${MODULES.SOZLESMEGIRIS.value}_SEE'
+        [RequirePermission(AppModule.SOZLESMEGIRIS, Permission.SEE)]
         public ActionResult<PageReturn<SozlesmeTableDto>> listPageableDto([FromForm] FilterPageParam<SozlesmeTableListDtoParameter> filterPageParam)
         {
             BLLActions.SozlesmeTable bllSozlesmeTable = new BLLActions.SozlesmeTable(_configuration, _env, _mapper);
@@ -44,6 +47,8 @@ namespace AskalePortal.API.Controllers
 
         #region downloadPicture
         [HttpPost("downloadPicture")]
+        // Flutter: Only caller is the attachment icon inside the contract grid in sozlesmeler_list.dart:645 (whole list gated by SOZLESMEGIRIS_SEE at :107).
+        [RequirePermission(AppModule.SOZLESMEGIRIS, Permission.SEE)]
         public ActionResult<List<IntegerAndResponseByteArrayDto>?> downloadPictureAll([FromForm] int targetId)
         {
             List<IntegerAndResponseByteArrayDto> sozlesmeFiles = new List<IntegerAndResponseByteArrayDto>();
@@ -76,6 +81,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveUploadEvent/TeminatSaveUploadEvent (sozlesme_table_bloc.dart, repository.saveResult) dispatched only from sozlesmeler_create (build gated SOZLESME
+        [RequireAnyPermission(AppModule.SOZLESMEGIRIS, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<SozlesmeTableSaveDto?>> save([FromForm] SozlesmeTableSaveDto entity)
         {
             BLLActions.SozlesmeTable bllSozlesmeTable = new BLLActions.SozlesmeTable(_configuration, _env, _mapper);
@@ -93,6 +100,8 @@ namespace AskalePortal.API.Controllers
 
         [HttpPost]
         [Route("upload")]
+        // Flutter: Template is set via [HttpPost] (line 94) + [Route("upload")] (line 95). 'sozlesmetable/upload' is used only in sozlesme_table_bloc.dart after save (cr
+        [RequireAnyPermission(AppModule.SOZLESMEGIRIS, Permission.ADD, Permission.EDIT)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {
@@ -150,6 +159,8 @@ namespace AskalePortal.API.Controllers
         }
         #region completed
         [HttpPost("completed")]
+        // Flutter: Complete-contract icon visible only with AppAccess.has('ROLE_${MODULES.SOZLESMEGIRIS.value}_ADD') (sozlesmeler_list.dart:850-851) -> _showTamamlama ->
+        [RequirePermission(AppModule.SOZLESMEGIRIS, Permission.ADD)]
         public async Task<ActionResult<object>> completedSozlesme([FromForm] int id)
         {
             BLLActions.SozlesmeTable bllSozlesmeTable = new BLLActions.SozlesmeTable(_configuration, _env, _mapper);
@@ -160,6 +171,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete 
         [HttpPost("delete")]
+        // Flutter: Delete icon visible only with SOZLESMEGIRIS_DELETE (sozlesmeler_list.dart:833-834) -> _showDelete -> DeleteRequested<SozlesmeTable> (:396). Only dispa
+        [RequirePermission(AppModule.SOZLESMEGIRIS, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try
@@ -178,6 +191,8 @@ namespace AskalePortal.API.Controllers
 
         #region getPDFList 
         [HttpPost("getPDFList")]
+        // Flutter: SozlesmeTablePDFEvent dispatched only from the export buttons on sozlesmeler_list.dart (:303, :361), inside the SOZLESMEGIRIS_SEE build gate (:107).
+        [RequirePermission(AppModule.SOZLESMEGIRIS, Permission.SEE)]
         public ActionResult<List<SozlesmeTablePdfDto>> getPdfList()
         {
             BLLActions.SozlesmeTable bllSozlesmeTable = new BLLActions.SozlesmeTable(_configuration, _env, _mapper);
@@ -188,6 +203,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: ClassByIDEvent<SozlesmeTable> is dispatched only by sozlesmeler_edit.dart:168, which is reached only from the EDIT-gated icon (sozlesmeler_list.dart:8
+        [RequirePermission(AppModule.SOZLESMEGIRIS, Permission.EDIT)]
         public ActionResult<Data.ResponseModels.SozlesmeTableSaveDto?> getById([FromForm] int id)
         {
             BLLActions.SozlesmeTable bllSozlesmeTable = new BLLActions.SozlesmeTable(_configuration, _env, _mapper);
@@ -204,6 +221,8 @@ namespace AskalePortal.API.Controllers
 
         [HttpPost]
         [Route("uploadTeminat")]
+        // Flutter: Template is set via [HttpPost] (line 205) + [Route("uploadTeminat")] (line 206). Used only by TeminatSaveUploadEvent (sozlesme_table_bloc.dart:127), d
+        [RequireAnyPermission(AppModule.SOZLESMEGIRIS, Permission.ADD, Permission.EDIT)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> uploadTeminat()
         {

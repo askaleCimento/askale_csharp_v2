@@ -14,6 +14,7 @@ using Microsoft.Reporting.NETCore;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Data;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -50,8 +51,9 @@ namespace AskalePortal.API.Controllers
       
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> myApprovalCount([FromForm] int userId)
+        public ActionResult<int> myApprovalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.RepresentativeExpenseTable bllRepresentativeExpenseTable = new BLLActions.RepresentativeExpenseTable(_configuration, _env, _mapper);
 
             int deger = bllRepresentativeExpenseTable.myApprovalCount(userId);
@@ -227,8 +229,9 @@ namespace AskalePortal.API.Controllers
         #region reject
         [HttpPost("reject")]
 
-        public async Task<ActionResult<int>> reject([FromForm] int repId, [FromForm] int userId)
+        public async Task<ActionResult<int>> reject([FromForm] int repId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.RepresentativeExpenseTable bllRepresentativeExpenseTable = new BLLActions.RepresentativeExpenseTable(_configuration, _env, _mapper);
             int deger = await bllRepresentativeExpenseTable.reject(repId, userId);
             return Ok(deger);
@@ -238,8 +241,9 @@ namespace AskalePortal.API.Controllers
         #region confirm
         [HttpPost("confirm")]
 
-        public async Task<ActionResult<int>> confirm([FromForm] int repId, [FromForm] int userId)
+        public async Task<ActionResult<int>> confirm([FromForm] int repId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.RepresentativeExpenseTable bllRepresentativeExpenseTable = new BLLActions.RepresentativeExpenseTable(_configuration, _env, _mapper);
             int deger = await bllRepresentativeExpenseTable.confirm(repId, userId);
             return Ok(deger);

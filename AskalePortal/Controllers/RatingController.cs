@@ -7,6 +7,7 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -26,6 +27,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested<Rating> only at rating_create.dart:172 (page guarded ROLE_36_ADD at :53) and rating_edit.dart:251 (page guarded ROLE_36_EDIT at :61). Vo
+        [RequireAnyPermission(AppModule.RATINGS, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] RatingDto entity)
         {
 
@@ -71,6 +74,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<Rating> only at rating_list.dart:378 (_showDelete) called from delete button visible only with ROLE_36_DELETE (rating_list.dart:483).
+        [RequirePermission(AppModule.RATINGS, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

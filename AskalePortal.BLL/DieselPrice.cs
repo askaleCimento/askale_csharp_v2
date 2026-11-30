@@ -44,6 +44,16 @@ namespace AskalePortal.BLL
                 return count;
             }
 
+            /// <summary>Kayıt onay bekliyor (state 1) ve şu anki onaycı bu kullanıcı mı?</summary>
+            public bool IsCurrentApprover(int id, int userId)
+            {
+                Data.Models.DieselPrice? dieselPrice = GetByID(id);
+                return dieselPrice != null
+                    && dieselPrice.enabled
+                    && dieselPrice.currentStateId == 1
+                    && dieselPrice.currentUserId == userId;
+            }
+
             public async Task<int> confirmSave(int id, int userId)
             {
 

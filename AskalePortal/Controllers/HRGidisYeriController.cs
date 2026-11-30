@@ -4,6 +4,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -23,6 +24,8 @@ namespace AskalePortal.API.Controllers
         }
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: Only caller: hr_gidis_yeri_repository_impl.dart:19. HrGidisYeriBloc/HRGidisYeriUseCases used only by destination-location admin: destination_location_
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<object> getAll()
         {
            BLLActions.HRGidisYeri bllHRGidisYeri = new BLLActions.HRGidisYeri(_configuration, _env);

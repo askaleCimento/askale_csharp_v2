@@ -13,6 +13,7 @@ using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -33,6 +34,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: customer_complaint_create.dart:205 AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_FORM.value}_ADD') wraps the whole create page; Save button dispatches
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.ADD)]
         public async Task<ActionResult<CustomerComplaintSaveDto?>> save([FromForm] CustomerComplaintSaveDto entity)
         {
 
@@ -83,6 +86,8 @@ namespace AskalePortal.API.Controllers
         #region upload
         [HttpPost]
         [Route("upload")]
+        // Flutter: NOTE: action uses bare [HttpPost] (line 84) + [Route("upload")] (line 85), not [HttpPost("upload")]. Only caller: customer_complaint_bloc.dart:93 post
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.ADD)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {
@@ -158,6 +163,8 @@ namespace AskalePortal.API.Controllers
 
         #region filterByPageable
         [HttpPost("filterByPageable")]
+        // Flutter: customer_complaint_list.dart:182 AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_FORM.value}_SEE') guards list content; CustomerComplaintPageableEvent -
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
         public ActionResult<PageReturn<CustomerComplaintDto>> filterPageable([FromForm] FilterPageParam<CustomerComplaintListDtoParameter> filterPageParam)
         {
             BLLActions.MusteriSikayetForm bllMusteriSikayetForm = new BLLActions.MusteriSikayetForm(_configuration, _env, _mapper);
@@ -169,6 +176,8 @@ namespace AskalePortal.API.Controllers
        
         #region downloadById
         [HttpPost("downloadById")]
+        // Flutter: Only caller customer_complaint_list_sections_1.dart:449 (_getFileList) used by _showdetail (list_sections_2.dart:434) in the complaint list (guard cus
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
         public ActionResult<List<ResponseByteArray>> downloadById([FromForm] int id)
         {
             List<ResponseByteArray> list = new List<ResponseByteArray>();
@@ -204,6 +213,8 @@ namespace AskalePortal.API.Controllers
         
         #region listCustomerComplaintAction
         [HttpPost("listCustomerComplaintAction")]
+        // Flutter: Only caller: 'showAction' column button in customer_complaint_list_sections_2.dart:55 (complaint list, guard customer_complaint_list.dart:182 FORM_SEE
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
         public ActionResult<List<CustomerComplaintActionDto>> listCustomerComplaintAction([FromForm] int customerComplaintId)
         {
             BLLActions.MusteriSikayetForm bllMusteriSikayetForm = new BLLActions.MusteriSikayetForm(_configuration, _env, _mapper);
@@ -214,6 +225,8 @@ namespace AskalePortal.API.Controllers
 
         #region showPdf
         [HttpPost("showPdf")]
+        // Flutter: Only caller customer_complaint_report.dart:220 (customDownloadPdf, triggered by search button inside build guarded at :70 FORM_SEE); report reached on
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
         public ActionResult<ResponseByteArray> showPdf(
             [FromForm] int? companyId,
             [FromForm] int? categoryId,

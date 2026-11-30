@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Security.Claims;
 using DetachedActiveProcessDetailDto = AskalePortal.Data.Contracts.Detached.ActiveProcessDetailDto;
 using DetachedDtoMapper = AskalePortal.Data.Contracts.Detached.DetachedDtoMapper;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -87,6 +88,8 @@ namespace AskalePortal.API.Controllers
 
         #region getbyactiveprocess
         [HttpPost("getbyactiveprocess")]
+        // Flutter: Only caller: active_process_detail_repository_impl.dart:107 via ListByActiveProcessIdEvent (active_process_detail_bloc.dart:13), dispatched only from
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.SEE)]
         public ActionResult<List<DetachedActiveProcessDetailDto>> getbyactiveprocess([FromForm] int processId)
         {
             BLLActions.ActiveProcessDetails bllActiveProcessDetails = new BLLActions.ActiveProcessDetails(_configuration, _env);
@@ -101,8 +104,9 @@ namespace AskalePortal.API.Controllers
 
         #region getGuid
         [HttpPost("getGuid")]
-        public ActionResult<string> getGuid([FromForm] int activeProcessId, [FromForm] int userId)
+        public ActionResult<string> getGuid([FromForm] int activeProcessId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.ActiveProcessDetails bllActiveProcessDetails = new BLLActions.ActiveProcessDetails(_configuration, _env);
             string deger = bllActiveProcessDetails.getGuid(activeProcessId, userId, true);
             return Ok(deger);

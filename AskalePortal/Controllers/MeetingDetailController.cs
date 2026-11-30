@@ -6,6 +6,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -34,6 +35,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Callers: meeting_detail_edit.dart:83 GetByIdRequested (guard :79 DETAYLARI_EDIT) and the completion-note dialog meeting_detail_list.dart:333 (direct M
+        [RequireAnyPermission(AppModule.TOPLANTI_DETAYLARI, Permission.SEE, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -51,6 +54,8 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: ListRequested<MeetingDetail> at meeting_detail_list.dart:65/:215/:266 (guard :77 DETAYLARI_SEE). MeetingDetailBloc.loadListAfterMutation (meeting_deta
+        [RequireAnyPermission(AppModule.TOPLANTI_DETAYLARI, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<object> getAll()
         {
             BLLActions.MeetingDetails bllMeetingDetails = new BLLActions.MeetingDetails(_configuration, _env);
@@ -64,6 +69,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveAndRefreshRequested<MeetingDetail> from meeting_detail_create.dart:266 (guard :70 DETAYLARI_ADD; page reached from meeting_edit.dart:291 under TOP
+        [RequireAnyPermission(AppModule.TOPLANTI_DETAYLARI, Permission.SEE, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<object>> save([FromForm] MeetingDetailSaveDto entity)
         {

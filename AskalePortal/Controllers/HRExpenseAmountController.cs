@@ -7,6 +7,7 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -27,6 +28,8 @@ namespace AskalePortal.API.Controllers
 
         #region listExpenseAmount
         [HttpPost("listExpenseAmount")]
+        // Flutter: Only caller: hr_expense_amount_repository_impl.dart:104 (listExpenseAmount) used in hr_expense_amount_bloc.dart:158 (HRExpenseAmountListDtoEvent, disp
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<PageReturn<HRExpenseAmountDto>> listExpenseAmount([FromForm] FilterPageParam<HRExpenseAmountRequestDto> filterPageParam)
         {
             BLLActions.HRExpenseAmount bllHRExpenseAmount = new BLLActions.HRExpenseAmount(_configuration, _env);
@@ -39,6 +42,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller: hr_expense_amount_repository_impl.dart:64 via GetByIdRequested<HRExpenseAmount> in expense_amount_edit.dart:90 (initState). Edit page gua
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -57,6 +62,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller: hr_expense_amount_repository_impl.dart:42 via DeleteRequested<HRExpenseAmount> at expense_amount_list.dart:578; _showDelete only from but
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -76,6 +83,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: Only caller: hr_expense_amount_repository_impl.dart:50 via HRExpenseAmountSaveRequested (hr_expense_amount_bloc.dart:205). Dispatched from expense_amo
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] HRExpenseAmountSaveDto entity)
         {
 

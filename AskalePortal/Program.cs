@@ -5,6 +5,7 @@ using AskalePortal.API.Infrastructure.Serialization;
 using AskalePortal.API.Mapper;
 using AskalePortal.API.Security.Auth;
 using AskalePortal.API.Security.Auth.PasswordRecovery;
+using AskalePortal.API.Security.Authorization;
 using AskalePortal.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.RateLimiting;
@@ -59,6 +60,10 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .Build();
 });
+// Modül/işlem bazlı yetki (Flutter AppAccess karşılığı):
+// [RequirePermission], [RequireAnyPermission], [RequireModule] attribute'ları.
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+builder.Services.AddSingleton<IAuthorizationHandler, ModuleHandler>();
 // Reverse proxy / IIS üzerinden gelen protokol bilgisini kullan.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {

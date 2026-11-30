@@ -3,6 +3,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -52,6 +53,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller: expense_type_table_repository_impl.dart:37 via DeleteRequested<HRExpenseTypeTable> at expense_type_list.dart:547; _showDelete only invoke
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -71,6 +74,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: Only caller: expense_type_table_repository_impl.dart:45 via HrExpenseTypeTableBloc HrExpenseTypeSaveRequested (hr_expense_type_table_bloc.dart:75). Di
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] HRExpenseTypeTableSaveDto entity)
         {
 

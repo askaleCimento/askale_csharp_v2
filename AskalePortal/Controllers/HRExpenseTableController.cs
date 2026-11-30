@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -96,8 +97,9 @@ namespace AskalePortal.API.Controllers
 
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> myApprovalCount([FromForm] int userId)
+        public ActionResult<int> myApprovalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
 
             int deger = bllHRExpenseTable.approvalCount(userId);
@@ -277,8 +279,9 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region confirmAll
         [HttpPost("confirmAll")]
-        public async Task<ActionResult<int>> confirmAll([FromForm] int tripId, [FromForm] int userId)
+        public async Task<ActionResult<int>> confirmAll([FromForm] int tripId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
             int deger = await bllHRExpenseTable.confirmAll(tripId, userId);
             return Ok(deger);
@@ -295,8 +298,9 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region rejectAll
         [HttpPost("rejectAll")]
-        public async Task<ActionResult<int>> rejectAll([FromForm] int tripId, [FromForm] int userId)
+        public async Task<ActionResult<int>> rejectAll([FromForm] int tripId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
             int yanit = await bllHRExpenseTable.rejectAll(tripId, userId);
             return Ok(yanit);
@@ -304,8 +308,9 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region geriGonder
         [HttpPost("geriGonder")]
-        public async Task<ActionResult<int>> geriGonder([FromForm] int tripId, [FromForm] int userId)
+        public async Task<ActionResult<int>> geriGonder([FromForm] int tripId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
             int yanit = await bllHRExpenseTable.geriGonder(tripId, userId);
 
@@ -333,9 +338,12 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region ceoOnayLimitTutari
         [HttpPost("ceoOnayLimitTutari")]
-        public async Task<ActionResult<int>> ceoOnayLimitTutari([FromForm] int tripId, [FromForm] int userId)
+        public async Task<ActionResult<int>> ceoOnayLimitTutari([FromForm] int tripId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
+            if (!bllHRExpenseTable.IsCeoCurrentApprover(tripId, userId))
+                return Forbid(); // yalnızca CEO, kendi onayındaki seyahat için
             int deger =await bllHRExpenseTable.ceoOnayLimitTutari(tripId, userId);
             return Ok(deger);
         }
@@ -343,9 +351,12 @@ namespace AskalePortal.API.Controllers
 
         #region ceoOnayFaturaTutari
         [HttpPost("ceoOnayFaturaTutari")]
-        public async Task<ActionResult<int>> ceoOnayFaturaTutari([FromForm] int tripId, [FromForm] int userId)
+        public async Task<ActionResult<int>> ceoOnayFaturaTutari([FromForm] int tripId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
+            if (!bllHRExpenseTable.IsCeoCurrentApprover(tripId, userId))
+                return Forbid(); // yalnızca CEO, kendi onayındaki seyahat için
             int deger = await bllHRExpenseTable.ceoOnayFaturaTutari(tripId, userId);
             return Ok(deger);
         }
@@ -353,9 +364,12 @@ namespace AskalePortal.API.Controllers
 
         #region ceoOnayAmirOnayi
         [HttpPost("ceoOnayAmirOnayi")]
-        public async Task<ActionResult<int>> ceoOnayAmirOnayi([FromForm] int tripId, [FromForm] int userId)
+        public async Task<ActionResult<int>> ceoOnayAmirOnayi([FromForm] int tripId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
+            if (!bllHRExpenseTable.IsCeoCurrentApprover(tripId, userId))
+                return Forbid(); // yalnızca CEO, kendi onayındaki seyahat için
             int deger = await bllHRExpenseTable.ceoOnayAmirOnayi(tripId, userId);
             return Ok(deger);
         }

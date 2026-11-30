@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -61,8 +62,9 @@ namespace AskalePortal.API.Controllers
 
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> myApprovalCount([FromForm] int userId)
+        public ActionResult<int> myApprovalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.FuelPriceDifference bllFuelPriceDifference = new BLL.BLLActions.FuelPriceDifference(_configuration, _env, _mapper);
             int count = bllFuelPriceDifference.approvalCount(userId);
             return Ok(count);
@@ -71,8 +73,9 @@ namespace AskalePortal.API.Controllers
 
         #region active
         [HttpPost("active")]
-        public ActionResult<object> listActive([FromForm] int userId)
+        public ActionResult<object> listActive()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.FuelPriceDifference bllFuelPriceDifference = new BLL.BLLActions.FuelPriceDifference(_configuration, _env, _mapper);
             List<FuelPriceDifference> liste = bllFuelPriceDifference.listActive(userId);
             return Ok(liste);
@@ -91,8 +94,9 @@ namespace AskalePortal.API.Controllers
 
         #region completed
         [HttpPost("completed")]
-        public ActionResult<object> listCompleted([FromForm] int userId)
+        public ActionResult<object> listCompleted()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.FuelPriceDifference bllFuelPriceDifference = new BLL.BLLActions.FuelPriceDifference(_configuration, _env, _mapper);
             List<FuelPriceDifference> list = bllFuelPriceDifference.listCompleted(userId);
 
@@ -126,9 +130,12 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region confirmsave
         [HttpPost("confirmsave")]
-        public async Task<ActionResult<int>> confirmSave([FromForm] int id, [FromForm] int userId)
+        public async Task<ActionResult<int>> confirmSave([FromForm] int id)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.FuelPriceDifference bllFuelPriceDifference = new BLL.BLLActions.FuelPriceDifference(_configuration, _env, _mapper);
+            if (!bllFuelPriceDifference.IsCurrentApprover(id, userId))
+                return Forbid(); // yalnızca kaydın şu anki onaycısı
             int deger = await bllFuelPriceDifference.confirmSave(id, userId);
             return Ok(deger);
         }

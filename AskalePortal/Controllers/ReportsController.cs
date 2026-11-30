@@ -3,6 +3,7 @@ using AskalePortal.Data.Models;
 using AskalePortal.Data.SAP.Models;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -18,6 +19,8 @@ namespace AskalePortal.API.Controllers
             _mapper = mapper;
         }
         [HttpPost("personel")]
+        // Flutter: reports/personel (reports/data/repositories/reports_repository_impl.dart:18) only via ReportsGetPersonelsEvent, dispatched only in admin/presentation/
+        [RequirePermission(AppModule.KULLANICILAR, Permission.SEE)]
         public ActionResult<List<EmployeeSap>> getPersonels([FromForm] int? pernr)
         {
             BLLActions.Personel bllPersonel = new BLLActions.Personel(_configuration, _env);

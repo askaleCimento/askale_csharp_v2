@@ -7,6 +7,7 @@ using AskalePortal.Data.ResponseModels;
 using AskalePortal.Data.ResponseParams;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -24,6 +25,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("save")]
+        // Flutter: HRAnnouncementAddEvent is dispatched only from hr_announcement_create.dart:168 (build gated HR_ANNOUNCEMENTS_ADD :59) and hr_announcement_edit.dart:18
+        [RequireAnyPermission(AppModule.HR_ANNOUNCEMENTS, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] HRAnnouncementDto request)
         {
             HRAnnouncement entity = request.ToEntity<HRAnnouncement>();
@@ -53,6 +56,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("delete")]
+        // Flutter: Delete icon rendered only if AppAccess.has('ROLE_${MODULES.HR_ANNOUNCEMENTS.value}_DELETE') (hr_announcement_list.dart:279-280) -> _showDelete -> Dele
+        [RequirePermission(AppModule.HR_ANNOUNCEMENTS, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try
@@ -68,6 +73,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getById")]
+        // Flutter: ClassByIDEvent<HRAnnouncement> is dispatched only from hr_announcement_edit.dart:68, inside the HR_ANNOUNCEMENTS_EDIT build gate (:62), and re-dispatc
+        [RequirePermission(AppModule.HR_ANNOUNCEMENTS, Permission.EDIT)]
         public ActionResult<object> getById([FromForm] int id)
         {
             BLLActions.HRAnnouncements bll = new BLLActions.HRAnnouncements(_configuration, _env);

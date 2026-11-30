@@ -7,6 +7,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using DetachedActiveProcessInvoiceDto = AskalePortal.Data.Contracts.Detached.ActiveProcessInvoiceDto;
 using DetachedDtoMapper = AskalePortal.Data.Contracts.Detached.DetachedDtoMapper;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -85,6 +86,8 @@ namespace AskalePortal.API.Controllers
         }
         #region getByActiveProcessId
         [HttpPost("getByActiveProcessId")]
+        // Flutter: Only caller: active_process_invoice_repository_impl.dart:90, used only in expiry_limit_active_sections_1.dart:63, expiry_limit_finished.dart:603, expi
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.SEE)]
         public ActionResult<List<DetachedActiveProcessInvoiceDto>> getByActiveProcessId([FromForm] int activeProcessId)
         {
             BLLActions.ActiveProcessInvoices bllActiveProcessInvoices = new BLLActions.ActiveProcessInvoices(_configuration, _env, _mapper);
@@ -98,6 +101,8 @@ namespace AskalePortal.API.Controllers
 
         #region saveActiveProcessInvoice
         [HttpPost("saveActiveProcessInvoice")]
+        // Flutter: Only caller: active_process_invoice_repository_impl.dart:113 via active_process_orchestration_use_case.dart (changeDateAndSaveRelations, _invoices.sav
+        [RequirePermission(AppModule.CUSTOMERS, Permission.SEE)]
         public async Task<ActionResult<bool>> saveActiveProcessInvoice([FromForm] ActiveProcessInvoiceSaveDto request)
         {
             int userId = 0;

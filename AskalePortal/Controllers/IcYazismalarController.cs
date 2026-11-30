@@ -10,6 +10,7 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -29,8 +30,9 @@ namespace AskalePortal.API.Controllers
         }
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> approvalCount([FromForm] int userId)
+        public ActionResult<int> approvalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.IcYazismalarTable bllIcYazismalarTable = new BLLActions.IcYazismalarTable(_configuration, _env,_mapper);
             int count = bllIcYazismalarTable.approvalCount(userId);
             return Ok(count);

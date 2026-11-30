@@ -9,6 +9,7 @@ using AutoMapper;
 using Azure;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -40,6 +41,8 @@ namespace AskalePortal.API.Controllers
 
         #region filterByPageable
         [HttpPost("filterByPageable")]
+        // Flutter: lib/features/coming_documents/presentation/pages/ComingDocumentSource/coming_document_source_list.dart:261 builder returns NoAuthoritiesWidget unless
+        [RequirePermission(AppModule.INCOMING_DOCUMENT_SOURCES, Permission.SEE)]
         public ActionResult<PageReturn<ComingDocumentSourceDto>> filterPageable([FromForm] FilterPageParam<PressAnnouncementDtoParameter> filterPageParam)
         {
             BLLActions.IncomingDocumentSources bllIncomingDocumentSources = new BLLActions.IncomingDocumentSources(_configuration, _env);
@@ -50,6 +53,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: lib/features/coming_documents/presentation/pages/ComingDocumentSource/coming_document_source_edit.dart:158 returns NoAuthoritiesWidget unless ROLE_32_
+        [RequirePermission(AppModule.INCOMING_DOCUMENT_SOURCES, Permission.EDIT)]
         public ActionResult<object> getById([FromForm] int id)
         {
             BLLActions.IncomingDocumentSources bllIncomingDocumentSources = new BLLActions.IncomingDocumentSources(_configuration, _env);
@@ -62,6 +67,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete 
         [HttpPost("delete")]
+        // Flutter: lib/features/coming_documents/presentation/pages/ComingDocumentSource/coming_document_source_list.dart:636 delete button visible only with ROLE_32_DEL
+        [RequirePermission(AppModule.INCOMING_DOCUMENT_SOURCES, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try

@@ -9,6 +9,7 @@ using AutoMapper;
 using Azure;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -41,6 +42,8 @@ namespace AskalePortal.API.Controllers
 
         #region filterByPageable
         [HttpPost("filterByPageable")]
+        // Flutter: lib/features/coming_documents/presentation/pages/ComingDocumentType/coming_document_type_list.dart:240 builder returns NoAuthoritiesWidget unless ROLE
+        [RequirePermission(AppModule.INCOMING_DOCUMENT_TYPES, Permission.SEE)]
         public ActionResult<PageReturn<ComingDocumentTypeDto>> filterPageable([FromForm] FilterPageParam<PressAnnouncementDtoParameter> filterPageParam)
         {
             BLLActions.IncomingDocumentTypes bllIncomingDocumentTypes = new BLLActions.IncomingDocumentTypes(_configuration, _env);
@@ -51,6 +54,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: lib/features/coming_documents/presentation/pages/ComingDocumentType/coming_document_type_edit.dart:148 returns NoAuthoritiesWidget unless ROLE_31_EDIT
+        [RequirePermission(AppModule.INCOMING_DOCUMENT_TYPES, Permission.EDIT)]
         public ActionResult<object> getById([FromForm] int id)
         {
             BLLActions.IncomingDocumentTypes bllIncomingDocumentTypes = new BLLActions.IncomingDocumentTypes(_configuration, _env);
@@ -63,6 +68,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete 
         [HttpPost("delete")]
+        // Flutter: lib/features/coming_documents/presentation/pages/ComingDocumentType/coming_document_type_list.dart:598 delete button visible only with ROLE_31_DELETE
+        [RequirePermission(AppModule.INCOMING_DOCUMENT_TYPES, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try
@@ -81,6 +88,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested<IncomingDocumentType> only in coming_document_type_create.dart:76 (page guarded by ROLE_31_ADD at :91) and coming_document_type_edit.dar
+        [RequireAnyPermission(AppModule.INCOMING_DOCUMENT_TYPES, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<IncomingDocumentTypeSaveDto?>> save([FromForm] IncomingDocumentTypeSaveDto entity)
         {
 

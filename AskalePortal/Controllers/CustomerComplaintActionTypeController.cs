@@ -7,6 +7,7 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
         }
         #region filterByPageable
         [HttpPost("filterByPageable")]
+        // Flutter: customer_complaint_admin_actiontype_list.dart:133 AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_AKSIYON.value}_SEE'); CustomerComplaintActionTypePagea
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_AKSIYON, Permission.SEE)]
         public ActionResult<PageReturn<CustomerComplaintActionTypeDto>> filterPageable(
             [FromForm] FilterPageParam<CustomerComplaintActionTypeListDtoParameter> filterPageParam)
         {
@@ -37,6 +40,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested only from actiontype_create.dart:85 (page guard :50 AKSIYON_ADD) and actiontype_edit.dart:128 (page guard :58 AKSIYON_EDIT) -> actiontyp
+        [RequireAnyPermission(AppModule.MUSTERI_SIKAYET_AKSIYON, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<MusteriSikayetActionTypeSaveDto?>> save([FromForm] MusteriSikayetActionTypeSaveDto entity)
         {
 
@@ -76,6 +81,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller actiontype_list.dart:525 DeleteRequested from delete icon visible only with AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_AKSIYON.value}_D
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_AKSIYON, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -112,6 +119,8 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: Only ListRequested<MusteriSikayetAksiyonTipi> in lib is customer_complaint_action_create.dart:64 (initState) -> actiontype_repository_impl.dart:63. Ac
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
 
         public ActionResult<List<MusteriSikayetActionTypeSaveDto>> getAll()
         {

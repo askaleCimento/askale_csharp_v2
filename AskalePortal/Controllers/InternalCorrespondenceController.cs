@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -30,8 +31,9 @@ namespace AskalePortal.API.Controllers
         }
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> approvalCount([FromForm] int userId)
+        public ActionResult<int> approvalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.DahiliYazismaTable bllDahiliYazismaTable = new BLLActions.DahiliYazismaTable(_configuration, _env, _mapper);
             int count = bllDahiliYazismaTable.approvalCount(userId);
             return Ok(count);
@@ -40,8 +42,9 @@ namespace AskalePortal.API.Controllers
 
         #region approvalKanalGorusuCount
         [HttpPost("approvalKanalGorusuCount")]
-        public ActionResult<int> approvalKanalGorusuCount([FromForm] int userId)
+        public ActionResult<int> approvalKanalGorusuCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.DahiliYazismaTable bllDahiliYazismaTable = new BLLActions.DahiliYazismaTable(_configuration, _env, _mapper);
             int count = bllDahiliYazismaTable.approvalKanalGorusuCount(userId);
 
@@ -51,8 +54,9 @@ namespace AskalePortal.API.Controllers
 
         #region kanalGorusuBitenCount
         [HttpPost("kanalGorusuBitenCount")]
-        public ActionResult<int> kanalGorusuBitenCount([FromForm] int userId)
+        public ActionResult<int> kanalGorusuBitenCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.DahiliYazismaTable bllDahiliYazismaTable = new BLLActions.DahiliYazismaTable(_configuration, _env, _mapper);
             int count = bllDahiliYazismaTable.kanalGorusuBitenCount(userId);
 

@@ -11,6 +11,7 @@ using AutoMapper;
 using Azure;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -31,6 +32,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SavePressAnnouncementUploadEvent is dispatched only from press_announcement_create.dart:359 (build gated PRESS_ANNOUNCEMENTS_ADD :68) and press_announ
+        [RequireAnyPermission(AppModule.PRESS_ANNOUNCEMENTS, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<object>> save([FromForm] PressAnnouncementSaveDto entity)
         {
@@ -86,6 +89,8 @@ namespace AskalePortal.API.Controllers
 
         #region Upload picture
         [HttpPost("upload")]
+        // Flutter: 'pressannouncement/upload' is used only in press_announcement_bloc.dart: the save handler (create ADD / edit EDIT) and the ClassByIdPressAnnouncementE
+        [RequireAnyPermission(AppModule.PRESS_ANNOUNCEMENTS, Permission.ADD, Permission.EDIT)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult<PressAnnouncement>> upload(
             [FromForm] IFormFile file,
@@ -146,6 +151,8 @@ namespace AskalePortal.API.Controllers
 
         #region Upload attached files
         [HttpPost("uploadFiles")]
+        // Flutter: Same flows as pressannouncement/upload: the save handler (create ADD / edit EDIT) and the edit-only ClassById handler.
+        [RequireAnyPermission(AppModule.PRESS_ANNOUNCEMENTS, Permission.ADD, Permission.EDIT)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> uploadFiles(
             [FromForm] IFormFile[] file,
@@ -234,6 +241,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Flutter gates delete with EDIT, not DELETE: the edit+delete row on each card renders only if AppAccess.has('ROLE_${MODULES.PRESS_ANNOUNCEMENTS.value}_
+        [RequirePermission(AppModule.PRESS_ANNOUNCEMENTS, Permission.EDIT)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

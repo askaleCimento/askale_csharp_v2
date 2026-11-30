@@ -7,6 +7,7 @@ using AskalePortal.Data.Functions;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -65,6 +66,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: CorporateDocumentsRightDeleteRequested (corporate_documents.dart:660, :801) is wired to delete buttons of CustomDirectoryWidget/CustomFileWidget, show
+        [RequirePermission(AppModule.Kurumsal, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -117,6 +120,8 @@ namespace AskalePortal.API.Controllers
 
         #region createfolderleft
         [HttpPost("createfolderleft")]
+        // Flutter: CorporateDocumentsLeftAddEvent (corporate_documents.dart:134) sits inside Visibility(Kurumsal_ADD) :103-168; CorporateDocumentsRightAddEvent (:340, :5
+        [RequirePermission(AppModule.Kurumsal, Permission.ADD)]
 
         public async Task<ActionResult<Data.ResponseModels.KurumsalDocumentsDto>> createfolderleft([FromForm] Data.ResponseModels.KurumsalDocumentsDto entity)
         {
@@ -193,6 +198,8 @@ namespace AskalePortal.API.Controllers
         #region upload
         [HttpPost]
         [Route("upload")]
+        // Flutter: Template is set via [HttpPost] (194) + [Route("upload")] (195). repository.uploadFile is called only in the CorporateDocumentsRightAddEvent handler (c
+        [RequirePermission(AppModule.Kurumsal, Permission.ADD)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {

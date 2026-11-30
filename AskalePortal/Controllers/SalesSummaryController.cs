@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.VisualBasic.Syntax;
 using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using System.Globalization;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -24,6 +25,8 @@ namespace AskalePortal.API.Controllers
         }
         #region getsales
         [HttpPost("getsales")]
+        // Flutter: lib/features/reports/presentation/pages/sales_summary.dart:61 renders search menu only with ROLE_6_SEE; SalesSummaryListRequested only dispatched from
+        [RequirePermission(AppModule.SATIS_OZET, Permission.SEE)]
         public ActionResult<object> getsales([FromForm] string raporTipleri,
             [FromForm] string tarih)
         {

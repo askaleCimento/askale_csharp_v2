@@ -5,6 +5,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveAndRefreshRequested<Announcement> is dispatched only from announcement_create.dart (build gated ANNOUNCEMENTS_ADD :49) and announcement_edit.dart
+        [RequireAnyPermission(AppModule.ANNOUNCEMENTS, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<object>> save([FromForm] AnnouncementSaveDto entity)
         {
@@ -63,6 +66,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Delete icon visible only with ANNOUNCEMENTS_DELETE (announcement_list.dart:279) -> _showDelete -> DeleteAndRefreshRequested<Announcement> (:310). Only
+        [RequirePermission(AppModule.ANNOUNCEMENTS, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

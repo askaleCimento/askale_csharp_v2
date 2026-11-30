@@ -5,6 +5,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -26,6 +27,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: Only caller: hr_employee_type_repository_impl.dart:22 (list). HREmployeeTypeUseCases/HrEmployeeTypeBloc are used only by expense-admin screens: employ
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<object> getAll()
         {
             BLLActions.HREmployeeType bllHREmployeeType = new BLLActions.HREmployeeType(_configuration, _env);
@@ -39,6 +42,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller: hr_employee_type_repository_impl.dart:65 via GetByIdRequested<HREmployeeType> at employee_type_edit.dart:79, dispatched inside build guar
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -57,6 +62,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller: hr_employee_type_repository_impl.dart:40 via DeleteRequested<HREmployeeType> at employee_type_list.dart:428; _showDelete only from button
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -76,6 +83,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: Only caller: shared_services/.../hr_employee_type_repository_impl.dart:48 via HrEmployeeTypeSaveRequested (hr_employee_type_bloc.dart:110). Dispatched
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] HREmployeeTypeSaveDto entity)
         {
 

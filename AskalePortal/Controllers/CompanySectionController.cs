@@ -5,6 +5,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested<CompanySection> only in company_section_add.dart:110 (build gated :40 SIRKETLER_ADD, else NoAuthorities) and company_section_edit.dart:1
+        [RequireAnyPermission(AppModule.SIRKETLER, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<CompanySectionSaveDto>> save(
             [FromForm] CompanySectionSaveDto? entity)
         {
@@ -77,6 +80,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteAndRefreshRequested<CompanySection> only in company_section_list.dart:292 (_showDelete), called only from delete button :263 visible :259 SIRKET
+        [RequirePermission(AppModule.SIRKETLER, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -96,6 +101,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: GetByIdRequested<CompanySection> only in company_section_edit.dart:39 (initState of edit page; page build gated :52 SIRKETLER_EDIT); /companysection/e
+        [RequirePermission(AppModule.SIRKETLER, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {

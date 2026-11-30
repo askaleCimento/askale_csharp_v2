@@ -4,6 +4,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -24,6 +25,8 @@ namespace AskalePortal.API.Controllers
 
         #region listFinansUser
         [HttpPost("listFinansUser")]
+        // Flutter: Only caller: finans_user_table_repository_impl.dart:85 used in finans_user_table_bloc.dart:167 (FinansUserListRequested from finans_user_list.dart:58,
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<List<FinansUserDto>> listFinansUserTable()
         {
             BLLActions.FinansUserTable bllFinansUserTable = new BLLActions.FinansUserTable(_configuration, _env);
@@ -36,6 +39,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller: finans_user_table_repository_impl.dart:66 via FinansUserEditEvent (finans_user_table_bloc.dart:223) dispatched in finans_user_edit.dart:5
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.SEE, Permission.EDIT)]
         public ActionResult<object> getById([FromForm] int id)
         {
 
@@ -49,6 +54,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller: finans_user_table_repository_impl.dart:42 via DeleteRequested<FinansUserTable> at finans_user_list.dart:402; _showDelete only from button
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -68,6 +75,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: Only caller: admin/data/repositories/finans_user_table_repository_impl.dart:50 via FinansUserSaveRequested (finans_user_table_bloc.dart:255). Dispatch
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] FinansUserTableSaveDto entity)
         {
 

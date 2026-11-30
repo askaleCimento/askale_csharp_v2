@@ -9,6 +9,7 @@ using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -39,6 +40,8 @@ namespace AskalePortal.API.Controllers
       
         #region createfolderleft
         [HttpPost("createfolderleft")]
+        // Flutter: PdplLeftAddEvent (pdpl.dart:181) sits inside Visibility(KVK_ADD) at :138-216; PdplRightAddEvent (:373, :539) sits inside Visibility(KVK_ADD) at :327-5
+        [RequirePermission(AppModule.KVK, Permission.ADD)]
 
         public async Task<ActionResult<CorporateDocumentsDto>> createfolderleft([FromForm] CorporateDocumentsDto kurumsalDocumentsDto)
         {
@@ -84,6 +87,8 @@ namespace AskalePortal.API.Controllers
         #region upload
         [HttpPost]
         [Route("upload")]
+        // Flutter: Template is set via [HttpPost] (85) + [Route("upload")] (86). repository.uploadFile is called only from the PdplRightAddEvent handler with a file, dis
+        [RequirePermission(AppModule.KVK, Permission.ADD)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {
@@ -146,6 +151,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: PdplRightDeleteRequested is dispatched only from the deleteButtonFunc/deleteButton of CustomDirectoryWidget/CustomFileWidget (pdpl.dart:692, :815). Th
+        [RequirePermission(AppModule.KVK, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

@@ -1379,6 +1379,18 @@ namespace AskalePortal.BLL
                 return page;
             }
 
+            /// <summary>
+            /// ceoOnay* işlemleri yalnızca CEO tarafından ve seyahat CEO'nun onayında beklerken yapılabilir.
+            /// Flutter work_expense_mylist: CEO diyaloğu yalnızca _userId == _ceoTable.userId ise açılır.
+            /// </summary>
+            public bool IsCeoCurrentApprover(int tripId, int userId)
+            {
+                Data.Models.CeoTable? ceo = ShareContext(new BLLActions.CeoTable(_configuration, _env)).GetByID(1);
+                return ceo != null
+                    && ceo.userId == userId
+                    && findByTripIdAndCurrentUserIdAndEnabledActive(tripId, userId, true).Count > 0;
+            }
+
             public async Task<int> ceoOnayLimitTutari(int tripId, int userId)
             {
                 await using var transaction = await dal.dB.Database.BeginTransactionAsync();

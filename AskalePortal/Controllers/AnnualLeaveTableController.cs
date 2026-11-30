@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Runtime.CompilerServices;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -102,8 +103,9 @@ namespace AskalePortal.API.Controllers
 
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> myApprovalCount([FromForm] int userId)
+        public ActionResult<int> myApprovalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.AnnualLeaveTable bllAnnualLeaveTable = new BLLActions.AnnualLeaveTable(_configuration, _env, _mapper);
             int count = bllAnnualLeaveTable.approvalCount(userId);
             return Ok(count);
@@ -112,8 +114,9 @@ namespace AskalePortal.API.Controllers
 
         #region approvalCountIk
         [HttpPost("approvalCountIk")]
-        public ActionResult<int> myApprovalCountIk([FromForm] int userId)
+        public ActionResult<int> myApprovalCountIk()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.AnnualLeaveTable bllAnnualLeaveTable = new BLLActions.AnnualLeaveTable(_configuration, _env, _mapper);
             int count = bllAnnualLeaveTable.approvalCountIk(userId);
             return Ok(count);
@@ -124,6 +127,11 @@ namespace AskalePortal.API.Controllers
         [HttpPost("getAllByUserId")]
         public ActionResult<List<Data.Models.AnnualLeaveTable>?> getAllByUserId([FromForm] int userId)
         {
+            // Kendi izinleri: herkes. Başka kullanıcının izinleri: Flutter "Diğer kullanıcı adına izin"
+            // ekranı (annual_leave_page.dart) ile aynı yetki → ROLE_90_SEE.
+            if (userId != User.GetUserId() && !User.Has(AppModule.DIGERKULLANICIIZIN, Permission.SEE))
+                return Forbid();
+
             BLLActions.AnnualLeaveTable bllAnnualLeaveTable = new BLLActions.AnnualLeaveTable(_configuration, _env, _mapper);
             List<Data.Models.AnnualLeaveTable>? liste = bllAnnualLeaveTable.getAllByUserId(userId);
             return Ok(liste);

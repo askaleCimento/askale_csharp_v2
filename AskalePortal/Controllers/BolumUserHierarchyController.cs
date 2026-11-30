@@ -5,6 +5,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -50,6 +51,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested<BolumUserHierarchyTable> is dispatched only from internal_correspondence/hierarchy_admin_create.dart:165 and hierarchy_admin_edit.dart:2
+        [RequirePermission(AppModule.DAHILIYAZISMA, Permission.SEE_LOGS)]
         public async Task<ActionResult<object>> save([FromForm] BolumUserHierarchyTableSaveDto entity)
         {
 
@@ -87,6 +90,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: ListRequested<BolumUserHierarchyTable> is dispatched only from hierarchy_admin_list.dart (:54, :89), which is gated by DAHILIYAZISMA_SEE_LOGS (:69). T
+        [RequirePermission(AppModule.DAHILIYAZISMA, Permission.SEE_LOGS)]
         public ActionResult<object> getAll()
         {
             BLLActions.BolumUserHierarchyTable bllBolumUserHierarchyTable = new BLLActions.BolumUserHierarchyTable(_configuration, _env);
@@ -99,6 +104,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<BolumUserHierarchyTable> is dispatched only from hierarchy_admin_list.dart:389, which is gated by DAHILIYAZISMA_SEE_LOGS (:69).
+        [RequirePermission(AppModule.DAHILIYAZISMA, Permission.SEE_LOGS)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -117,6 +124,8 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region getById
         [HttpPost("getById")]
+        // Flutter: GetByIdRequested on BolumUserHierarchyBloc is dispatched only from hierarchy_admin_edit.dart:43. That page is reached only from the edit icon in the S
+        [RequirePermission(AppModule.DAHILIYAZISMA, Permission.SEE_LOGS)]
 
         public ActionResult<object> getById([FromForm] int id)
         {

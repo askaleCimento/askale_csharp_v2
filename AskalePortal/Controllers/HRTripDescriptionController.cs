@@ -4,6 +4,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -35,6 +36,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller: hrdesription_repository_impl.dart:31 via GetByIdRequested<HRTripDescription> at trip_description_edit.dart:79, dispatched inside build gu
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -53,6 +56,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller: hrdesription_repository_impl.dart:40 via DeleteRequested<HRTripDescription> at trip_description_list.dart:451; _showDelete only from butt
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -72,6 +77,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: Only caller: hrdesription_repository_impl.dart:48 via HrTripDescriptionSaveRequested (hr_trip_description_bloc.dart:113). Dispatched from trip_descrip
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] HRTripDescriptionSaveDto entity)
         {
 

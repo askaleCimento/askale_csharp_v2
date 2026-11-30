@@ -13,6 +13,7 @@ using NuGet.Protocol;
 using System.Security.Claims;
 using AskalePortal.BLL;
 using AutoMapper;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -35,6 +36,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: faq/save (faq_repository_impl.dart:44) only via FaqBloc SaveUploadEvent<Faq> (faq_bloc.dart:37), dispatched only in faq_add.dart:131 (build gated :59
+        [RequireAnyPermission(AppModule.FAQS, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<FaqSaveDto?>> save([FromForm] FaqSaveDto entity)
         {
 
@@ -73,6 +76,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<Faq> only in faq_list.dart:365 (_showDelete), called only from delete button visible faq_list.dart:311 FAQS_DELETE; route faq_reposito
+        [RequirePermission(AppModule.FAQS, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -92,6 +97,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: faq/getById (faq_repository_impl.dart:31) only via FaqBloc ClassByIDEvent<Faq> handler (faq_bloc.dart:91); ClassByIDEvent<Faq> dispatched only at faq_
+        [RequirePermission(AppModule.FAQS, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -124,6 +131,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAllFilter
         [HttpPost("getAllFilter")]
+        // Flutter: faq/getAllFilter (faq_repository_impl.dart:81) only via ListFilterRequested<Faq> in faq_list.dart:62,97,190,234. faq list page reached from faq_page.d
+        [RequireAnyPermission(AppModule.FAQS, Permission.SEE, Permission.ADD, Permission.EDIT)]
 
         public ActionResult<object> getAllFilter([FromForm] FilterParam<HelpDeskStatusListDtoParameter> filterParam)
         {
@@ -138,6 +147,8 @@ namespace AskalePortal.API.Controllers
         #region upload
         [HttpPost]
         [Route("upload")]
+        // Flutter: NOTE: action uses [HttpPost] (line 139) + [Route("upload")] (line 140); place attribute above line 139. faq/upload only in faq_bloc.dart:73 (SaveUploa
+        [RequireAnyPermission(AppModule.FAQS, Permission.ADD, Permission.EDIT)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {
@@ -284,6 +295,8 @@ namespace AskalePortal.API.Controllers
 
         #region download
         [HttpPost("download")]
+        // Flutter: faq/download (faq_repository_impl.dart:165, downloadFile) only called at faq_bloc.dart:136, inside the ClassByIDEvent<Faq> handler's attached-file ope
+        [RequirePermission(AppModule.FAQS, Permission.EDIT)]
         public ActionResult<ResponseByteArray> download([FromForm] string file)
         {
 

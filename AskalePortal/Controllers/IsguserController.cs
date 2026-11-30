@@ -7,6 +7,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
         }
         #region getFilterList
         [HttpPost("getFilterList")]
+        // Flutter: ListFilterDtoEvent only in OhsUser/ohs_user_list.dart (:44, :149, :192, :320); grid renders only with ROLE_78_ADD (:76) - Flutter uses ADD (not SEE) t
+        [RequirePermission(AppModule.ISGUSER, Permission.ADD)]
         public ActionResult<List<IsgUserListDto>> getFilterList([FromForm] FilterParam<ISGUserListDtoParameter> filterParam)
         {
             BLLActions.ISGUser bllISGUser = new BLLActions.ISGUser(_configuration, _env);
@@ -37,6 +40,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested on ISGUserBloc only at OhsUser/ohs_user_create.dart:174 (ROLE_78_ADD at :57) and ohs_user_edit.dart:213 (ROLE_78_EDIT at :66).
+        [RequireAnyPermission(AppModule.ISGUSER, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<object>> save([FromForm] ISGUserSaveDto entity)
         {
@@ -76,6 +81,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<ISGUser> only at OhsUser/ohs_user_list.dart:316; the delete IconButton (:291) has no own visibility check and lives inside the grid th
+        [RequirePermission(AppModule.ISGUSER, Permission.ADD)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -95,6 +102,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: GetByIdRequested<ISGUser> only at OhsUser/ohs_user_edit.dart:73 inside ROLE_78_EDIT branch (:66).
+        [RequirePermission(AppModule.ISGUSER, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {

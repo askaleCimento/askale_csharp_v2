@@ -7,6 +7,7 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
         }
         #region filterByPageable
         [HttpPost("filterByPageable")]
+        // Flutter: Email list content guarded by AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_EMAIL.value}_EDIT') (customer_complaint_admin_email_list.dart:138 — EDIT,
+        [RequireAnyPermission(AppModule.MUSTERI_SIKAYET_EMAIL, Permission.SEE, Permission.EDIT)]
         public ActionResult<PageReturn<CustomerComplaintEmailDto>> filterPageable(
             [FromForm] FilterPageParam<CustomerComplaintEmailListDtoParameter> filterPageParam)
         {
@@ -37,6 +40,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested only from customer_comlaint_admin_email_create.dart:164 (guard :62 EMAIL_ADD) and customer_complaint_admin_email.edit.dart:220 (guard :6
+        [RequireAnyPermission(AppModule.MUSTERI_SIKAYET_EMAIL, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<MusteriSikayetEmailSaveDto?>> save([FromForm] MusteriSikayetEmailSaveDto entity)
         {
 
@@ -76,6 +81,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller email_list.dart:593 DeleteRequested; the delete icon (:565) has NO visibility guard, so the only gate is the list page guard :138 EMAIL_ED
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_EMAIL, Permission.EDIT)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -95,6 +102,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller customer_complaint_admin_email.edit.dart:69 GetByIdRequested<MusteriSikayetEmail> inside build guarded at :63 EMAIL_EDIT -> email_reposito
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_EMAIL, Permission.EDIT)]
 
         public ActionResult<MusteriSikayetEmailSaveDto?> getById([FromForm] int id)
         {
