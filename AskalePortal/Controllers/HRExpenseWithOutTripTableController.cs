@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -83,8 +84,9 @@ namespace AskalePortal.API.Controllers
         #region finished
 
         [HttpPost("finishedforexpense")]
-        public ActionResult<object> finishedforexpense([FromForm] int userId)
+        public ActionResult<object> finishedforexpense()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseWithOutTripTable bllHRExpenseWithOutTripTable = new BLLActions.HRExpenseWithOutTripTable(_configuration, _env, _mapper);
             List<HRExpenseWithOutTripTable> liste = bllHRExpenseWithOutTripTable.getFinishedForExpense(userId);
             return Ok(liste);

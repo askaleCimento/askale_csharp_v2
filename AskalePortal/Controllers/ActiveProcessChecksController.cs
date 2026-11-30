@@ -5,6 +5,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 using ActiveProcessChecksBll =
     AskalePortal.BLL.BLLActions.ActiveProcessChecks;
@@ -157,6 +158,8 @@ namespace AskalePortal.API.Controllers
         #region GetCheckList
 
         [HttpPost("getCheckList")]
+        // Flutter: Only caller: active_process_checks_repository_impl.dart:108, used directly in approval_customer_list_due_sections.dart:407 and approval_customer_list_
+        [RequirePermission(AppModule.CUSTOMERS, Permission.SEE)]
         public ActionResult<List<ActiveProcessChecksDto>> GetCheckList(
             [FromForm] string bukrs,
             [FromForm] string kunnr,
@@ -184,6 +187,8 @@ namespace AskalePortal.API.Controllers
         #region SaveCheckList
 
         [HttpPost("saveCheckList")]
+        // Flutter: Only caller: active_process_checks_repository_impl.dart:138 via active_process_orchestration_use_case.dart (changeDateAndSaveRelations, _checks.saveCh
+        [RequirePermission(AppModule.CUSTOMERS, Permission.SEE)]
         public async Task<ActionResult<bool>> SaveCheckList(
             [FromForm] SaveCheckListRequestDto request)
         {
@@ -203,6 +208,8 @@ namespace AskalePortal.API.Controllers
         #region GetByActiveProcessId
 
         [HttpPost("getByActiveProcessId")]
+        // Flutter: Only caller: active_process_checks_repository_impl.dart:158, used only in expiry_limit_active_sections_1.dart:58, expiry_limit_finished.dart:597, expi
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.SEE)]
         public ActionResult<List<ActiveProcessChecksSaveDto>>
             GetByActiveProcessId(
                 [FromForm] int activeProcessId)

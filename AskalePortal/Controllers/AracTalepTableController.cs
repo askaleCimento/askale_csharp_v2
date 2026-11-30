@@ -14,6 +14,7 @@ using Microsoft.Reporting.NETCore;
 using System.Collections;
 using System.Data;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -153,8 +154,9 @@ namespace AskalePortal.API.Controllers
 
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> myApprovalCount([FromForm] int userId)
+        public ActionResult<int> myApprovalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.AracTalepTable bllAracTalepTable = new BLL.BLLActions.AracTalepTable(_configuration, _env, _mapper);
 
             int count = bllAracTalepTable.approvalCount(userId);
@@ -217,9 +219,12 @@ namespace AskalePortal.API.Controllers
         #region reject
         [HttpPost("reject")]
 
-        public async Task<ActionResult<int>> reject([FromForm] int talepId, [FromForm] int userId)
+        public async Task<ActionResult<int>> reject([FromForm] int talepId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.AracTalepTable bllAracTalepTable = new BLL.BLLActions.AracTalepTable(_configuration, _env, _mapper);
+            if (!bllAracTalepTable.IsCurrentApprover(talepId, userId))
+                return Forbid(); // yalnızca sırası gelen onaycı reddedebilir
             int deger = await bllAracTalepTable.reject(talepId, userId);
             return Ok(deger);
         }
@@ -227,9 +232,12 @@ namespace AskalePortal.API.Controllers
 
         #region confirm
         [HttpPost("confirm")]
-        public async Task<ActionResult<int>> confirm([FromForm] int talepId, [FromForm] int userId)
+        public async Task<ActionResult<int>> confirm([FromForm] int talepId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.AracTalepTable bllAracTalepTable = new BLL.BLLActions.AracTalepTable(_configuration, _env, _mapper);
+            if (!bllAracTalepTable.IsCurrentApprover(talepId, userId))
+                return Forbid(); // yalnızca sırası gelen kişi (talep sahibi veya onaycı) onaylayabilir
             int deger = await bllAracTalepTable.confirm(talepId, userId);
             return Ok(deger);
         }

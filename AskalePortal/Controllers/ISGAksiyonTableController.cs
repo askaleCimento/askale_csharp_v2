@@ -14,6 +14,7 @@ using Newtonsoft.Json.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -44,8 +45,9 @@ namespace AskalePortal.API.Controllers
         }
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> approvalCount([FromForm] int userId)
+        public ActionResult<int> approvalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
 
             BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLLActions.ISGAksiyonTable(_configuration, _env,_mapper);
             int count = bllISGAksiyonTable.approvalCount(userId);
@@ -73,6 +75,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<ISGAksiyonTable> only at ohs_action_list_sections_1.dart:198 (_showDelete), called only from ohs_action_list_sections_2.dart:399 insid
+        [RequirePermission(AppModule.ISGAKSIYON, Permission.EDIT)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -97,6 +101,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: ClassByIDEvent<ISGAksiyonTable> (isg_aksiyon_table_bloc.dart:53 -> repository.getById) dispatched only from ohs_action_edit.dart:96 inside ROLE_69_EDI
+        [RequirePermission(AppModule.ISGAKSIYON, Permission.EDIT)]
 
         public ActionResult<ISGAksiyonTableSaveDto> getById([FromForm] int id)
         {
@@ -150,6 +156,8 @@ namespace AskalePortal.API.Controllers
 
         #region deleteFile
         [HttpPost("deleteFile")]
+        // Flutter: DeleteFileEvent only dispatched from the existing-file onPress closure built in the ClassByIDEvent handler (isg_aksiyon_table_bloc.dart:146), i.e. onl
+        [RequirePermission(AppModule.ISGAKSIYON, Permission.EDIT)]
         public async Task<ActionResult<string>> deleteFile([FromForm] int id, [FromForm] string fileName)
         {
             BLL.BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLL.BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
@@ -160,6 +168,8 @@ namespace AskalePortal.API.Controllers
 
         #region completed
         [HttpPost("completed")]
+        // Flutter: repository.completed called by CompletedUploadEvent (bloc.dart:261) dispatched only at ohs_action_list_sections_1.dart:245 (_showComplete), invoked on
+        [RequirePermission(AppModule.ISGAKSIYON, Permission.EDIT)]
         public async Task<ActionResult<string>> completed([FromForm] int id)
         {
             BLL.BLLActions.ISGAksiyonTable bllISGAksiyonTable = new BLL.BLLActions.ISGAksiyonTable(_configuration, _env, _mapper);
@@ -189,6 +199,8 @@ namespace AskalePortal.API.Controllers
 
         #region showPdf
         [HttpPost("showPdf")]
+        // Flutter: repository.showPdf only via customDownloadPdf (ohs_action_report.dart:503), called from the 'report2' button in _ustmenu (:491), which is rendered onl
+        [RequirePermission(AppModule.ISGAKSIYONTAKIP, Permission.SEE_LOGS)]
         public ActionResult<ResponseByteArray> showPdf(
             [FromForm] int? idParam,
             [FromForm] int? companyParam,
@@ -364,6 +376,8 @@ namespace AskalePortal.API.Controllers
 
         [HttpPost]
         [Route("uploadcomplete")]
+        // Flutter: Route is [HttpPost] at line 367 + [Route("uploadcomplete")] at line 368. 'isgaksiyontable/uploadcomplete' only in isg_aksiyon_table_bloc.dart:298 (Com
+        [RequirePermission(AppModule.ISGAKSIYON, Permission.EDIT)]
         [Consumes("multipart/form-data")]
         [Produces("application/json")]
         [RequestFormLimits(

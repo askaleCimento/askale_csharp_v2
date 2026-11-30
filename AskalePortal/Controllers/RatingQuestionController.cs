@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested<RatingQuestion> only at rating_question_create.dart:175 (page guarded ROLE_36_ADD at :56) and rating_question_edit.dart:165 (page guarde
+        [RequireAnyPermission(AppModule.RATINGS, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] RatingQuestionDto entity)
         {
             if (entity != null)
@@ -62,6 +65,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<RatingQuestion> only at rating_question_list.dart:817 (_showDelete), called from :619 inside the block rendered only when ROLE_36_EDIT
+        [RequirePermission(AppModule.RATINGS, Permission.EDIT)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -81,6 +86,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: GetByIdRequested<RatingQuestion> only at rating_question_edit.dart:67, inside ROLE_36_EDIT branch (:57).
+        [RequirePermission(AppModule.RATINGS, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {

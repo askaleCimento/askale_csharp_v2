@@ -6,6 +6,7 @@ using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -24,9 +25,9 @@ namespace AskalePortal.API.Controllers
         }
         #region listRatingId
         [HttpPost("listRatingId")]
-        public ActionResult<object> listByRatingId([FromForm] int ratingId,
-            [FromForm] int userId)
+        public ActionResult<object> listByRatingId([FromForm] int ratingId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.RatingQuestionVotes bllRatingQuestionVotes = new BLL.BLLActions.RatingQuestionVotes(_configuration, _env, _mapper);
 
             List<RatingQuestionVote> liste = bllRatingQuestionVotes.GetByRatingId(userID: userId, ratingID: ratingId);
@@ -82,6 +83,8 @@ namespace AskalePortal.API.Controllers
 
         #region listChartData
         [HttpPost("listChartData")]
+        // Flutter: RatingQuestionVoteChartEvent only at RatingQuestion/rating_question_result_chart.dart:81 and :128, both inside ROLE_36_EDIT branch (:70). Page reachab
+        [RequirePermission(AppModule.RATINGS, Permission.EDIT)]
          public ActionResult<List<DoubleAndStringDto>> listChartData([FromForm] int ratingId,
             [FromForm] int filterCompanyId)
         {
@@ -94,6 +97,8 @@ namespace AskalePortal.API.Controllers
 
         #region listChartData
         [HttpPost("listAnswers")]
+        // Flutter: RatingQuestionResultListRequested only at RatingQuestion/rating_detailed_result.dart:43 (initState; page body requires ROLE_36_EDIT :66). Page reachab
+        [RequirePermission(AppModule.RATINGS, Permission.EDIT)]
         public ActionResult<List<Data.ResponseModels.ResultDetailDto>> listByAnswers([FromForm] int ratingId)
         {
             BLL.BLLActions.RatingQuestionVotes bllRatingQuestionVotes = new BLL.BLLActions.RatingQuestionVotes(_configuration, _env, _mapper);

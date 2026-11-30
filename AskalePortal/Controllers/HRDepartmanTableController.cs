@@ -5,6 +5,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -41,6 +42,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: hrdepartmantable/save (shared_services/data/repositories/hr_departman_table_repository_impl.dart:47) only via SaveRequested<HRDepartmanTable> at depar
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] HRDepartmanTableSaveDto entity)
         {
 
@@ -95,6 +98,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<HRDepartmanTable> only in departman_table_list.dart:383 (_showDelete), called only from button :335 visible :330 HR_EXPENSE_CONTROL_DE
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

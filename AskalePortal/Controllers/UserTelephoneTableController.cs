@@ -8,6 +8,8 @@ using Azure;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
+using AskalePortal.API.Security.Authorization;
+
 namespace AskalePortal.API.Controllers
 {
     [Route("api/[controller]")]
@@ -73,6 +75,10 @@ namespace AskalePortal.API.Controllers
         [HttpPost("getByUserId")]
         public ActionResult<object> getByUserId([FromForm] int userId)
         {
+            // Flutter user_telephone_table_list: düzenle butonu kendi satırında veya ROLE_89_EDIT ile görünür.
+            if (userId != User.GetUserId() && !User.Has(AppModule.TELEFONREHBERI, Permission.EDIT))
+                return Forbid();
+
             BLL.BLLActions.UserTelephoneTable bllAdminUsers = new BLL.BLLActions.UserTelephoneTable(_configuration, _env);
 
             UserTelephoneTable? userTelephoneTable = bllAdminUsers.getByUserId(userId);

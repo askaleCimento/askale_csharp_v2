@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -63,8 +64,9 @@ namespace AskalePortal.API.Controllers
 
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> myApprovalCount([FromForm] int userId)
+        public ActionResult<int> myApprovalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTripTable bllHRExpenseTripTable = new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
 
             int deger = bllHRExpenseTripTable.approvalCount(userId);
@@ -125,8 +127,9 @@ namespace AskalePortal.API.Controllers
 
         #region approve
         [HttpPost("approve")]
-        public async Task<ActionResult<int>> approve([FromForm] int userId, [FromForm] int tripId, [FromForm] bool approved)
+        public async Task<ActionResult<int>> approve([FromForm] int tripId, [FromForm] bool approved)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTripTable bllHRExpenseTripTable = new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
             int deger = await bllHRExpenseTripTable.approve(userId, tripId, approved);
 
@@ -147,8 +150,9 @@ namespace AskalePortal.API.Controllers
 
         #region finishedforexpense
         [HttpPost("finishedforexpense")]
-        public ActionResult<object> finishedforexpense([FromForm] int userId)
+        public ActionResult<object> finishedforexpense()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseTripTable bllHRExpenseTripTable = new BLLActions.HRExpenseTripTable(_configuration, _env, _mapper);
             List<HRExpenseTripTable> list = bllHRExpenseTripTable.getFinishedForExpense(userId);
             return Ok(list);

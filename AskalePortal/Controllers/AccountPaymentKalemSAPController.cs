@@ -11,12 +11,14 @@ using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-
+    // Flutter: tüm ödeme ekranları ROLE_74_SEE veya ROLE_74_SEE_LOGS ile açılır.
+    [RequireModule(AppModule.ACCOUNTPAYMENT)]
     public class AccountPaymentKalemSAPController : ControllerBase
     {
         private readonly IConfiguration _configuration;
@@ -43,6 +45,9 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("save")]
+        // Generic CRUD: IBAN/onay alanlarını yazabildiği için yalnızca EDIT yetkisi.
+        // Flutter istemcisi bu ucu kullanmıyor.
+        [RequirePermission(AppModule.ACCOUNTPAYMENT, Permission.EDIT)]
         public async Task<ActionResult<AccountPaymentKalemSAPSaveDto?>> save(
             [FromForm] AccountPaymentKalemSAPSaveDto request)
         {
@@ -67,6 +72,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("delete")]
+        // Flutter: account_payment_active (sil butonu) → AppAccess.has('ROLE_${MODULES.ACCOUNTPAYMENT.value}_SEE_LOGS')
+        [RequireAnyPermission(AppModule.ACCOUNTPAYMENT, Permission.SEE_LOGS, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             BLLActions.AccountPaymentKalemSAPTable bll = new(_configuration, _env, _mapper, _server);
@@ -80,6 +87,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getById")]
+        // IBAN dahil tüm alanları döner; Flutter istemcisi kullanmıyor.
+        [RequireAnyPermission(AppModule.ACCOUNTPAYMENT, Permission.SEE_LOGS, Permission.EDIT)]
         public ActionResult<AccountPaymentKalemSAPSaveDto?> getById([FromForm] int id)
         {
             BLLActions.AccountPaymentKalemSAPTable bll = new(_configuration, _env, _mapper, _server);
@@ -88,6 +97,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getAll")]
+        // Tüm tedarikçi IBAN'larını döner; Flutter istemcisi kullanmıyor.
+        [RequireAnyPermission(AppModule.ACCOUNTPAYMENT, Permission.SEE_LOGS, Permission.EDIT)]
         public ActionResult<List<AccountPaymentKalemSAPSaveDto>> getAll()
         {
             BLLActions.AccountPaymentKalemSAPTable bll = new(_configuration, _env, _mapper, _server);
@@ -131,8 +142,9 @@ namespace AskalePortal.API.Controllers
 
         #region approved 
         [HttpPost("approved")]
-        public async Task<ActionResult<bool>> approved([FromForm] bool approved, [FromForm] List<int> list, [FromForm] int userId)
+        public async Task<ActionResult<bool>> approved([FromForm] bool approved, [FromForm] List<int> list)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.AccountPaymentKalemSAPTable bllAccountPaymentKalemSAPTable = new BLLActions.AccountPaymentKalemSAPTable(_configuration, _env, _mapper, _server);
             bool deger = await bllAccountPaymentKalemSAPTable.approved(approved, list, userId);
             return Ok(deger);

@@ -7,6 +7,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -27,6 +28,8 @@ namespace AskalePortal.API.Controllers
 
 
         [HttpPost("save")]
+        // Flutter: helpdeskstatus/save (help_desk_status_repository_impl.dart:40) only via SaveRequested at help_desk_status_add.dart:102 (gate :50 HELPDESK_STATUS_ADD)
+        [RequireAnyPermission(AppModule.HELPDESK_STATUS, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<HelpDeskStatusSaveDto>> save(
           [FromForm] HelpDeskStatusSaveDto entity)
         {
@@ -74,6 +77,8 @@ namespace AskalePortal.API.Controllers
         }
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<HelpDeskStatus> only in help_desk_status_list.dart:371 (_showDelete), called only from button :320 visible :316 HELPDESK_STATUS_DELETE
+        [RequirePermission(AppModule.HELPDESK_STATUS, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -93,6 +98,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: GetByIdRequested<HelpDeskStatus> only at help_desk_status_edit.dart:45 (inside build gate :44 HELPDESK_STATUS_EDIT); no untyped GetByIdRequested to He
+        [RequirePermission(AppModule.HELPDESK_STATUS, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -125,6 +132,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAllFilter
         [HttpPost("getAllFilter")]
+        // Flutter: helpdeskstatus/getAllFilter (help_desk_status_repository_impl.dart:83) only via ListFilterRequested<HelpDeskStatus> in help_desk_status_list.dart:65,9
+        [RequireAnyPermission(AppModule.HELPDESK_STATUS, Permission.SEE, Permission.ADD, Permission.EDIT)]
 
         public ActionResult<object> getAllFilter([FromForm] FilterParam<HelpDeskStatusListDtoParameter> filterParam)
         {

@@ -7,6 +7,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -43,8 +44,9 @@ namespace AskalePortal.API.Controllers
 
         }
         [HttpPost("getAllNameAndId")]
-        public ActionResult<List<IdandText>> getAllNameAndId([FromForm] int userId)
+        public ActionResult<List<IdandText>> getAllNameAndId()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.Roles bllRoles = new BLLActions.Roles(_configuration, _env, _mapper);
 
             List<IdandText> list = bllRoles.GetIdandText(userId);
@@ -64,7 +66,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
-
+        // Flutter: role_add → ROLLER_ADD, role_edit → ROLLER_EDIT
+        [RequireAnyPermission(AppModule.ROLLER, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<RoleDto?>> save([FromForm] RoleDto entity)
         {
 
@@ -102,7 +105,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
-
+        // Flutter: role_list → AppAccess.has('ROLE_${MODULES.ROLLER.value}_DELETE')
+        [RequirePermission(AppModule.ROLLER, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try

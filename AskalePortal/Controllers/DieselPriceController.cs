@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.Security.Claims;
 using static System.Runtime.InteropServices.JavaScript.JSType;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -64,8 +65,9 @@ namespace AskalePortal.API.Controllers
 
         #region approvalCount
         [HttpPost("approvalCount")]
-        public ActionResult<int> myApprovalCount([FromForm] int userId)
+        public ActionResult<int> myApprovalCount()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.DieselPrice bllDieselPrice = new BLL.BLLActions.DieselPrice(_configuration, _env, _mapper);
             int count = bllDieselPrice.approvalCount(userId);
             return Ok(count);
@@ -74,8 +76,9 @@ namespace AskalePortal.API.Controllers
 
         #region activeList
         [HttpPost("active")]
-        public ActionResult<object> listActive([FromForm] int userId)
+        public ActionResult<object> listActive()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.DieselPrice bllDieselPrice = new BLL.BLLActions.DieselPrice(_configuration, _env, _mapper);
             List<DieselPrice> liste = bllDieselPrice.listActive(userId);
             return Ok(liste);
@@ -93,8 +96,9 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region completedlist
         [HttpPost("completed")]
-        public ActionResult<object> listCompleted([FromForm] int userId)
+        public ActionResult<object> listCompleted()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.DieselPrice bllDieselPrice = new BLL.BLLActions.DieselPrice(_configuration, _env, _mapper);
             List<DieselPrice> list = bllDieselPrice.listCompleted(userId);
 
@@ -124,9 +128,12 @@ namespace AskalePortal.API.Controllers
 
         #region confirmsave
         [HttpPost("confirmsave")]
-        public async Task<ActionResult<int>> confirmSave([FromForm] int id, [FromForm] int userId)
+        public async Task<ActionResult<int>> confirmSave([FromForm] int id)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.DieselPrice bllDieselPrice = new BLL.BLLActions.DieselPrice(_configuration, _env, _mapper);
+            if (!bllDieselPrice.IsCurrentApprover(id, userId))
+                return Forbid(); // yalnızca kaydın şu anki onaycısı
             int deger = await bllDieselPrice.confirmSave(id, userId);
             return Ok(deger);
         }
@@ -145,9 +152,12 @@ namespace AskalePortal.API.Controllers
 
         #region rejectsave
         [HttpPost("rejectsave")]
-        public async Task<ActionResult<int>> rejectSave([FromForm] int id, [FromForm] int userId)
+        public async Task<ActionResult<int>> rejectSave([FromForm] int id)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLL.BLLActions.DieselPrice bllDieselPrice = new BLL.BLLActions.DieselPrice(_configuration, _env, _mapper);
+            if (!bllDieselPrice.IsCurrentApprover(id, userId))
+                return Forbid(); // yalnızca kaydın şu anki onaycısı
             int deger = await bllDieselPrice.rejectSave(id, userId);
             return Ok(deger);
         }

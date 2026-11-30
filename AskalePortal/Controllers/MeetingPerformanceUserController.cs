@@ -4,6 +4,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -22,6 +23,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getAll")]
+        // Flutter: meeting_performance_user_list.dart:50 ListRequested (guard :65 KATILIMCILARI_SEE); BaseBloc save/delete-and-refresh reload via list() -> meeting_perfo
+        [RequireAnyPermission(AppModule.TOPLANTI_KATILIMCILARI, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<object> getAll()
         {
             BLLActions.MeetingPerformanceUser bllMeetingPerformanceUser = new BLLActions.MeetingPerformanceUser(_configuration, _env);
@@ -34,6 +37,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveAndRefreshRequested<MeetingPerformanceUser> only from meeting_performance_user_create.dart:154 (guard :59 KATILIMCILARI_ADD) and meeting_performan
+        [RequireAnyPermission(AppModule.TOPLANTI_KATILIMCILARI, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<MeetingPerformanceUserSaveDto?>> save([FromForm] MeetingPerformanceUserSaveDto entity)
         {
 
@@ -71,6 +76,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller meeting_performance_user_list.dart:395 DeleteAndRefreshRequested from icon visible with AppAccess.has('ROLE_${MODULES.TOPLANTI_KATILIMCILA
+        [RequirePermission(AppModule.TOPLANTI_KATILIMCILARI, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try
@@ -89,6 +96,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller meeting_performance_user_edit.dart:67 GetByIdRequested inside build guarded at :61 KATILIMCILARI_EDIT -> repository_impl.dart:30.
+        [RequirePermission(AppModule.TOPLANTI_KATILIMCILARI, Permission.EDIT)]
         public ActionResult<object> getById([FromForm] int id)
         {
             BLLActions.MeetingPerformanceUser bllMeetingPerformanceUser = new BLLActions.MeetingPerformanceUser(_configuration, _env);

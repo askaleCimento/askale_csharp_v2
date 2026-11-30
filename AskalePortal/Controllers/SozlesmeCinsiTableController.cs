@@ -3,6 +3,7 @@ using AskalePortal.Data.Models;
 using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -20,6 +21,8 @@ namespace AskalePortal.API.Controllers
 
 
         [HttpPost("getAll")]
+        // Flutter: SozlesmeCinsiTableBloc/ListRequested<SozlesmeCinsiTable> is used only by the contract pages: list (SEE gate :107), create (ADD gate :176), edit (EDIT
+        [RequireAnyPermission(AppModule.SOZLESMEGIRIS, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<object> getAll()
         {
             BLLActions.SozlesmeCinsiTable bllSozlesmeCinsiTable = new BLLActions.SozlesmeCinsiTable(_configuration, _env);

@@ -6,6 +6,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -27,6 +28,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: RISK/REVIEW: Flutter gates the demand-RULE add/edit pages with HELPDESK_CATEGORY (help_desk_demand_rule_add.dart:83 ROLE_19_ADD, help_desk_demand_rule
+        [RequireAnyPermission(AppModule.HELPDESK_CATEGORY, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] HelpDeskDemandRuleSaveDto entity)
         {
 
@@ -64,6 +67,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<HelpDeskDemandRule> only in help_desk_demand_rule_list.dart:402 (_showDelete), called only from button :355 visible :351 HELPDESK_DEMA
+        [RequirePermission(AppModule.HELPDESK_DEMANDS_RULES, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

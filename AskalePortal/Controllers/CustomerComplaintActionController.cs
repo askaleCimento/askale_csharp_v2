@@ -6,6 +6,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: customer_complaint_action_create.dart:85 AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_FORM.value}_SEE') guards page; SaveUploadEvent<MusteriSikayetAc
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
         public async Task<ActionResult<CustomerComplaintActionSaveDto?>> save([FromForm] CustomerComplaintActionSaveDto entity)
         {
 
@@ -75,6 +78,8 @@ namespace AskalePortal.API.Controllers
         #region upload
         [HttpPost]
         [Route("upload")]
+        // Flutter: NOTE: bare [HttpPost] (line 76) + [Route("upload")] (line 77). Only caller customer_complaint_action_bloc.dart:83 postUpload('customercomplaintaction/
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {
@@ -135,6 +140,8 @@ namespace AskalePortal.API.Controllers
 
         #region download
         [HttpPost("download")]
+        // Flutter: Only caller: file link in _showaction dialog customer_complaint_list_sections_2.dart:421 (complaint list, guard customer_complaint_list.dart:182 FORM_
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
         public ActionResult<ResponseByteArray> download([FromForm] string file)
         {
 

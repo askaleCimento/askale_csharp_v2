@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -24,10 +25,12 @@ namespace AskalePortal.API.Controllers
         }
         #region saveTotal 
         [HttpPost("saveTotal")]
-
-        public async Task<ActionResult<string>> saveTotal([FromForm] int userId, [FromForm] int selectedUserId,
+        // Flutter: earsiv_fatura_yetkiler_create → ROLE_85_ADD, _edit → ROLE_85_EDIT
+        [RequireAnyPermission(AppModule.EARSIV, Permission.ADD, Permission.EDIT)]
+        public async Task<ActionResult<string>> saveTotal([FromForm] int selectedUserId,
             [FromForm] List<int> selectedCompanyIds)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.EArsivFaturaYetkiler bllEArsivFaturaYetkiler = new BLLActions.EArsivFaturaYetkiler(_configuration, _env, _mapper);
             string deger = await bllEArsivFaturaYetkiler.saveTotal(userId, selectedUserId, selectedCompanyIds);
             return Ok(deger);
@@ -36,6 +39,8 @@ namespace AskalePortal.API.Controllers
 
         #region listDtoByEnabled 
         [HttpPost("listDtoByEnabled")]
+        // Flutter: EArsivFaturaYetkilerListRequested only in earsiv_fatura_yetkiler_list.dart (:41, :74, :149, :190); list body requires ROLE_85_SEE_LOGS (:64); page rea
+        [RequirePermission(AppModule.EARSIV, Permission.SEE_LOGS)]
         public ActionResult<List<EArsivFaturaYetkilerResponseDto>> listDtoByEnabled()
         {
             BLLActions.EArsivFaturaYetkiler bllEArsivFaturaYetkiler = new BLLActions.EArsivFaturaYetkiler(_configuration, _env, _mapper);
@@ -46,6 +51,9 @@ namespace AskalePortal.API.Controllers
 
         #region deletebyuserid 
         [HttpPost("deletebyuserid")]
+        // Hedef kullanıcının tüm e-Arşiv yetkilerini kaldırır.
+        // Flutter: earsiv_fatura_yetkiler_list sil butonu → ROLE_85_DELETE
+        [RequirePermission(AppModule.EARSIV, Permission.DELETE)]
         public async Task<ActionResult<int>> deletebyuserid([FromForm] int userId)
         {
             BLLActions.EArsivFaturaYetkiler bllEArsivFaturaYetkiler = new BLLActions.EArsivFaturaYetkiler(_configuration, _env, _mapper);
@@ -56,6 +64,8 @@ namespace AskalePortal.API.Controllers
 
         #region getByUserId 
         [HttpPost("getByUserId")]
+        // Flutter: earsiv_fatura_yetkiler_edit → ROLE_85_EDIT
+        [RequirePermission(AppModule.EARSIV, Permission.EDIT)]
         public ActionResult<EArsivFaturaYetkilerResponseDto> getByUserId([FromForm] int userId)
         {
             BLLActions.EArsivFaturaYetkiler bllEArsivFaturaYetkiler = new BLLActions.EArsivFaturaYetkiler(_configuration, _env, _mapper);

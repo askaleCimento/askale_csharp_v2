@@ -8,6 +8,7 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
             _mapper = mapper;
         }
         [HttpPost("getByCategoryId")]
+        // Flutter: CustomerComplaintTypeByCategoryIdEvent dispatched only in customer_complaint_create.dart:420 (page guard :205 FORM_ADD) and the complaint-list filter
+        [RequireAnyPermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE, Permission.ADD)]
         public ActionResult<List<MusteriSikayetTipiSaveDto>> filterPageable([FromForm] int categoryId)
         {
             BLLActions.MusteriSikayetTipi bllMusteriSikayetTipi = new BLLActions.MusteriSikayetTipi(_configuration, _env, _mapper);
@@ -33,6 +36,8 @@ namespace AskalePortal.API.Controllers
         }
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: Only ListRequested<MusteriSikayetTipi> in lib: customer_complaint_report.dart:54 (initState); report page guard :70 FORM_SEE and it is reachable only
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_FORM, Permission.SEE)]
 
         public ActionResult<List<MusteriSikayetTipiSaveDto>> getAll()
         {
@@ -46,6 +51,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested only from type_create.dart:125 (guard :60 TIPI_ADD) and type_edit.dart:155 (guard :56 TIPI_EDIT) -> type_repository_impl.dart:96.
+        [RequireAnyPermission(AppModule.MUSTERI_SIKAYET_TIPI, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<MusteriSikayetTipiSaveDto?>> save([FromForm] MusteriSikayetTipiSaveDto entity)
         {
@@ -84,6 +91,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller type_list.dart:569 DeleteRequested; delete icon (:538) has NO visibility guard, only the list page guard :145 TIPI_SEE. Requiring DELETE w
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_TIPI, Permission.SEE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -103,6 +112,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller type_edit.dart:61 GetByIdRequested inside build guarded at :56 TIPI_EDIT -> type_repository_impl.dart:48.
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_TIPI, Permission.EDIT)]
 
         public ActionResult<MusteriSikayetTipiSaveDto?> getById([FromForm] int id)
         {
@@ -121,6 +132,8 @@ namespace AskalePortal.API.Controllers
 
         #region filterByPageable
         [HttpPost("filterByPageable")]
+        // Flutter: customer_complaint_admin_type_list.dart:145 AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_TIPI.value}_SEE'); CustomerComplaintTypePageableEvent only d
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_TIPI, Permission.SEE)]
         public ActionResult<PageReturn<CustomerComplaintTypeDto>> filterPageable(
             [FromForm] FilterPageParam<CustomerComplaintTypeListDtoParameter> filterPageParam)
         {

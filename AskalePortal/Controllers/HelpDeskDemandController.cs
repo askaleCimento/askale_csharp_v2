@@ -8,6 +8,7 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -132,6 +133,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Delete icon visible only with HELPDESK_DEMANDS_DELETE (help_desk_demand_list.dart:1027-1028) -> _showDelete -> DeleteRequested<HelpDeskDemand> (:1063)
+        [RequirePermission(AppModule.HELPDESK_DEMANDS, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -194,8 +197,9 @@ namespace AskalePortal.API.Controllers
        
         #region mylist
         [HttpPost("mylist")]
-        public ActionResult<object> mylist([FromForm] int userId)
+        public ActionResult<object> mylist()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
 
 
             BLL.BLLActions.HelpDeskDemands bllHelpDeskDemand = new BLL.BLLActions.HelpDeskDemands(_configuration, _env);
@@ -210,6 +214,8 @@ namespace AskalePortal.API.Controllers
 
         #region talepYonetimiDtoList
         [HttpPost("talepYonetimiDtoList")]
+        // Flutter: HelpDeskDemandDtoListRequested -> listDtoTalepYonetimi is dispatched only from help_desk_demand_list.dart (:100 initState, :165, :770). That page rend
+        [RequirePermission(AppModule.HELPDESK_DEMANDS, Permission.SEE)]
         public ActionResult<List<HelpDeskDemandDto>> talepYonetimiDtoList([FromForm] Data.RequestParams.FilterParam<HelpDeskDemandParamsDto> filterParam)
         {
             BLL.BLLActions.HelpDeskDemands bllHelpDeskDemand = new BLL.BLLActions.HelpDeskDemands(_configuration, _env);

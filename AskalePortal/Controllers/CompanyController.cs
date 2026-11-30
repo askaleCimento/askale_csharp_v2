@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -100,6 +101,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: company_add → SIRKETLER_ADD, company_edit/company_list → SIRKETLER_EDIT
+        [RequireAnyPermission(AppModule.SIRKETLER, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<CompanySaveDto>> save([FromForm] CompanySaveDto? entity)
         {
             if (entity == null)
@@ -153,6 +156,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getAllFilter")]
+        // Flutter: company/getAllFilter only in company_repository_impl.dart:69 (listFilter); listFilter only reached via ListFilterRequested<Company> in company_list.da
+        [RequireAnyPermission(AppModule.SIRKETLER, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<List<CompanySaveDto>> getAllFilter([FromForm] FilterParam<CompanyFilterDto> filterParam)
         {
             BLLActions.Companies bllCompanies = new BLLActions.Companies(_configuration, _env, _mapper);
@@ -165,6 +170,8 @@ namespace AskalePortal.API.Controllers
         #region upload
         [HttpPost]
         [Route("upload")]
+        // Flutter: NOTE: action uses [HttpPost] (line 169) + [Route("upload")] (line 170); place attribute above line 169. company/upload only in company_bloc.dart:73 (S
+        [RequireAnyPermission(AppModule.SIRKETLER, Permission.ADD, Permission.EDIT)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {
@@ -250,7 +257,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
-
+        // Flutter: company_list → AppAccess.has('ROLE_${MODULES.SIRKETLER.value}_DELETE')
+        [RequirePermission(AppModule.SIRKETLER, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try
@@ -268,6 +276,8 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region getFromSirketler
         [HttpPost("getFromSirketler")]
+        // Flutter: company/getFromSirketler only in sap_system/data/repositories/sirketler_sap_repository_impl.dart:16, via GetSirketlerSapEvent dispatched only in admin
+        [RequirePermission(AppModule.SIRKETLER, Permission.SEE)]
 
         public ActionResult<List<CompanySaveDto>> getFromSirketler()
         {

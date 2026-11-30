@@ -5,6 +5,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -23,6 +24,8 @@ namespace AskalePortal.API.Controllers
         }
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller factory_manager_meeting_performance_user_edit.dart:69 GetByIdRequested inside build guarded at :63 KATILIMCILARI_EDIT -> perf_repository_i
+        [RequirePermission(AppModule.FABRIKAMUDURLERITOPLANTI_KATILIMCILARI, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -41,6 +44,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested only from factory_manager_meeting_performance_user_create.dart:150 (guard :65 KATILIMCILARI_ADD) and _edit.dart:151 (guard :63 KATILIMCI
+        [RequireAnyPermission(AppModule.FABRIKAMUDURLERITOPLANTI_KATILIMCILARI, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<object>> save([FromForm] FactoryManagerMeetingPerformanceUserSaveDto entity)
         {
@@ -79,6 +84,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: ListRequested<FactoryManagerMeetingPerformanceUser> only in factory_manager_meeting_performance_user_list.dart:50/:105/:236/:287. List content guard i
+        [RequireAnyPermission(AppModule.FABRIKAMUDURLERITOPLANTI_KATILIMCILARI, Permission.SEE, Permission.ADD)]
         public ActionResult<object> getAll()
         {
             BLLActions.FactoryManagerMeetingPerformanceUser bllFactoryManagerMeetingDetails = new BLLActions.FactoryManagerMeetingPerformanceUser(_configuration, _env);
@@ -91,6 +98,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller factory_manager_meeting_performance_user_list.dart:422 DeleteRequested; the delete icon (:393) has NO visibility guard, so the only gate i
+        [RequirePermission(AppModule.FABRIKAMUDURLERITOPLANTI_KATILIMCILARI, Permission.ADD)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try

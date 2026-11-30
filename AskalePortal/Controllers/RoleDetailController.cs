@@ -4,6 +4,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -44,6 +45,8 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region addRoleDetails
         [HttpPost("addRoleDetails")]
+        // Flutter: role_add → ROLLER_ADD, role_edit → ROLLER_EDIT (rol kaydıyla birlikte çağrılır)
+        [RequireAnyPermission(AppModule.ROLLER, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<string>> addRoleDetails([FromBody] List<RoleDetailSaveDto> listRoleDetail)
         {
             try
@@ -94,6 +97,7 @@ namespace AskalePortal.API.Controllers
         #endregion
         #region delete
         [HttpPost("delete")]
+        [RequireAnyPermission(AppModule.ROLLER, Permission.EDIT, Permission.DELETE)]
         public async Task<ActionResult<int>> delete([FromForm] int moduleId, [FromForm] int roleId)
         {
             BLLActions.RoleDetails bllRoleDetails = new BLLActions.RoleDetails(_configuration, _env,_mapper);

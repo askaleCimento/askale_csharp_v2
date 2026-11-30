@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -28,6 +29,8 @@ namespace AskalePortal.API.Controllers
             _mapper = mapper;
         }
         [HttpPost("filterPageable")]
+        // Flutter: AnnualCalenderTableEvent / AnnualCalenderDeleteAndRefreshEvent (listPageable) are dispatched only from the calendar list pages, which are gated by ANN
+        [RequirePermission(AppModule.ANNUALCALENDAR, Permission.SEE)]
         public ActionResult<object> filterPageable([FromForm] FilterPageParam<AnnualCalenderDtoRequest> filterPageParam)
         {
 
@@ -37,6 +40,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("save")]
+        // Flutter: SaveRequested<AnnualCalenderTable> is dispatched only from annual_leave_calender_create.dart:127 and annual_leave_calender_edit.dart:175. Both pages r
+        [RequirePermission(AppModule.ANNUALCALENDAR, Permission.ADD)]
         public async Task<ActionResult<AnnualCalenderTableSaveDto>> save([FromForm] AnnualCalenderTableSaveDto entity)
         {
             if (entity != null)
@@ -69,6 +74,8 @@ namespace AskalePortal.API.Controllers
         }
         #region delete
         [HttpPost("delete")]
+        // Flutter: The delete icon in the calendar grid has no extra permission check, so Flutter's only gate is the ANNUALCALENDAR_SEE list gate (annual_leave_calender/
+        [RequirePermission(AppModule.ANNUALCALENDAR, Permission.SEE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -87,6 +94,8 @@ namespace AskalePortal.API.Controllers
         #endregion
 
         [HttpPost("getById")]
+        // Flutter: GetByIdRequested<AnnualCalenderTable> is dispatched only by annual_leave_calender_edit.dart:57-58, after the ANNUALCALENDAR_ADD gate (:46). The leave-
+        [RequirePermission(AppModule.ANNUALCALENDAR, Permission.ADD)]
         public ActionResult<object> getById([FromForm] int id)
         {
 

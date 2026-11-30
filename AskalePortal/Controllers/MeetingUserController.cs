@@ -6,6 +6,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -49,6 +50,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveAndRefreshRequested<MeetingUser> only from meeting_user_create.dart:164 (guard :59 KATILIMCILARI_ADD) and meeting_user_edit.dart:190 (guard :64 KA
+        [RequireAnyPermission(AppModule.TOPLANTI_KATILIMCILARI, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<object>> save([FromForm] MeetingUserSaveDto entity)
         {
@@ -87,6 +90,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller meeting_user_list.dart:343 DeleteAndRefreshRequested from icon visible with AppAccess.has('ROLE_${MODULES.TOPLANTI_KATILIMCILARI.value}_DE
+        [RequirePermission(AppModule.TOPLANTI_KATILIMCILARI, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try
@@ -106,6 +111,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller meeting_user_edit.dart:68 GetByIdRequested<MeetingUser> inside build guarded at :64 KATILIMCILARI_EDIT -> meeting_user_repository_impl.dar
+        [RequirePermission(AppModule.TOPLANTI_KATILIMCILARI, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {

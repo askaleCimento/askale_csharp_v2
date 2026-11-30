@@ -3,6 +3,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -22,6 +23,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: Only caller: hrdestinationlocation_repository_impl.dart:63 via HRDestinationLocationSaveRequested (hr_destination_location_bloc.dart:172). Dispatched
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<object>> save([FromForm] HRDestinationLocationTableSaveDto entity)
         {
 
@@ -59,6 +62,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller: hrdestinationlocation_repository_impl.dart:54 via DeleteRequested<HRDestinationLocationTable> at destination_location_table_list.dart:452
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.EDIT, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

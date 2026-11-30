@@ -7,6 +7,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -43,6 +44,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAllFilter
         [HttpPost("getAllFilter")]
+        // Flutter: helpdeskrole/getAllFilter (help_desk_role_repository_impl.dart:94) only via ListFilterRequested<HelpDeskRole> in help_desk_role_list.dart:65,99,192,23
+        [RequireAnyPermission(AppModule.HELPDESK_ROLE, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<List<HelpDeskRoleSaveDto>> getAllFilter([FromForm] FilterParam<HelpDeskStatusListDtoParameter> filterParam)
         {
             BLLActions.HelpDeskRoles bllHelpDeskRoles = new BLLActions.HelpDeskRoles(_configuration, _env);
@@ -56,6 +59,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: helpdeskrole/save (help_desk_role_repository_impl.dart:45) only via SaveRequested<HelpDeskRole> at help_desk_role_add.dart:97 (gate :47 HELPDESK_ROLE_
+        [RequireAnyPermission(AppModule.HELPDESK_ROLE, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<HelpDeskRoleSaveDto?>> save([FromForm] HelpDeskRoleSaveDto entity)
         {
 
@@ -93,6 +98,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<HelpDeskRole> only in help_desk_role_list.dart:372 (_showDelete), called only from button :321 visible :317 HELPDESK_ROLE_DELETE
+        [RequirePermission(AppModule.HELPDESK_ROLE, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try

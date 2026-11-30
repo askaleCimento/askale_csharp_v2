@@ -4,6 +4,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -22,8 +23,10 @@ namespace AskalePortal.API.Controllers
 
         #region getByTripId
         [HttpPost("getByTripId")]
-        public ActionResult<object> getByTripId([FromForm] int tripId, [FromForm] int userId)
+        // Route aynı kaldı; userId parametresi kalkınca listByTripId ile imza çakıştığı için metot adı değişti.
+        public ActionResult<object> getByTripIdFinished([FromForm] int tripId)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.HRExpenseWithOutDetail bllHRExpenseWithOutDetail = new BLLActions.HRExpenseWithOutDetail(_configuration, _env);
             HRExpenseWithOutDetail hRExpenseWithOutDetail = bllHRExpenseWithOutDetail.getByTripIdFinished(tripId, userId);
             return Ok(hRExpenseWithOutDetail);

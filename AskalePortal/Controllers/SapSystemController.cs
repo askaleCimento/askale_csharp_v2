@@ -4,11 +4,14 @@ using AskalePortal.Data.Contracts.Detached;
 using AskalePortal.Data.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    // Flutter: side_menu → AppAccess.hasModule(MODULES.AYARLAR)
+    [RequireModule(AppModule.AYARLAR)]
     public class SapSystemController : ControllerBase
     {
         private readonly IConfiguration _configuration;
@@ -30,9 +33,11 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("save")]
-
-        public async Task<ActionResult<object>> save([FromForm] ConfigDto request, [FromForm] int userId)
+        // Flutter: system_config.dart → AppAccess.has('ROLE_${MODULES.AYARLAR.value}_EDIT')
+        [RequirePermission(AppModule.AYARLAR, Permission.EDIT)]
+        public async Task<ActionResult<object>> save([FromForm] ConfigDto request)
         {
+            int userId = User.GetUserId();
             Config config = request.ToEntity<Config>();
             BLLActions.Configs bllCongfigs = new BLLActions.Configs(_configuration, _env);
 

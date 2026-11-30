@@ -9,6 +9,7 @@ using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -98,6 +99,8 @@ namespace AskalePortal.API.Controllers
 
         #region getCustomerDocument
         [HttpPost("getCustomerDocument")]
+        // Flutter: Only caller: sap_system/.../customer_sap_repository_impl.dart:68 via CustomerDocumentSapBloc (customer_document_bloc.dart:19); CustomerDocumentSapList
+        [RequirePermission(AppModule.CUSTOMERS, Permission.SEE)]
 
         public ActionResult<List<CustomerDocumentDto>> getCustomerDocument([FromForm] string kunnr)
         {
@@ -109,6 +112,8 @@ namespace AskalePortal.API.Controllers
 
         #region getFiyatOnayi
         [HttpPost("getFiyatOnayi")]
+        // Flutter: Only caller: customer_sap_repository_impl.dart:86 via CustomerMyFiyatListRequested (customer_sap_bloc.dart:50), dispatched only in sales_price_page.da
+        [RequirePermission(AppModule.SATIS_FIYAT_ONAYI, Permission.SEE)]
         public ActionResult<List<FiyatOnayiList>> getFiyatOnayi()
         {
             int userId = 0;
@@ -127,6 +132,8 @@ namespace AskalePortal.API.Controllers
 
         #region setFiyatOnayi
         [HttpPost("setFiyatOnayi")]
+        // Flutter: Only caller: customer_sap_repository_impl.dart:98 (setFiyatOnayi), used only in sales_price_page.dart:403 and :432 (approve/reject buttons inside buil
+        [RequirePermission(AppModule.SATIS_FIYAT_ONAYI, Permission.SEE)]
         public ActionResult<string> setFiyatOnayi([FromForm] int wiid, [FromForm] int onay)
         {
             BLLActions.Customers bllCustomers = new BLLActions.Customers(_configuration, _env);

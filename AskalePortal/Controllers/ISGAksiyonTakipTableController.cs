@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -46,6 +47,8 @@ namespace AskalePortal.API.Controllers
 
         #region saveTakip
         [HttpPost("saveTakip")]
+        // Flutter: ISGAksiyonTakipSaveRequested only at ohs_action_takip_create.dart:331; that page has no in-page check but is navigated to only from ohs_action_list_se
+        [RequirePermission(AppModule.ISGAKSIYONTAKIP, Permission.ADD)]
         public async Task<ActionResult<ISGAksiyonTakipTableSaveDto>> saveTakip([FromForm] ISGAksiyonTakipTableDto isgAksiyonDto)
         {
             BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env, _mapper);
@@ -57,6 +60,8 @@ namespace AskalePortal.API.Controllers
         #endregion
 
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<ISGAksiyonTakipTable> only at ohs_action_list_sections_1.dart:390 (_showTalepDelete), invoked only from :607 inside Visibility(ROLE_70
+        [RequirePermission(AppModule.ISGAKSIYONTAKIP, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env, _mapper);
@@ -70,6 +75,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getById")]
+        // Flutter: GetByIdRequested<ISGAksiyonTakipTable> only at ohs_action_takip_edit.dart:120; page has no in-page check but is navigated to only from ohs_action_list
+        [RequirePermission(AppModule.ISGAKSIYONTAKIP, Permission.EDIT)]
         public ActionResult<ISGAksiyonTakipTableSaveDto?> getById([FromForm] int id)
         {
             BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env, _mapper);

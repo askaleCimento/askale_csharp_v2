@@ -5,6 +5,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -24,6 +25,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAll
         [HttpPost("getAll")]
+        // Flutter: meeting_list.dart:46 ListRequested<Meeting> (list guard :70 TOPLANTI_SEE). BaseBloc SaveAndRefreshRequested re-loads via repository.list() (base_bloc.
+        [RequireAnyPermission(AppModule.TOPLANTI, Permission.SEE, Permission.ADD, Permission.EDIT)]
 
         public ActionResult<object> getAll()
         {
@@ -38,6 +41,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller meeting_edit.dart:84 GetByIdRequested<Meeting> inside build guarded at :78 AppAccess.has('ROLE_${MODULES.TOPLANTI.value}_EDIT') -> meeting
+        [RequirePermission(AppModule.TOPLANTI, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -57,6 +62,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveAndRefreshRequested<Meeting> only from meeting_create.dart:174 (guard :60 TOPLANTI_ADD) and meeting_edit.dart:225 (guard :78 TOPLANTI_EDIT) -> mee
+        [RequireAnyPermission(AppModule.TOPLANTI, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<object>> save([FromForm] MeetingSaveDto entity)
         {

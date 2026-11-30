@@ -4,6 +4,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -30,6 +31,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getAll")]
+        // Flutter: Only caller: approval_process_repository_impl.dart:46 via ListRequested<ApprovalProcess> in approval_admin_list.dart:48/104/204/240 (page guard :65 RO
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.EDIT)]
         public ActionResult<List<ApprovalProcessSaveDto>> listByEnabled()
         {
             BLLActions.ApprovalProcesses bllApprovalProcesses = new BLLActions.ApprovalProcesses(_configuration, _env, _mapper);
@@ -38,6 +41,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getById")]
+        // Flutter: Only caller: approval_process_repository_impl.dart:32 via GetByIdRequested<ApprovalProcess> at approval_admin_edit.dart:90 (inside build guard ROLE_40
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.EDIT)]
         public ActionResult<ApprovalProcessSaveDto> getById([FromForm] int id)
         {
 
@@ -49,6 +54,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller: approval_process_repository_impl.dart:22 via DeleteRequested<ApprovalProcess> at approval_admin_list.dart:379; _showDelete only from butt
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

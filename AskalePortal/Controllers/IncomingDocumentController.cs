@@ -11,6 +11,7 @@ using Azure;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using static AskalePortal.BLL.BLLActions;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -30,6 +31,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: ClassByIDEvent<IncomingDocument> (incoming_document_bloc.dart:201 -> getByIdResult) dispatched from incoming_document_detail.dart:103 (ROLE_29_EDIT at
+        [RequireModule(AppModule.INCOMING_DOCUMENTS)]
         public ActionResult<object> getById([FromForm] int id)
         {
             BLLActions.IncomingDocuments bllIncomingDocuments = new BLLActions.IncomingDocuments(_configuration, _env, _mapper);
@@ -80,6 +83,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveUploadEvent<IncomingDocument> from incoming_document_create.dart:268 (ROLE_29_ADD at :94), incoming_document_edit.dart:404 (ROLE_29_EDIT at :112),
+        [RequireModule(AppModule.INCOMING_DOCUMENTS)]
 
         public async Task<ActionResult<IncomingDocumentSaveDto?>> save([FromForm] IncomingDocumentSaveDto entity)
         {
@@ -119,6 +124,8 @@ namespace AskalePortal.API.Controllers
         #region upload
         [HttpPost]
         [Route("upload")]
+        // Flutter: Route is [HttpPost] at line 120 + [Route("upload")] at line 121. 'incomingdocument/upload' only used in incoming_document_bloc.dart:140 (SaveUploadEve
+        [RequireModule(AppModule.INCOMING_DOCUMENTS)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {
@@ -192,6 +199,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete 
         [HttpPost("delete")]
+        // Flutter: DeleteRequested on IncomingDocumentBloc from incoming_document_list.dart:653 and outcoming_document_list.dart:733; buttons visible for ROLE_29_DELETE
+        [RequireModule(AppModule.INCOMING_DOCUMENTS)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try

@@ -6,11 +6,14 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    // Flutter: transfer ödeme ekranları da ACCOUNTPAYMENT (74) modülüyle açılır.
+    [RequireModule(AppModule.ACCOUNTPAYMENT)]
     public class TransferPaymentKalemSAPController : ControllerBase
     {
         private readonly IConfiguration _configuration;
@@ -37,6 +40,9 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("save")]
+        // Generic CRUD: IBAN/onay alanlarını yazabildiği için yalnızca EDIT yetkisi.
+        // Flutter istemcisi bu ucu kullanmıyor.
+        [RequirePermission(AppModule.ACCOUNTPAYMENT, Permission.EDIT)]
         public async Task<ActionResult<TransferPaymentKalemSAPSaveDto?>> save(
             [FromForm] TransferPaymentKalemSAPSaveDto request)
         {
@@ -63,6 +69,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("delete")]
+        // Flutter: transfer_payment_active (sil butonu) → AppAccess.has('ROLE_${MODULES.ACCOUNTPAYMENT.value}_SEE_LOGS')
+        [RequireAnyPermission(AppModule.ACCOUNTPAYMENT, Permission.SEE_LOGS, Permission.DELETE)]
         public IActionResult delete([FromForm] int id)
         {
             BLLActions.TransferPaymentKalemSAPTable bllTransferPaymentKalemSAPTable =
@@ -77,6 +85,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getById")]
+        // IBAN dahil tüm alanları döner; Flutter istemcisi kullanmıyor.
+        [RequireAnyPermission(AppModule.ACCOUNTPAYMENT, Permission.SEE_LOGS, Permission.EDIT)]
         public ActionResult<TransferPaymentKalemSAPSaveDto> getById([FromForm] int id)
         {
             BLLActions.TransferPaymentKalemSAPTable bllTransferPaymentKalemSAPTable =
@@ -88,6 +98,8 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("getAll")]
+        // Tüm tedarikçi IBAN'larını döner; Flutter istemcisi kullanmıyor.
+        [RequireAnyPermission(AppModule.ACCOUNTPAYMENT, Permission.SEE_LOGS, Permission.EDIT)]
         public ActionResult<List<TransferPaymentKalemSAPSaveDto>> getAll()
         {
             BLLActions.TransferPaymentKalemSAPTable bllTransferPaymentKalemSAPTable =
@@ -139,8 +151,9 @@ namespace AskalePortal.API.Controllers
 
         #region approved 
         [HttpPost("approved")]
-        public async Task<ActionResult<bool>> approved([FromForm] bool approved, [FromForm] List<int> list, [FromForm] int userId)
+        public async Task<ActionResult<bool>> approved([FromForm] bool approved, [FromForm] List<int> list)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.TransferPaymentKalemSAPTable bllTransferPaymentKalemSAPTable = new BLLActions.TransferPaymentKalemSAPTable(_configuration, _env, _mapper, _server);
 
             bool sonuc =await bllTransferPaymentKalemSAPTable.approved(approved, list, userId);

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.ReportingServices.ReportProcessing.ReportObjectModel;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,8 +26,11 @@ namespace AskalePortal.API.Controllers
         }
         #region listMyIncoices 
         [HttpPost("listMyIncoices")]
-        public ActionResult<List<EArsivFaturaResponseDto>> listMyIncoices([FromForm] int userId)
+        // Flutter: EArsivFaturaMyListRequested dispatched only by earsiv_fatura_console.dart:47/:286 and by bloc after EArsivFaturaFinishedEvent; page body requires ROLE
+        [RequirePermission(AppModule.EARSIV, Permission.SEE)]
+        public ActionResult<List<EArsivFaturaResponseDto>> listMyIncoices()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.EArsivFatura bllEArsivFatura = new BLLActions.EArsivFatura(_configuration, _env, _mapper);
             List<EArsivFaturaResponseDto> listDto = bllEArsivFatura.listMyIncoices(userId, true, false);
             return Ok(listDto);
@@ -35,6 +39,8 @@ namespace AskalePortal.API.Controllers
 
         #region save 
         [HttpPost("save")]
+        // Flutter: EArsivFaturaSaveRequested only at earsiv_fatura_console.dart:282 (showDialogCompany, opened from grid at :366 inside the ROLE_85_SEE branch :54). No o
+        [RequirePermission(AppModule.EARSIV, Permission.SEE)]
         public async Task<ActionResult<EArsivFaturaSaveDto>> saveAsync([FromForm] EArsivFaturaSaveDto entity)
         {
             BLLActions.EArsivFatura bllEArsivFatura = new BLLActions.EArsivFatura(_configuration, _env, _mapper);
@@ -45,6 +51,8 @@ namespace AskalePortal.API.Controllers
 
         #region finished 
         [HttpPost("finished")]
+        // Flutter: EArsivFaturaFinishedEvent only at earsiv_fatura_console.dart:527 (_showTamamlama, opened from grid at :491 inside the ROLE_85_SEE branch :54).
+        [RequirePermission(AppModule.EARSIV, Permission.SEE)]
         public async Task<ActionResult<int>> finished([FromForm] string ettn)
         {
 
@@ -56,8 +64,11 @@ namespace AskalePortal.API.Controllers
 
         #region listFinishedIncoices 
         [HttpPost("listFinishedIncoices")]
-        public ActionResult<List<EArsivFaturaResponseDto>> listFinishedIncoices([FromForm] int userId)
+        // Flutter: EArsivFaturaListFinishedEvent only at earsiv_fatura_finished_console.dart:38; page body requires ROLE_85_SEE (:45) and is reached only from earsiv_fat
+        [RequirePermission(AppModule.EARSIV, Permission.SEE)]
+        public ActionResult<List<EArsivFaturaResponseDto>> listFinishedIncoices()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.EArsivFatura bllEArsivFatura = new BLLActions.EArsivFatura(_configuration, _env, _mapper);
             List<EArsivFaturaResponseDto> liste = bllEArsivFatura.listMyIncoices(userId, true, true);
             return Ok(liste);

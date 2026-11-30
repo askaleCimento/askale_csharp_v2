@@ -7,6 +7,7 @@ using System.ComponentModel.Design;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -36,6 +37,8 @@ namespace AskalePortal.API.Controllers
 
         #region changeOrder
         [HttpPost("changeOrder")]
+        // Flutter: Only caller: approval_process_detail_repository_impl.dart:123 via approval_admin_edit.dart:417 (_onReorder). Edit page guarded ROLE_40_EDIT (:85) and
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.EDIT)]
         public async Task<ActionResult<bool>> changeOrder([FromForm] int processId, [FromForm] int oldIndex, [FromForm] int newIndex)
         {
             BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = new BLLActions.ApprovalProcessDetails(_configuration, _env,_mapper);
@@ -46,6 +49,8 @@ namespace AskalePortal.API.Controllers
 
         #region save
         [HttpPost("save")]
+        // Flutter: Only caller: approval_process_detail_repository_impl.dart:85 via SaveRequested<ApprovalProcessDetail> at approval_admin_edit.dart:262 (edit page, ROLE
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.EDIT)]
         public async Task<ActionResult<ApprovalProcessDetailSaveDto>> save([FromForm] ApprovalProcessDetailSaveDto entity)
         {
             BLLActions.ApprovalProcessDetails bllApprovalProcessDetails = new BLLActions.ApprovalProcessDetails(_configuration, _env, _mapper);
@@ -73,6 +78,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller: approval_process_detail_repository_impl.dart:25 via DeleteRequested<ApprovalProcessDetail> at approval_admin_edit.dart:392 (_showDelete f
+        [RequirePermission(AppModule.APPROVAL_PROCESSES, Permission.EDIT)]
         public ActionResult<int> delete([FromForm] int id)
         {
 

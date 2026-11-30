@@ -1,6 +1,7 @@
 using AskalePortal.BLL.Education;
 using AskalePortal.Data.Models;
 using Microsoft.AspNetCore.Mvc;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers.Education;
 
@@ -23,9 +24,9 @@ public sealed class EducationQuestionAnswerController(
     [HttpPost("listBySectionIdAndUserId")]
     public async Task<IActionResult> ListBySectionIdAndUserId(
         [FromForm] int sectionId,
-        [FromForm] int userId,
         CancellationToken cancellationToken)
     {
+        int userId = User.GetUserId(); // istemciden değil, token'dan
         return Ok(await service.ListAsync(
             sectionId,
             userId,

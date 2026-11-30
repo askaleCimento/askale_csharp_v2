@@ -7,11 +7,14 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    // Flutter: Every executivedocuments/* route is called only from executive_document_repository_impl.dart, whose use cases and blocs are used only by executive_doc
+    [RequireModule(AppModule.ICRA)]
     public class ExecutiveDocumentsController : ControllerBase
     {
         private readonly IConfiguration _configuration;
@@ -26,6 +29,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: ExecutiveDocumentsRightDeleteRequested (executive_documents.dart:746, :887) is wired to delete buttons shown only when AppAccess.has('ROLE_${MODULES.I
+        [RequirePermission(AppModule.ICRA, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -47,6 +52,8 @@ namespace AskalePortal.API.Controllers
 
         #region createfolderleft
         [HttpPost("createfolderleft")]
+        // Flutter: ExecutiveDocumentsLeftAddEvent (executive_documents.dart:218) sits inside Visibility(ICRA_ADD) :180-255; ExecutiveDocumentsRightAddEvent (:424, :585)
+        [RequirePermission(AppModule.ICRA, Permission.ADD)]
         public async Task<ActionResult<Data.ResponseModels.ExecutiveDocumentsDto>> createfolderleft([FromForm] Data.ResponseModels.ExecutiveDocumentsDto entity)
         {
 
@@ -115,6 +122,8 @@ namespace AskalePortal.API.Controllers
         #region upload
         [HttpPost]
         [Route("upload")]
+        // Flutter: Template is set via [HttpPost] (116) + [Route("upload")] (117). repository.uploadFile is called only from the ExecutiveDocumentsRightAddEvent handler,
+        [RequirePermission(AppModule.ICRA, Permission.ADD)]
         [RequestFormLimits(ValueLengthLimit = int.MaxValue, MultipartBodyLengthLimit = int.MaxValue)]
         public async Task<ActionResult> upload()
         {

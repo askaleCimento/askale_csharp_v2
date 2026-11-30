@@ -403,6 +403,19 @@ namespace AskalePortal.BLL
                 return result;
             }
 
+            /// <summary>
+            /// Talep onay sürecinde (state 1) ve sıra bu kullanıcıda mı?
+            /// Kayıt açılınca currentUserId = talep sahibi, sonra her adımda sıradaki onaycı olur.
+            /// </summary>
+            public bool IsCurrentApprover(int talepId, int userId)
+            {
+                Data.Models.AracTalepTable? aracTalepTable = GetByID(talepId);
+                return aracTalepTable != null
+                    && aracTalepTable.enabled
+                    && aracTalepTable.currentStateId == 1
+                    && aracTalepTable.currentUserId == userId;
+            }
+
             public async Task<int> reject(int talepId, int userId)
             {
                 try

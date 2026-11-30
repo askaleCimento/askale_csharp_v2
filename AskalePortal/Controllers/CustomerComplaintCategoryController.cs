@@ -8,6 +8,7 @@ using AutoMapper;
 using Azure;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -28,6 +29,8 @@ namespace AskalePortal.API.Controllers
         }
         #region filterByPageable
         [HttpPost("filterByPageable")]
+        // Flutter: customer_complaint_admin_category_list.dart:133 AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_CATEGORY.value}_SEE'); CustomerComplaintCategoryPageable
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_CATEGORY, Permission.SEE)]
         public ActionResult<PageReturn<CustomerComplaintCategoryDto>> filterPageable(
             [FromForm] FilterPageParam<CustomerComplaintCategoryListDtoParameter> filterPageParam)
         {
@@ -40,6 +43,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested only from category_create.dart:82 (guard :47 CATEGORY_ADD) and category_edit.dart:121 (guard :52 CATEGORY_EDIT) -> category_repository_i
+        [RequireAnyPermission(AppModule.MUSTERI_SIKAYET_CATEGORY, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<MusteriSikayetCategorySaveDto?>> save([FromForm] MusteriSikayetCategorySaveDto entity)
         {
             
@@ -79,6 +84,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller category_list.dart:522 DeleteRequested from icon visible with AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_CATEGORY.value}_DELETE') (:487
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_CATEGORY, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
@@ -98,6 +105,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: Only caller category_edit.dart:58 GetByIdRequested<MusteriSikayetCategory> inside build guarded at :52 CATEGORY_EDIT -> category_repository_impl.dart:
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_CATEGORY, Permission.EDIT)]
 
         public ActionResult<MusteriSikayetCategorySaveDto?> getById([FromForm] int id)
         {

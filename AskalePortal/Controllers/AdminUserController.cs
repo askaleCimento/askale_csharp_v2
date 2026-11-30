@@ -1,4 +1,5 @@
 using AskalePortal.API.Security.Auth;
+using AskalePortal.API.Security.Authorization;
 using AskalePortal.API.Infrastructure.Errors;
 using AskalePortal.BLL;
 using AskalePortal.Data.Functions;
@@ -129,8 +130,9 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("changepassword")]
-        public async Task<ActionResult<int>> changepassword([FromForm] int userId, [FromForm] string newPassword)
+        public async Task<ActionResult<int>> changepassword([FromForm] string newPassword)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             // The self-service endpoint must not accept another account's ID.
             if (!int.TryParse(User.FindFirstValue("userId"), out var authenticatedUserId) || authenticatedUserId != userId)
                 return Forbid();
@@ -186,6 +188,8 @@ namespace AskalePortal.API.Controllers
 
         }
         [HttpPost("filterPassivePageableDto")]
+        // Flutter: adminuser/filterPassivePageableDto (users/data/repositories/user_repository_impl.dart:177) only via UsersFilterPassiveListRequested (users_bloc.dart:8
+        [RequirePermission(AppModule.KULLANICILAR, Permission.SEE)]
         public ActionResult<PageReturn<AdminUserDto>> listPassivePageableDto([FromForm] FilterPageParam<UserFilterDtoRequest> filterPageParam)
         {
             BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
@@ -195,6 +199,9 @@ namespace AskalePortal.API.Controllers
         }
 
         [HttpPost("save")]
+        // Flutter: users_add/users_edit → AppAccess.has('ROLE_${MODULES.KULLANICILAR.value}_ADD'),
+        // users_list düzenle butonu → _EDIT
+        [RequireAnyPermission(AppModule.KULLANICILAR, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<AdminUserSaveDto>> save([FromForm] AdminUserSaveDto entity)
         {
             if (entity.id == null)
@@ -288,6 +295,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: users_list → AppAccess.has('ROLE_${MODULES.KULLANICILAR.value}_DELETE')
+        [RequirePermission(AppModule.KULLANICILAR, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try
@@ -466,14 +475,22 @@ namespace AskalePortal.API.Controllers
             return Ok(page);
         }
         [HttpPost("saveHRUsers")]
-        public async Task<ActionResult<object>> saveHRUsers([FromForm] AdminUserSaveDto user, [FromForm] int userId)
+        // Flutter: admin_users_edit_expences → AppAccess.has('ROLE_${MODULES.HR_EXPENSE_CONTROL.value}_EDIT')
+        [RequirePermission(AppModule.HR_EXPENSE_CONTROL, Permission.EDIT)]
+        public async Task<ActionResult<object>> saveHRUsers([FromForm] AdminUserSaveDto user)
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
             AdminUser? saveUser = await bllAdminUsers.saveHRUser(user, userId);
             return Ok(saveUser);
 
         }
         [HttpPost("changeHRApprovedUser")]
+        // Flutter: admin_users_page_expences → "Onaycı değiştir" kartı
+        // AppAccess.has('ROLE_${MODULES.HR_EXPENSE_CONTROL.value}_SEE') ile görünür.
+        // Onaycıları toplu değiştiren bir yazma işlemi olduğu için EDIT de kabul edilir;
+        // ileride yalnızca EDIT'e daraltılması önerilir.
+        [RequireAnyPermission(AppModule.HR_EXPENSE_CONTROL, Permission.SEE, Permission.EDIT)]
         public async Task<ActionResult<int>> changeHRApprovedUser([FromForm] ChangeApproverDto request)
         {
             int changedByUserId = 0;
@@ -490,8 +507,9 @@ namespace AskalePortal.API.Controllers
             return Ok(result);
         }
         [HttpPost("listRoleId")]
-        public ActionResult<List<AdminUserSaveDto>> listByRoleId([FromForm] int userId)
+        public ActionResult<List<AdminUserSaveDto>> listByRoleId()
         {
+            int userId = User.GetUserId(); // istemciden değil, token'dan
             BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration, _env, _mapper);
             List<AdminUserSaveDto> list = bllAdminUsers.listByRoleId(userId);
             return Ok(list);

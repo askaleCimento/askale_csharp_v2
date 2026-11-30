@@ -6,6 +6,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -26,6 +27,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: helpdeskcategory/save (help_desk/data/repositories/help_desk_category_repository_impl.dart:45) only via HelpDeskCategoryBloc SaveRequested in help_des
+        [RequireAnyPermission(AppModule.HELPDESK_CATEGORY, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<HelpDeskCategorySaveDto?>> save([FromForm] HelpDeskCategorySaveDto entity)
         {
 
@@ -63,6 +66,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<HelpDeskCategory> only in help_desk_category_list.dart:409 (_showDelete), called only from button :358 visible :353 HELPDESK_CATEGORY_
+        [RequirePermission(AppModule.HELPDESK_CATEGORY, Permission.DELETE)]
         public ActionResult<int> delete([FromForm] int id)
         {
             try
@@ -111,6 +116,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAllFilter
         [HttpPost("getAllFilter")]
+        // Flutter: helpdeskcategory/getAllFilter (help_desk_category_repository_impl.dart:97) only via ListFilterRequested<HelpDeskCategory> in help_desk_category_list.d
+        [RequireAnyPermission(AppModule.HELPDESK_CATEGORY, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<List<HelpDeskCategorySaveDto>> getAllFilter([FromForm] FilterParam<HelpDeskStatusListDtoParameter> filterParam)
         {
             BLLActions.HelpDeskCategories bllHelpDeskCategory = new BLLActions.HelpDeskCategories(_configuration, _env);

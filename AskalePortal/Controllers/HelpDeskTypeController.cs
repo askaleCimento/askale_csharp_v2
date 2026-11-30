@@ -6,6 +6,7 @@ using AskalePortal.Data.ResponseModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -27,6 +28,8 @@ namespace AskalePortal.API.Controllers
 
         #region getById
         [HttpPost("getById")]
+        // Flutter: GetByIdRequested<HelpDeskType> only at help_desk_type_edit.dart:45 (inside build gate :44 HELPDESK_TYPE_EDIT); HelpDeskTypeUseCases not used elsewhere
+        [RequirePermission(AppModule.HELPDESK_TYPE, Permission.EDIT)]
 
         public ActionResult<object> getById([FromForm] int id)
         {
@@ -56,6 +59,8 @@ namespace AskalePortal.API.Controllers
 
         #region getAllFilter
         [HttpPost("getAllFilter")]
+        // Flutter: helpdesktype/getAllFilter (help_desk_type_repository_impl.dart:92) only via ListFilterRequested<HelpDeskType> in help_desk_type_list.dart:65,99,192,23
+        [RequireAnyPermission(AppModule.HELPDESK_TYPE, Permission.SEE, Permission.ADD, Permission.EDIT)]
         public ActionResult<object> getAllFilter([FromForm] FilterParam<HelpDeskStatusListDtoParameter> filterParam)
         {
             BLL.BLLActions.HelpDeskTypes bllHelpDeskType = new BLL.BLLActions.HelpDeskTypes(_configuration, _env);
@@ -70,6 +75,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: helpdesktype/save (help_desk_type_repository_impl.dart:43) only via SaveRequested<HelpDeskType> at help_desk_type_add.dart:98 (gate :49 HELPDESK_TYPE_
+        [RequireAnyPermission(AppModule.HELPDESK_TYPE, Permission.ADD, Permission.EDIT)]
 
         public async Task<ActionResult<HelpDeskTypeSaveDto?>> save([FromForm] HelpDeskTypeSaveDto entity)
         {
@@ -108,6 +115,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: DeleteRequested<HelpDeskType> only in help_desk_type_list.dart:369 (_showDelete), called only from button :319 visible :315 HELPDESK_TYPE_DELETE
+        [RequirePermission(AppModule.HELPDESK_TYPE, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {

@@ -7,6 +7,7 @@ using AskalePortal.Data.ResponseParams;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using AskalePortal.API.Security.Authorization;
 
 namespace AskalePortal.API.Controllers
 {
@@ -25,6 +26,8 @@ namespace AskalePortal.API.Controllers
         }
         #region filterByPageable
         [HttpPost("filterByPageable")]
+        // Flutter: customer_complaint_admin_close_list.dart:145 AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_CLOSE.value}_SEE'); CustomerComplaintClosePageableEvent onl
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_CLOSE, Permission.SEE)]
         public ActionResult<PageReturn<CustomerComplaintCloseDto>> filterPageable(
             [FromForm] FilterPageParam<CustomerComplaintCloseListDtoParameter> filterPageParam)
         {
@@ -37,6 +40,8 @@ namespace AskalePortal.API.Controllers
 
         #region Save
         [HttpPost("save")]
+        // Flutter: SaveRequested only from close_create.dart:167 (guard :59 CLOSE_ADD) and close_edit.dart:232 (guard :66 CLOSE_EDIT) -> close_repository_impl.dart:100.
+        [RequireAnyPermission(AppModule.MUSTERI_SIKAYET_CLOSE, Permission.ADD, Permission.EDIT)]
         public async Task<ActionResult<MusteriSikayetCloseSaveDto?>> save([FromForm] MusteriSikayetCloseSaveDto entity)
         {
 
@@ -76,6 +81,8 @@ namespace AskalePortal.API.Controllers
 
         #region delete
         [HttpPost("delete")]
+        // Flutter: Only caller close_list.dart:627 DeleteRequested from icon visible with AppAccess.has('ROLE_${MODULES.MUSTERI_SIKAYET_CLOSE.value}_DELETE') (:593) -> c
+        [RequirePermission(AppModule.MUSTERI_SIKAYET_CLOSE, Permission.DELETE)]
 
         public ActionResult<int> delete([FromForm] int id)
         {
