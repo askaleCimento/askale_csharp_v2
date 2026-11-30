@@ -168,7 +168,7 @@ public sealed class AuthService(
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var accessExpiresAt = now.AddMinutes(_options.AccessTokenMinutes);
-        var refreshExpiresAt = now.AddDays(_options.RefreshTokenDays);
+        var refreshExpiresAt = now.AddMinutes(_options.SessionIdleTimeoutMinutes);
         var jwtId = Guid.NewGuid().ToString("N");
         var sessionId = existingSessionId ?? Guid.NewGuid().ToString("N");
         var roles = await BuildRolesAsync(user.roleId, cancellationToken);

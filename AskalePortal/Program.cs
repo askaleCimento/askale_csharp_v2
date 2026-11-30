@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Globalization;
 using System.Text;
@@ -319,23 +320,46 @@ builder.Services
                 }
 
                 var db = context.HttpContext.RequestServices.GetRequiredService<DBDataContext>();
+                var jwtOptions = context.HttpContext.RequestServices
+                    .GetRequiredService<IOptions<JwtOptions>>()
+                    .Value;
                 var now = DateTime.UtcNow;
                 var requestAborted = context.HttpContext.RequestAborted;
                 bool identityValid;
 
                 try
                 {
-                    identityValid = await db.AdminUser
+                    var userEnabled = await db.AdminUser
                         .AsNoTracking()
                         .AnyAsync(
-                            user => user.Id == userId &&
-                                    user.enabled && db.AuthRefreshTokens.Any(token =>
-                                        token.UserId == userId &&
-                                        token.SessionId == sessionId &&
-                                        token.RevokedAtUtc == null &&
-                                        token.UsedAtUtc == null &&
-                                        token.ExpiresAtUtc > now),
+                            user => user.Id == userId && user.enabled,
                             requestAborted);
+
+                    if (!userEnabled)
+                    {
+                        identityValid = false;
+                    }
+                    else
+                    {
+                        // Sliding idle timeout: every successful authenticated API
+                        // request moves the active session expiry forward.
+                        var sessionExpiresAt = now.AddMinutes(
+                            jwtOptions.SessionIdleTimeoutMinutes);
+                        var touchedSessions = await db.AuthRefreshTokens
+                            .Where(token =>
+                                token.UserId == userId &&
+                                token.SessionId == sessionId &&
+                                token.RevokedAtUtc == null &&
+                                token.UsedAtUtc == null &&
+                                token.ExpiresAtUtc > now)
+                            .ExecuteUpdateAsync(
+                                setters => setters.SetProperty(
+                                    token => token.ExpiresAtUtc,
+                                    sessionExpiresAt),
+                                requestAborted);
+
+                        identityValid = touchedSessions > 0;
+                    }
                 }
                 catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
                 {

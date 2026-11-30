@@ -49,6 +49,44 @@ namespace AskalePortal.API.Controllers
             return Ok(await bllHRExpenseWithOutTable.deleteByTemprory(id));
         }
 
+        private int GetLoggedUserId()
+        {
+            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity &&
+                int.TryParse(claimsIdentity.FindFirst("userId")?.Value, out int userId))
+            {
+                return userId;
+            }
+            return 0;
+        }
+
+        #region myList
+        [HttpGet("myList/{userId}")]
+        public ActionResult<List<HRExpenseWithOutTableSaveDto>> getAllMyList(int userId)
+        {
+            // Kullanıcı yalnızca kendi listesini görebilir.
+            if (userId != GetLoggedUserId())
+            {
+                return Forbid();
+            }
+            BLLActions.HRExpenseWithOutTable bllHRExpenseWithOutTable = new BLLActions.HRExpenseWithOutTable(_configuration, _env, _mapper);
+            return Ok(bllHRExpenseWithOutTable.getAllMyList(userId));
+        }
+        #endregion
+
+        #region approvalStatusList
+        [HttpGet("approvalStatusList/{userId}")]
+        public ActionResult<List<HRExpenseWithOutTableSaveDto>> approvalStatusList(int userId)
+        {
+            // Kullanıcı yalnızca kendi listesini görebilir.
+            if (userId != GetLoggedUserId())
+            {
+                return Forbid();
+            }
+            BLLActions.HRExpenseWithOutTable bllHRExpenseWithOutTable = new BLLActions.HRExpenseWithOutTable(_configuration, _env, _mapper);
+            return Ok(bllHRExpenseWithOutTable.approvalStatusList(userId));
+        }
+        #endregion
+
 
         #region approvalCount
         [HttpPost("approvalCount")]

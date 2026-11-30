@@ -658,6 +658,68 @@ namespace AskalePortal.BLL
                 return liste;
             }
 
+            private static string? FormatDtoDate(DateTime? value)
+            {
+                return value?.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            /// <summary>
+            /// Entity yerine doğrudan DTO'ya projeksiyon yapar; ilişkili tablolar
+            /// (trip, expenseType, kullanıcılar) yüklenmez. Tarih alanları
+            /// MapperProfile ile aynı formatta (yyyy-MM-ddTHH:mm:ss) döner.
+            /// </summary>
+            private static IQueryable<HRExpenseWithOutTableSaveDto> ProjectToSaveDto(IQueryable<Data.Models.HRExpenseWithOutTable> query)
+            {
+                return query.Select(u => new HRExpenseWithOutTableSaveDto
+                {
+                    id = u.Id,
+                    enabled = u.enabled,
+                    createdDate = FormatDtoDate(u.createdDate),
+                    updateDate = FormatDtoDate(u.updatedDate),
+                    createdUserId = u.createdUserId,
+                    updatedUserId = u.updatedUserId,
+                    islemTuruId = u.islemTuruId,
+                    expenseTypeId = u.expenseTypeId,
+                    totalLimitAmount = u.totalLimitAmount,
+                    currentUserId = u.currentUserId,
+                    currentStateId = u.currentStateId,
+                    vekaletId = u.vekaletId,
+                    islemTarihi = FormatDtoDate(u.islemTarihi),
+                    tripDesciption = u.tripDesciption,
+                    plaka = u.plaka,
+                    aracTuruId = u.aracTuruId,
+                    amount = u.amount,
+                    approvedAmount = u.approvedAmount,
+                    kalinanGunSayisi = u.kalinanGunSayisi,
+                    otoparkGunSayisi = u.otoparkGunSayisi,
+                    kdvOrani = u.kdvOrani,
+                    kdvDegeri = u.kdvDegeri,
+                    spendingTime = FormatDtoDate(u.spendingTime),
+                    fileNames = u.fileNames,
+                    approval = u.approval,
+                    lastApproved = u.lastApproved,
+                    onaySirasi = u.onaySirasi,
+                    gunlukMu = u.gunlukMu,
+                    hrNot = u.hrNot,
+                    tripId = u.tripId
+                });
+            }
+
+            /// <summary>Java: findByMyList - kullanıcının onayında bekleyen masraflar.</summary>
+            public List<HRExpenseWithOutTableSaveDto> getAllMyList(int userId)
+            {
+                return ProjectToSaveDto(dal.Get(u => u.enabled && u.currentUserId == userId && u.currentStateId == 1))
+                    .ToList();
+            }
+
+            /// <summary>Java: findApprovalStatusList - kullanıcının kendi seyahatlerine ait masraflar.</summary>
+            public List<HRExpenseWithOutTableSaveDto> approvalStatusList(int userId)
+            {
+                return ProjectToSaveDto(dal.Get(u => u.enabled && u.trip.enabled && u.trip.userId == userId)
+                        .OrderByDescending(u => u.tripId))
+                    .ToList();
+            }
+
             public List<HRExpenseDto> mylistExpense(int tripId)
             {
                 //List<Data.Models.HRExpenseWithOutTable>? list = dal.Get(a => a.enabled && a.tripId == tripId).OrderByDescending(u => u.Id).ToList();

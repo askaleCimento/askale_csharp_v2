@@ -438,11 +438,21 @@ namespace AskalePortal.API.Controllers
 
         #region saveNote
         [HttpPost("saveNote")]
-        public async Task<ActionResult> saveNote(int id, string note, int noteUserId)
+        public async Task<ActionResult<int>> saveNote([FromForm] int id, [FromForm] string? note)
         {
+            // Notu yazan kullanıcı istemciden değil, oturumdaki token'dan alınır.
+            int noteUserId = 0;
+            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity)
+            {
+                int.TryParse(claimsIdentity.FindFirst("userId")?.Value, out noteUserId);
+            }
+            if (noteUserId == 0)
+            {
+                return Unauthorized();
+            }
+
             BLLActions.DahiliYazismaTable bllDahiliYazismaTable = new BLLActions.DahiliYazismaTable(_configuration, _env, _mapper);
-            await bllDahiliYazismaTable.saveNotes(id, note, noteUserId);
-            return Ok();
+            return Ok(await bllDahiliYazismaTable.saveNotes(id, note, noteUserId));
         }
         #endregion
 

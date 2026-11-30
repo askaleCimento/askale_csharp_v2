@@ -3952,18 +3952,24 @@ namespace AskalePortal.BLL
                 }
             }
 
-            public async Task saveNotes(int id, string note, int noteUserId)
+            /// <summary>Java: saveNotes. Kayıt bulunamazsa 0, başarılıysa 1 döner.</summary>
+            public async Task<int> saveNotes(int id, string? note, int noteUserId)
             {
-                if (id != 0)
+                if (id == 0)
                 {
-                    Data.Models.DahiliYazismaTable dahiliYazismaTable = GetByID(id)!;
-                    dahiliYazismaTable.note = note;
-                    dahiliYazismaTable.noteUserId = noteUserId;
-
-                    await Update(dahiliYazismaTable);
-
+                    return 0;
                 }
 
+                Data.Models.DahiliYazismaTable? dahiliYazismaTable = GetByID(id);
+                if (dahiliYazismaTable == null)
+                {
+                    return 0;
+                }
+
+                dahiliYazismaTable.note = note;
+                dahiliYazismaTable.noteUserId = noteUserId;
+                await Update(dahiliYazismaTable);
+                return 1;
             }
         }
     }

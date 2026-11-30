@@ -123,6 +123,44 @@ namespace AskalePortal.BLL
                 }).ToList();
             }
 
+            /// <summary>
+            /// Takip kaydı düzenleme (Java: BaseController.save - Java'da içi boştu).
+            /// Sadece düzenlenebilir alanları günceller; oluşturma bilgileri, aksiyonId ve
+            /// enabled korunur. saveTakip'ten farklı olarak e-posta ve SAP bildirimi göndermez.
+            /// </summary>
+            public async Task<Data.ResponseModels.ISGAksiyonTakipTableSaveDto?> updateTakip(ISGAksiyonTakipTableSaveDto? entity, int userId)
+            {
+                if (entity?.id == null)
+                {
+                    return null;
+                }
+
+                Data.Models.ISGAksiyonTakipTable? existing = GetByID(entity.id.Value);
+                if (existing == null)
+                {
+                    return null;
+                }
+
+                // Tarih/sayı dönüşümleri saveTakip ile aynı olsun diye MapperProfile kullanılıyor.
+                Data.Models.ISGAksiyonTakipTable incoming = _mapper.Map<Data.Models.ISGAksiyonTakipTable>(entity);
+
+                existing.oncekiOlasilik = incoming.oncekiOlasilik;
+                existing.oncekiSiklik = incoming.oncekiSiklik;
+                existing.oncekiSiddet = incoming.oncekiSiddet;
+                existing.oncekiRisk = incoming.oncekiRisk;
+                existing.aksiyonSorumlulari = incoming.aksiyonSorumlulari;
+                existing.planlananTarih = incoming.planlananTarih;
+                existing.gerceklesenTarih = incoming.gerceklesenTarih;
+                existing.kisaAciklama = incoming.kisaAciklama;
+                existing.alinmasiGerekenOnlemler = incoming.alinmasiGerekenOnlemler;
+                existing.oncelik = incoming.oncelik;
+                existing.updatedUserId = userId;
+                existing.updatedDate = DateTime.Now;
+
+                Data.Models.ISGAksiyonTakipTable saved = await Update(existing);
+                return _mapper.Map<Data.ResponseModels.ISGAksiyonTakipTableSaveDto>(saved);
+            }
+
             public async Task<Data.ResponseModels.ISGAksiyonTakipTableSaveDto> saveTakip(ISGAksiyonTakipTableSaveDto? entity, int? sapBildirim, int userId)
             {
                 BLLActions.AdminUsers bllAdminUsers = new BLLActions.AdminUsers(_configuration,_env, _mapper);

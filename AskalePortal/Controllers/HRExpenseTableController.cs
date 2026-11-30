@@ -46,6 +46,54 @@ namespace AskalePortal.API.Controllers
             return Ok(hrExpenseTable);
         }
         #endregion
+
+        private int GetLoggedUserId()
+        {
+            if (HttpContext.User.Identity is ClaimsIdentity claimsIdentity &&
+                int.TryParse(claimsIdentity.FindFirst("userId")?.Value, out int userId))
+            {
+                return userId;
+            }
+            return 0;
+        }
+
+        #region delete
+        [HttpPost("delete")]
+        public async Task<ActionResult<int>> delete([FromForm] int id)
+        {
+            BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
+            return Ok(await bllHRExpenseTable.deleteByTemprory(id));
+        }
+        #endregion
+
+        #region myList
+        [HttpGet("myList/{userId}")]
+        public ActionResult<List<HRExpenseTableSaveDto>> getAllMyList(int userId)
+        {
+            // Kullanıcı yalnızca kendi listesini görebilir.
+            if (userId != GetLoggedUserId())
+            {
+                return Forbid();
+            }
+            BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
+            return Ok(bllHRExpenseTable.getAllMyList(userId));
+        }
+        #endregion
+
+        #region approvalStatusList
+        [HttpGet("approvalStatusList/{userId}")]
+        public ActionResult<List<HRExpenseTableSaveDto>> approvalStatusList(int userId)
+        {
+            // Kullanıcı yalnızca kendi listesini görebilir.
+            if (userId != GetLoggedUserId())
+            {
+                return Forbid();
+            }
+            BLLActions.HRExpenseTable bllHRExpenseTable = new BLLActions.HRExpenseTable(_configuration, _env, _mapper);
+            return Ok(bllHRExpenseTable.approvalStatusList(userId));
+        }
+        #endregion
+
         #region approvalCount
         [HttpPost("approvalCount")]
         public ActionResult<int> myApprovalCount([FromForm] int userId)

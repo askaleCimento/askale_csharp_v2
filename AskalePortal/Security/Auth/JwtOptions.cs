@@ -18,8 +18,8 @@ public sealed class JwtOptions
     [Range(1, 1440)]
     public int AccessTokenMinutes { get; init; } = 30;
 
-    [Range(1, 365)]
-    public int RefreshTokenDays { get; init; } = 30;
+    [Range(1, 1440)]
+    public int SessionIdleTimeoutMinutes { get; init; } = 60;
 
     [Required]
     public string RefreshCookieName { get; init; } = "askale.refresh";

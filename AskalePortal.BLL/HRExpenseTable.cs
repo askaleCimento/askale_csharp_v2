@@ -151,6 +151,108 @@ namespace AskalePortal.BLL
 }).ToList();
             }
 
+            /// <summary>
+            /// Entity yerine doğrudan DTO'ya SQL tarafında projeksiyon yapar;
+            /// ilişkili tablolar (trip, expenseType, kullanıcılar) yüklenmez.
+            /// </summary>
+            private static IQueryable<HRExpenseTableSaveDto> ProjectToSaveDto(IQueryable<Data.Models.HRExpenseTable> query)
+            {
+                return query.Select(u => new HRExpenseTableSaveDto
+                {
+                    amount = u.amount,
+                    approval = u.approval,
+                    approvedAmount = u.approvedAmount,
+                    aracTuruId = u.aracTuruId,
+                    createdDate = u.createdDate,
+                    createdUserId = u.createdUserId,
+                    currentStateId = u.currentStateId,
+                    currentUserId = u.currentUserId,
+                    enabled = u.enabled,
+                    expenseDescription = u.expenseDescription,
+                    expenseTypeId = u.expenseTypeId,
+                    fileNames = u.fileNames,
+                    gunlukMu = u.gunlukMu,
+                    hrNot = u.hrNot,
+                    id = u.Id,
+                    islemTuruId = u.islemTuruId,
+                    kalinanGunSayisi = u.kalinanGunSayisi,
+                    kdvDegeri = u.kdvDegeri,
+                    kdvOrani = u.kdvOrani,
+                    lastApproved = u.lastApproved,
+                    onaySirasi = u.onaySirasi,
+                    otoparkGunSayisi = u.otoparkGunSayisi,
+                    plaka = u.plaka,
+                    spendingTime = u.spendingTime,
+                    totalLimitAmount = u.totalLimitAmount,
+                    tripId = u.tripId,
+                    updateDate = u.updatedDate,
+                    updatedUserId = u.updatedUserId
+                });
+            }
+
+            /// <summary>Java: findByMyList - kullanıcının onayında bekleyen masraflar.</summary>
+            public List<HRExpenseTableSaveDto> getAllMyList(int userId)
+            {
+                return ProjectToSaveDto(dal.Get(u => u.enabled && u.currentUserId == userId && u.currentStateId == 1))
+                    .ToList();
+            }
+
+            /// <summary>Java: findApprovalStatusList - kullanıcının oluşturduğu masraflar.</summary>
+            public List<HRExpenseTableSaveDto> approvalStatusList(int userId)
+            {
+                return ProjectToSaveDto(dal.Get(u => u.enabled && u.createdUserId == userId)
+                        .OrderByDescending(u => u.tripId))
+                    .ToList();
+            }
+
+            /// <summary>
+            /// Java: deleteByTemprory - kaydı pasife alır; toplamaNo türlerinde
+            /// aynı gün/tür kalan masrafların onaylanan tutarını yeniden hesaplar.
+            /// </summary>
+            public async Task<int> deleteByTemprory(int id)
+            {
+                await using var transaction = await dal.dB.Database.BeginTransactionAsync();
+                try
+                {
+                    Data.Models.HRExpenseTable? entity = GetByID(id);
+                    if (entity == null)
+                    {
+                        return 0;
+                    }
+
+                    BLLActions.HRExpenseTypeTable bllHRExpenseTypeTable =
+                        ShareContext(new BLLActions.HRExpenseTypeTable(_configuration, _env));
+                    Data.Models.HRExpenseTypeTable? expenseType = bllHRExpenseTypeTable.GetByID(entity.expenseTypeId);
+
+                    entity.enabled = false;
+                    await Update(entity);
+
+                    if (expenseType?.toplamaNo ?? false)
+                    {
+                        decimal total = getByTypeAndDateSumAmount(
+                            entity.tripId, entity.expenseTypeId, entity.spendingTime) ?? 0m;
+                        decimal approvedTotal = entity.totalLimitAmount.HasValue && total > entity.totalLimitAmount.Value
+                            ? entity.totalLimitAmount.Value
+                            : total;
+
+                        foreach (Data.Models.HRExpenseTable item in getByTypeAndDate(
+                                     entity.tripId, entity.expenseTypeId, entity.spendingTime))
+                        {
+                            item.approvedAmount = approvedTotal;
+                            await Update(item);
+                        }
+                    }
+
+                    await transaction.CommitAsync();
+                    return 1;
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            }
+
             public async Task<Data.Models.HRExpenseTable?> save(HRExpenseTableSaveDto entity, int userId)
             {
                 await using var transaction = await dal.dB.Database.BeginTransactionAsync();

@@ -44,6 +44,28 @@ namespace AskalePortal.API.Controllers
         }
         #endregion
 
+        #region save
+        // Düzenleme ekranı (ohs_action_takip_edit) bu adresi kullanır.
+        // Yeni kayıt saveTakip ile açılır; burası sadece mevcut kaydı günceller.
+        [HttpPost("save")]
+        public async Task<ActionResult<ISGAksiyonTakipTableSaveDto>> save([FromForm] ISGAksiyonTakipTableSaveDto entity)
+        {
+            if (entity?.id == null)
+            {
+                return BadRequest();
+            }
+
+            BLLActions.ISGAksiyonTakipTable bllISGAksiyonTakipTable = new BLLActions.ISGAksiyonTakipTable(_configuration, _env, _mapper);
+            int userId = GetLoggedUserId();
+            ISGAksiyonTakipTableSaveDto? saved = await bllISGAksiyonTakipTable.updateTakip(entity, userId);
+            if (saved == null)
+            {
+                return NotFound();
+            }
+            return Ok(saved);
+        }
+        #endregion
+
         #region saveTakip
         [HttpPost("saveTakip")]
         public async Task<ActionResult<ISGAksiyonTakipTableSaveDto>> saveTakip([FromForm] ISGAksiyonTakipTableDto isgAksiyonDto)
